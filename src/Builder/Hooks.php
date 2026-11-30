@@ -17,15 +17,31 @@ use OpenApi\Utils\TypedList;
 /**
  * The builder's hooks, as a plugin sees them.
  *
- * Each hook configures what the builder holds, the resolvers, augmenters, mergers, translators
- * and contributions. Plugins build on one another by adding to them, and their order decides
- * where each one's additions sit. Services such as the component namer, the type resolver, the
- * compiler and the version are not here: they belong to whoever runs the build.
+ * Each hook configures what the builder holds, the sources, resolvers, augmenters, mergers,
+ * translators and contributions. Plugins build on one another by adding to them, and their order
+ * decides where each one's additions sit. Services such as the component namer, the type resolver,
+ * the compiler and the version are not here: they belong to whoever runs the build.
+ *
+ * @phpstan-import-type BuilderSource from Builder
  */
 class Hooks
 {
     public function __construct(protected Builder $builder)
     {
+    }
+
+    /**
+     * Add a source to the ones the build reads, such as the classes a framework's router names.
+     *
+     * Adds to the sources already given; a plugin cannot replace them.
+     *
+     * @param BuilderSource|iterable<BuilderSource> $source
+     */
+    public function addSource(string|\SplFileInfo|\Reflector|iterable $source): static
+    {
+        $this->builder->addSource($source);
+
+        return $this;
     }
 
     /**

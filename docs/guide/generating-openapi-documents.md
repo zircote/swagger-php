@@ -42,10 +42,10 @@ Description:
   Generate OpenAPI documentation
 
 Usage:
-  openapi [options] [--] <paths>...
+  openapi [options] [--] [<paths>...]
 
 Arguments:
-  paths                                    Source path(s) to scan
+  paths                                    Source path(s) to scan, optional with a plugin that adds sources
 
 Options:
   -c, --config=CONFIG                      Generator/Augmenter config; keys differ per mode, see -D (e.g. -c operationId.hash=false) (multiple values allowed)

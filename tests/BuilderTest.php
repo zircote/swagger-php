@@ -691,6 +691,33 @@ final class BuilderTest extends OpenApiTestCase
         $this->assertSame($expected, array_map(static fn (OA\Server $server): ?string => $server->url, $specification->servers));
     }
 
+    /**
+     * @return iterable<string, array{list<class-string>, list<string>}>
+     */
+    public static function pluginSources(): iterable
+    {
+        yield 'the only source' => [[], ['/items']];
+        yield "beside the builder's own" => [[Fixtures\SurplusTag::class], ['/hello/', '/items', '/other/', '/world/']];
+    }
+
+    /**
+     * @param list<class-string> $classes
+     * @param list<string>       $expected
+     */
+    #[DataProvider('pluginSources')]
+    public function testAPluginAddsToTheSources(array $classes, array $expected): void
+    {
+        $builder = new Builder();
+        foreach ($classes as $class) {
+            $builder->addSource(new \ReflectionClass($class));
+        }
+
+        $paths = array_keys($builder->withPlugins([Fixtures\SourcePlugin::class])->build()->toArray()['paths']);
+        sort($paths);
+
+        $this->assertSame($expected, $paths);
+    }
+
     public function testPluginsRunInTheOrderGiven(): void
     {
         $first = new class () implements KeyResolverInterface {
