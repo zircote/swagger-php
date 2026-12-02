@@ -133,5 +133,5 @@ The recommended migration path is:
 ::: tip Version timeline
 - **v6**: spec and hybrid ship as opt-in beta. The spec attribute API is frozen within v6, and `Builder` is the stable entry point for every mode. Classic remains the default.
 - **v7**: hybrid becomes the default mode, and spec and hybrid are no longer beta. Classic is still available. `setMode()` and all classic code are deprecated.
-- **v8**: classic is removed, and so is `setMode()`. Spec becomes the default. Spec attributes move to `OpenApi\Attributes`. For code already written against `OpenApi\Spec`, that move is one `use` line per file. Coming from classic, the component name fields are renamed as well.
+- **v8**: classic is removed, and so is `setMode()`. Spec becomes the default. Spec attributes move to `OpenApi\Attributes`. For code already written against `OpenApi\Spec`, that move is one `use` line per file, and `OpenApi\Spec` keeps working, deprecated, until v9. Coming from classic, the component name fields are renamed as well.
 :::
