@@ -6,6 +6,6 @@
     "redocly": "redocly"
   },
   "devDependencies": {
-    "@redocly/cli": "^2.82.0"
+    "@redocly/cli": "^2.84.0"
   }
 }
