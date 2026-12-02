@@ -383,7 +383,7 @@ class Builder
      * A plugin implementing `LoggerAwareInterface` is given the builder's logger before `configure()`.
      * What it logs there is part of the next build's result.
      *
-     * @param array<array-key, string|PluginInterface|array<string, mixed>> $plugins
+     * @param array<array-key, string|PluginInterface|array<array-key, mixed>> $plugins
      */
     public function withPlugins(array $plugins): static
     {
@@ -397,10 +397,6 @@ class Builder
 
                 if (!is_array($config)) {
                     throw new OpenApiException(sprintf('Plugin "%s" has settings that are not an array, %s given', $plugin::class, get_debug_type($config)));
-                }
-
-                if (array_filter(array_keys($config), is_int(...)) !== []) {
-                    throw new OpenApiException(sprintf('Plugin "%s" has settings that are not keyed by name', $plugin::class));
                 }
             } catch (OpenApiException $openApiException) {
                 $this->getLogger()->error($openApiException->getMessage() . ', skipped');

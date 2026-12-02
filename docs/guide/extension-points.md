@@ -395,7 +395,9 @@ the type resolver, the compiler or the version: those are for whoever runs the b
 choose. A library that ships a component namer
 documents it, and the project sets it with `setComponentNamer()`.
 
-A plugin throws for settings it cannot use. To report what it can work around, such as an
+The builder checks only that a plugin's settings are an array. Their shape is the plugin's: keyed
+by name, a list, or both. A plugin throws for settings it cannot use, unknown keys included, so a
+mistyped or misplaced setting is not ignored. To report what it can work around, such as an
 optional package that is not installed, it implements `Psr\Log\LoggerAwareInterface` and
 gets the builder's logger before `configure()`. What it logs there counts towards the next
 build's result, so an error makes `Result::isValid()` false. Translators, resolvers, augmenters and mergers a
