@@ -21,3 +21,9 @@ components:
         name:
           type: string
           nullable: true
+    MethodPropertyShape:
+      type: object
+      properties:
+        label:
+          description: 'Shown in lists'
+    MethodPropertyPart: {}

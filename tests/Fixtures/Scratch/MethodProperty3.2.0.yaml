@@ -22,3 +22,9 @@ components:
           type:
             - string
             - 'null'
+    MethodPropertyShape:
+      type: object
+      properties:
+        label:
+          description: 'Shown in lists'
+    MethodPropertyPart: {}

@@ -21,6 +21,9 @@ use OpenApi\Utils\PipeInterface;
  * the class and its name, and is reached by name. Where none or several are without a name, the
  * class still names several components.
  *
+ * A component declared on a method is keyed by its class where the class declares no component of
+ * its own and no other on a method.
+ *
  * @implements PipeInterface<Specification>
  */
 class ComponentKeys implements PipeInterface
@@ -41,6 +44,8 @@ class ComponentKeys implements PipeInterface
                     }
                 }
             }
+
+            $this->keyMethodComponents($payload->{$bucket});
         }
 
         return null;
@@ -49,6 +54,34 @@ class ComponentKeys implements PipeInterface
     public function group(): string|\BackedEnum
     {
         return Group::Resolve;
+    }
+
+    /**
+     * Keys a component declared on a method by its class, where the class has no component of its own.
+     *
+     * An array-based resource declares its component on the method that builds the array, and a
+     * property typed with the resource class means that component. A class with several such
+     * methods names none of them.
+     *
+     * @param list<AttributeInterface> $components
+     */
+    protected function keyMethodComponents(array $components): void
+    {
+        $keyed = $this->byClass($components);
+
+        $byMethod = [];
+        foreach ($components as $component) {
+            $reflector = $component->getReflector();
+            if ($reflector instanceof \ReflectionMethod && !$component->getComponentKey() instanceof ComponentKey) {
+                $byMethod[$reflector->getDeclaringClass()->getName()][] = $component;
+            }
+        }
+
+        foreach ($byMethod as $class => $declared) {
+            if (count($declared) === 1 && !isset($keyed[$class])) {
+                $declared[0]->setComponentKey(new ComponentKey($class));
+            }
+        }
     }
 
     /**

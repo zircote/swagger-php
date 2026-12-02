@@ -1,0 +1,54 @@
+openapi: 3.0.0
+info:
+  title: 'Method Property Scratch'
+  version: '1.0'
+paths:
+  /api/endpoint:
+    get:
+      description: 'An endpoint'
+      operationId: getMethodProperty
+      responses:
+        200:
+          description: OK
+components:
+  schemas:
+    MethodProperty:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: 'The identifier.'
+        name:
+          type: string
+          nullable: true
+    MethodPropertyShape:
+      type: object
+      properties:
+        label:
+          type: string
+          description: 'Shown in lists'
+          minLength: 1
+        id:
+          type: integer
+        owner:
+          $ref: '#/components/schemas/MethodProperty'
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/MethodPropertyPart'
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - owner
+        - parts
+        - tags
+    MethodPropertyPart:
+      type: object
+      properties:
+        sku:
+          type: string
+      required:
+        - sku

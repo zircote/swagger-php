@@ -341,6 +341,47 @@ final class TypesTest extends TestCase
         $this->assertSame(Fixtures\Augmenter\RefTarget::class, $schema->ref);
     }
 
+    public function testAMethodSchemaTheReturnTypeSaysNothingAboutStaysAsDeclared(): void
+    {
+        $spec = $this->assemble(Fixtures\Augmenter\MethodSchemas::class);
+
+        $types = new Augmenter\Types();
+        $types->setLogger($this->trackingLogger());
+        $types($spec);
+
+        $schemas = [];
+        foreach ($spec->schemas as $schema) {
+            $schemas[$schema->component] = $schema;
+        }
+
+        foreach (['FrameworkUnion', 'PlainArray'] as $component) {
+            $this->assertNull($schemas[$component]->type, $component);
+            $this->assertNull($schemas[$component]->items, $component);
+            $this->assertNull($schemas[$component]->oneOf, $component);
+        }
+    }
+
+    public function testAnArrayShapeFillsTheDeclaredPropertiesByName(): void
+    {
+        $spec = $this->assemble(Fixtures\Augmenter\MethodSchemas::class);
+
+        (new Augmenter\Types())($spec);
+
+        $schema = array_values(array_filter($spec->schemas, static fn (OA\Schema $schema): bool => $schema->component === 'DeclaredProperties'))[0];
+        $properties = [];
+        foreach ($schema->properties as $property) {
+            $properties[$property->property] = $property->schema;
+        }
+
+        $this->assertSame('integer', $properties['id']->type);
+        $this->assertSame('string', $properties['name']->type);
+        // a declared reference stays one
+        $this->assertSame('#/components/schemas/RefTarget', $properties['owner']->ref);
+        $this->assertNull($properties['owner']->type);
+        // the shape's list, with each declared flag in place of its key's
+        $this->assertSame(['owner', 'name'], $schema->required);
+    }
+
     /**
      * @return iterable<string, array{OA\Schema, string|null}>
      */

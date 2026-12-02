@@ -93,6 +93,29 @@ A docblock integer range such as `int<1, 10>` or `positive-int` sets `minimum`, 
 A string pseudo-type that rules out the empty string, such as `non-empty-string` or
 `non-falsy-string`, sets `minLength: 1`. Others, such as `numeric-string`, are a plain `string`.
 
+An array shape such as `array{id: int, email?: string}` is an object schema. Its keys are the
+properties, and each key not marked optional is `required`. A property the attribute declares
+keeps what it sets and takes its type from the shape, and the shape adds the others.
+
+A component schema declared on a method takes its type from the method's return type, as a
+property declared on a method does. For an array-based resource, the `@return` shape of its
+`toArray()` describes the component:
+
+```php
+#[OA\Components]
+class UserResource
+{
+    /** @return array{id: int, name: string, email?: string} */
+    #[OA\Schema(component: 'User')]
+    public function toArray(): array
+```
+
+Where that schema is the only component of its class, the class name means it, so a property typed
+`list<UserResource>` references it.
+
+A return type that says nothing about the keys, such as a plain `array` or a class that is no
+component, leaves the schema as declared. In `classic` mode such a schema stays empty.
+
 Most of these schema elements will be resolved in isolation. For example, `nullable` may be enforced by the attribute or annotation
 while the actual data type may be resolved from the docblock (or type-hint).
 
