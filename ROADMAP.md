@@ -79,8 +79,7 @@ The spec attributes move from `OpenApi\Spec` to `OpenApi\Attributes`. With one p
 "Spec" is a mode name that means nothing, and `OpenApi\Attributes` is the better home. For code
 written against `OpenApi\Spec` that is one `use` line per file, and the rector set does it.
 
-Open: whether `OpenApi\Spec` stays as deprecated aliases for one major, so the move is optional
-until v9.
+`OpenApi\Spec` stays as deprecated aliases through 8.x, so the move is optional until v9.
 
 ## Finding what to remove
 Code carries `@deprecated` with the version that removes it, which is the primary marker and
