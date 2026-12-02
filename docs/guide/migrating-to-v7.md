@@ -429,6 +429,16 @@ schema was empty and the class matched no schema.
 In spec and hybrid, an array shape fills in the properties a schema declares and adds the shape's
 others. Before, a schema that declared any properties took nothing from the shape.
 
+In spec and hybrid, a class without `OA\Schema` whose members carry spec attributes is a schema
+component where something references it. Before, the member attributes were left out, and the
+reference matched no component. A referenced parent class becomes a component too, so a schema
+extending it is written as `allOf` with a reference to the parent, where before the parent's
+properties were inlined. In spec, a warning names each member attribute of such a class that
+nothing references, extends or implements; before, it was left out without a message.
+
+Where two schemas have the same name and only one of them is declared on its class, the declared
+one is kept, whichever came first. Before, the last one was.
+
 ## Changed in 7.12
 
 `Builder::withPlugins()` passes settings that are a list, or a mix of list entries and named ones,

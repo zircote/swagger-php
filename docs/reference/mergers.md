@@ -41,6 +41,9 @@ earlier's reflector, source location and `meta`.
 
 The catch-all merger: one entry per key survives, the later one, and the author is told.
 
+A component its class declares survives one nobody declared, such as the schema a reference to
+a class without `#[OA\Schema]` implies, whichever came first.
+
 It reduces rather than folds: two entries in, one out, so the compiler never sees a collision
 and its own accidental rules stop deciding anything. Combining fields from both attributes is a
 type-specific merger's job, registered ahead of this one.

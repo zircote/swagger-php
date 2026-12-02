@@ -56,6 +56,8 @@ Resolves missing components by collecting the referenced class with the assemble
 This makes listing all related classes as builder sources optional; adding a single controller
 is enough as long as everything it references (directly or transitively) carries spec attributes.
 
-A FQCN is considered resolved if the specification knows it once collected. Classes without any
+A FQCN is considered resolved if the specification knows it once collected. A class whose members
+carry attributes a schema holds, but which carries none itself, is collected as if it carried
+`#[OA\Schema]`: the reference stands for the marker its author left off. Classes without any
 spec attributes are left to the next resolver in the chain. So is a key with qualifiers: the
 class's own attributes describe it once, as the plain key.

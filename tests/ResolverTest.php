@@ -74,6 +74,105 @@ final class ResolverTest extends TestCase
         $this->assertSame(['Product', 'Manufacturer'], $this->schemaNames($assembler));
     }
 
+    public function testAReferencedClassWithAttributedMembersIsASchema(): void
+    {
+        $assembler = $this->assembler(Fixtures\Resolver\Team::class, Fixtures\Resolver\Member::class);
+        $logger = new CollectingLogger();
+
+        $resolver = new Resolver();
+        $resolver->setLogger($logger);
+        $resolver->resolve($assembler);
+        $resolver->reportUnattached($assembler);
+
+        $schemas = $assembler->getSpecification()->schemas;
+        $this->assertSame(
+            [Fixtures\Resolver\Team::class, Fixtures\Resolver\Member::class],
+            array_map(static fn (OA\Schema $schema): ?string => $schema->getClassReflector()?->getName(), $schemas),
+        );
+        // named by the augmenters later; the reflector says which member it is
+        $reflector = $schemas[1]->properties[0]->getReflector();
+        $this->assertInstanceOf(\ReflectionProperty::class, $reflector);
+        $this->assertSame('perm', $reflector->getName());
+        $this->assertSame([], $logger->entries());
+    }
+
+    public function testAMemberAttributeNothingReferencesIsReported(): void
+    {
+        $assembler = $this->assembler(Fixtures\Resolver\StrayMember::class, Fixtures\Resolver\BaseRecord::class, Fixtures\Resolver\Record::class);
+        $logger = new CollectingLogger();
+
+        $resolver = new Resolver();
+        $resolver->setLogger($logger);
+        $resolver->resolve($assembler);
+        $resolver->reportUnattached($assembler);
+
+        // BaseRecord is no stray: Record extends it
+        $this->assertCount(1, $logger->entries());
+        $this->assertSame('warning', $logger->entries()[0]['level']);
+        $this->assertStringStartsWith('Property has nothing to nest into, ignored in ' . Fixtures\Resolver\StrayMember::class . '::$count', $logger->entries()[0]['message']);
+        $this->assertStringEndsWith('; add #[OA\\Schema] to StrayMember or reference it', $logger->entries()[0]['message']);
+    }
+
+    public function testAReferencedClassIsNoStrayWithoutResolvers(): void
+    {
+        $assembler = $this->assembler(Fixtures\Resolver\Team::class, Fixtures\Resolver\Member::class);
+        $logger = new CollectingLogger();
+
+        $resolver = $this->resolver();
+        $resolver->setLogger($logger);
+        $resolver->resolve($assembler);
+        $resolver->reportUnattached($assembler);
+
+        $this->assertSame([], $logger->entries());
+    }
+
+    public function testAnImpliedSchemaHoldsOnlyWhatASchemaHolds(): void
+    {
+        $assembler = $this->assembler(Fixtures\Resolver\Finder::class);
+
+        (new Resolver())->resolve($assembler);
+
+        $schemas = $assembler->getSpecification()->schemas;
+        $this->assertCount(2, $schemas);
+        $this->assertSame(Fixtures\Resolver\Search::class, $schemas[1]->getClassReflector()?->getName());
+        $this->assertCount(1, $schemas[1]->properties ?? []);
+    }
+
+    public function testATraitImpliesNoSchema(): void
+    {
+        $assembler = $this->assembler(Fixtures\Resolver\Stamped::class);
+
+        $this->assertSame([], $assembler->getUnattached());
+    }
+
+    public function testAnImpliedSchemaGivesWayToADeclaredOne(): void
+    {
+        $logger = new CollectingLogger();
+        $document = (new Builder())
+            ->setMode(Mode::SPEC)
+            ->setLogger($logger)
+            ->addSource(new \ReflectionClass(Fixtures\Resolver\Roster::class))
+            ->withAugmenters(fn (Pipeline $augmenters): Pipeline => $augmenters->remove(Augmenter\Cleanup::class))
+            ->build()
+            ->toArray();
+
+        $this->assertSame(['title', 'other'], array_keys($document['components']['schemas']['Roster']['properties']));
+        $messages = array_column($logger->entries(), 'message');
+        $this->assertCount(1, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'Schema "Roster" is declared more than once, the declared one kept')));
+    }
+
+    public function testHybridReportsNoStray(): void
+    {
+        $logger = new CollectingLogger();
+        (new Builder())
+            ->setMode(Mode::HYBRID)
+            ->setLogger($logger)
+            ->addSource(new \ReflectionClass(Fixtures\Resolver\StrayMember::class))
+            ->build();
+
+        $this->assertSame([], array_filter(array_column($logger->entries(), 'message'), static fn (string $message): bool => str_contains($message, 'nothing to nest into')));
+    }
+
     public function testOnlyDocumentedPropertiesWithoutATypeAreChased(): void
     {
         $assembler = $this->assembler(Fixtures\Resolver\Catalogue::class);

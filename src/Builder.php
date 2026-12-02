@@ -699,10 +699,12 @@ class Builder
 
         $this->getResolver()->setLogger($this->getLogger());
         $this->getResolver()->resolve($assembler);
-
         if ($hybrid) {
             $this->doHybridAssemble($specification);
             Specification\ComponentName::normalise($specification, deprecate: false);
+        } else {
+            // in hybrid, a classic attribute may reference or extend the class, which is not known here
+            $this->getResolver()->reportUnattached($assembler);
         }
 
         // the later document first, so that it fills what an earlier one would

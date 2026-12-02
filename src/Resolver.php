@@ -39,6 +39,13 @@ class Resolver implements LoggerAwareInterface
     protected const MAX_ITERATIONS = 50;
 
     /**
+     * The classes a reference named during the last run, resolved or not.
+     *
+     * @var array<string, true>
+     */
+    protected array $referenced = [];
+
+    /**
      * @param TypedList<ResolverInterface>|null $resolvers defaults to the built-in resolvers
      */
     public function __construct(protected TypedList|null $resolvers = null)
@@ -77,7 +84,11 @@ class Resolver implements LoggerAwareInterface
      */
     public function resolve(Assembler $assembler): void
     {
+        $this->referenced = [];
+
         if ($this->resolvers->count() === 0) {
+            $this->findUnresolved($assembler->getSpecification(), $assembler->getAttributeFactory());
+
             return;
         }
 
@@ -138,6 +149,47 @@ class Resolver implements LoggerAwareInterface
     }
 
     /**
+     * Reports the member attributes a schema on their class would hold, where nothing made the class one.
+     *
+     * Run after `resolve()`, on the same assembler. A class a reference named is no stray, even
+     * unresolved: the reference is reported instead. Neither is one a component's class extends or
+     * implements, since `Augmenter\Inheritance` reads its members again.
+     */
+    public function reportUnattached(Assembler $assembler): void
+    {
+        $unattached = $assembler->getUnattached();
+        if ($unattached === [] || !$this->logger instanceof LoggerInterface) {
+            return;
+        }
+
+        $inherited = [];
+        foreach (Specification\ComponentName::BUCKETS as $bucket) {
+            foreach ($assembler->getSpecification()->{$bucket} as $component) {
+                $class = $component->getComponentKey()?->class;
+                if ($class !== null && (class_exists($class) || interface_exists($class))) {
+                    $inherited += array_flip([$class, ...class_parents($class) ?: [], ...class_implements($class) ?: []]);
+                }
+            }
+        }
+
+        foreach ($unattached as $class => $attributes) {
+            if (isset($this->referenced[$class]) || isset($inherited[$class])) {
+                continue;
+            }
+
+            $short = (new \ReflectionClass($class))->getShortName();
+            foreach ($attributes as $attribute) {
+                $this->logger->warning(sprintf(
+                    '%s has nothing to nest into, ignored in %s; add #[OA\\Schema] to %s or reference it',
+                    (new \ReflectionClass($attribute))->getShortName(),
+                    $attribute->getSourceLocation(),
+                    $short,
+                ));
+            }
+        }
+    }
+
+    /**
      * @return list<ResolverInterface>
      */
     protected function getDefaultResolvers(): array
@@ -156,6 +208,10 @@ class Resolver implements LoggerAwareInterface
 
         $this->collectFromRefs($specification, $index, $unresolved);
         $this->collectFromReflectors($specification, $index, $unresolved, $attributeFactory);
+
+        foreach ($unresolved as $key) {
+            $this->referenced[$key->class] = true;
+        }
 
         return $unresolved;
     }

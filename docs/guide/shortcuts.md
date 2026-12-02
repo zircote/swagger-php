@@ -7,6 +7,7 @@ Shortcuts save boilerplate: a typed subclass fills in the arguments that are alw
 |---|---|---|
 | [`OA\MediaType\Json`, `OA\MediaType\Xml`](#oa-mediatype-json-and-xml) | `OA\MediaType` with the media type set and a nested `OA\Schema` | `OA\JsonContent`, `OA\XmlContent` |
 | [Implied `OA\Property`](#implied-oa-property) | `OA\Property` beside an `OA\Schema` on a class property | — |
+| [Implied class schema](#implied-class-schema) | `OA\Schema` on a referenced class whose members carry attributes | — |
 | [Implied enum schema](/guide/enums#enum-as-a-type) | `OA\Schema` on an enum used as a type | — |
 | [Keyed `properties`](#keyed-properties) | a list of `OA\Property` | — |
 | [`OA\Schema` subclasses](#oa-schema-subclasses) | `OA\Schema` for an array, a reference or additional properties | — |
@@ -97,6 +98,36 @@ public function getTags(): array
 ```
 
 Without it the property is reported as missing its name and left out of the schema.
+
+## Implied class schema {#implied-class-schema}
+
+A class that is referenced as a schema, and whose members carry attributes, does not need `OA\Schema` on the class. A
+reference to it stands for the attribute:
+
+```php
+class Member
+{
+    #[OA\Property]
+    public string $name;
+}
+
+#[OA\Schema]
+class Team
+{
+    #[OA\Property]
+    public Member $lead;
+}
+```
+
+`Member` is a schema component, as if it carried `#[OA\Schema]`. A property typed with the class counts as a reference,
+and so does a `ref` naming it.
+
+Only the class's own members count: a class whose documented members all come from a trait or a parent is not described.
+Neither is a class with no member attributes, a trait or an enum, and a class that declares a component of its own is left
+as it is. Where the implied schema has the name of a declared one, the declared one is kept, and the clash is reported.
+
+Where nothing references the class, its member attributes have nothing to belong to: in `spec` mode each one is reported
+and left out.
 
 ## Keyed `properties` {#keyed-properties}
 

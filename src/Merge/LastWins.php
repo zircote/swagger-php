@@ -15,6 +15,9 @@ use Psr\Log\LoggerAwareTrait;
 /**
  * The catch-all merger: one entry per key survives, the later one, and the author is told.
  *
+ * A component its class declares survives one nobody declared, such as the schema a reference to
+ * a class without `#[OA\Schema]` implies, whichever came first.
+ *
  * It reduces rather than folds: two entries in, one out, so the compiler never sees a collision
  * and its own accidental rules stop deciding anything. Combining fields from both attributes is a
  * type-specific merger's job, registered ahead of this one.
@@ -33,8 +36,33 @@ class LastWins implements MergerInterface, LoggerAwareInterface
 
     public function merge(AttributeInterface $earlier, AttributeInterface $later): AttributeInterface
     {
+        if ($this->isUndeclared($later) && !$this->isUndeclared($earlier)) {
+            $this->logger?->warning($this->collision($earlier, $later, 'the declared one kept'));
+
+            return $earlier;
+        }
+
         $this->logger?->warning($this->collision($earlier, $later));
 
         return $later;
+    }
+
+    /**
+     * Whether the attribute stands for a class that carries no OpenAPI attribute itself.
+     */
+    protected function isUndeclared(AttributeInterface $attribute): bool
+    {
+        $reflector = $attribute->getReflector();
+        if (!$reflector instanceof \ReflectionClass) {
+            return false;
+        }
+
+        foreach ($reflector->getAttributes() as $declared) {
+            if (str_starts_with($declared->getName(), 'OpenApi\\')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
