@@ -16,6 +16,7 @@ use OpenApi\Utils\SourceFinder;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\InvalidOptionException;
+use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -38,7 +39,7 @@ class GenerateCommand extends Command
     protected function configure(): void
     {
         $this
-            ->addArgument('paths', InputArgument::REQUIRED | InputArgument::IS_ARRAY, 'Source path(s) to scan')
+            ->addArgument('paths', InputArgument::IS_ARRAY, 'Source path(s) to scan, optional with a plugin that adds sources')
             ->addOption('config', 'c', InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Generator/Augmenter config; keys differ per mode, see -D (e.g. -c operationId.hash=false)')
             ->addOption('defaults', 'D', InputOption::VALUE_NONE, 'Show default config')
             ->addOption('output', 'o', InputOption::VALUE_REQUIRED, 'Path to store the generated documentation (e.g. -o openapi.yaml)')
@@ -77,6 +78,10 @@ class GenerateCommand extends Command
             $io->writeln(json_encode($this->getDefaultConfig($generateInput), JSON_PRETTY_PRINT) ?: '{}');
 
             return 0;
+        }
+
+        if ($generateInput->paths === [] && $generateInput->plugins === [] && !$generateInput->discoverPlugins) {
+            throw new RuntimeException('Not enough arguments (missing: "paths"). Give a path to scan, or a plugin that adds sources with --plugin or --discover-plugins.');
         }
 
         $result = $this->generate($generateInput);
@@ -144,9 +149,12 @@ class GenerateCommand extends Command
 
     protected function generate(GenerateInput $input): Result
     {
-        $builder = (new Builder($this->logger))
-            ->addSource(new SourceFinder($input->paths, $input->exclude, $input->pattern))
-            ->setMode($input->mode);
+        $builder = (new Builder($this->logger))->setMode($input->mode);
+
+        // a plugin may add the sources instead
+        if ($input->paths !== []) {
+            $builder->addSource(new SourceFinder($input->paths, $input->exclude, $input->pattern));
+        }
 
         // documents first, so every plugin's specification hook sees them
         foreach ($input->documents as $document) {

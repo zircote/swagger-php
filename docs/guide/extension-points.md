@@ -386,9 +386,10 @@ logged as an error.
 A plugin that throws from `configure()` stops `withPlugins()`. What it added before throwing
 stays in the builder, which is then not fit to build.
 
-The hooks are `withResolver()`, `withAugmenters()`, `withMergers()`,
+The hooks are `addSource()`, `withResolver()`, `withAugmenters()`, `withMergers()`,
 `withAttributeFactory()`, `withSpecification()` and `withDocument()`. Each one configures what
-the builder holds. A plugin could also remove or replace what is there, for example drop `Cleanup`, but
+the builder holds. `addSource()` adds to the sources the build reads, for example the controller
+classes a framework's router already knows, so only those are read rather than a whole directory. A plugin could also remove or replace what is there, for example drop `Cleanup`, but
 plugins build on one another when each adds its own. A plugin cannot set the component namer,
 the type resolver, the compiler or the version: those are for whoever runs the build to
 choose. A library that ships a component namer
@@ -405,7 +406,7 @@ The hooks act on the spec pipeline, so in classic mode nothing a plugin adds is 
 build logs a warning saying so.
 
 On the command line, `--plugin` names a plugin class and can be repeated. The plugin is
-created without settings.
+created without settings. With a plugin that adds the sources, the paths to scan can be left out.
 
 ### Shipping a plugin with a package {#plugin-discovery}
 

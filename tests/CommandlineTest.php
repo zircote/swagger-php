@@ -225,6 +225,34 @@ final class CommandlineTest extends OpenApiTestCase
         $this->assertStringContainsString("url: 'https://plugin.example'", implode(PHP_EOL, $output));
     }
 
+    public function testAPluginCanAddTheSources(): void
+    {
+        $bootstrap = '';
+        foreach (['UnreferencedSchema.php', 'SourcePlugin.php'] as $filename) {
+            $bootstrap .= ' --bootstrap ' . escapeshellarg(__DIR__ . '/Fixtures/' . $filename);
+        }
+        $cmd = __DIR__ . '/../bin/openapi' . $bootstrap . ' --plugin ' . escapeshellarg(Fixtures\SourcePlugin::class) . ' --format yaml';
+        exec($this->getCommandToExecute($cmd, '2>'), $output, $retval);
+        $this->assertSame(0, $retval, $cmd . PHP_EOL . implode(PHP_EOL, $output));
+
+        $this->assertStringContainsString('/items:', implode(PHP_EOL, $output));
+    }
+
+    public function testPathsAreRequiredWithoutAPlugin(): void
+    {
+        // symfony/console 5.4 cuts a long error at the terminal width, in the middle of a word
+        $columns = getenv('COLUMNS');
+        putenv('COLUMNS=500');
+        try {
+            exec($this->getCommandToExecute(__DIR__ . '/../bin/openapi --format yaml 2>&1'), $output, $retval);
+        } finally {
+            putenv(false === $columns ? 'COLUMNS' : "COLUMNS={$columns}");
+        }
+
+        $this->assertSame(1, $retval);
+        $this->assertStringContainsString('Give a path to scan, or a plugin that adds sources', (string) preg_replace('/\s+/', ' ', implode(' ', $output)));
+    }
+
     public function testDiscoverPlugins(): void
     {
         $fixture = __DIR__ . '/Fixtures/UnreferencedSchema.php';
