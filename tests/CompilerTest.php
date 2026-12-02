@@ -2069,46 +2069,49 @@ final class CompilerTest extends TestCase
         $this->assertSame(['ok'], array_keys($output['components']['schemas']['Thing']['properties']));
     }
 
-    public function testExampleValueNullIsEmitted(): void
+    /**
+     * @return iterable<string, array{0: \Closure(Specification, mixed): void, 1: \Closure(array<string, mixed>): array<string, mixed>, 2: string}>
+     */
+    public static function nullableValueProvider(): iterable
     {
-        $spec = $this->createSpecification('3.1.0');
-        $spec->examples[] = new OA\Example(example: 'nothing', value: null);
+        yield 'Example' => [
+            function (Specification $spec, mixed $value): void {
+                $spec->examples[] = new OA\Example(example: 'nothing', summary: 'No value', value: $value);
+            },
+            fn (array $output) => $output['components']['examples']['nothing'],
+            'value',
+        ];
 
-        $output = (new OpenApi31Compiler())->compile($spec);
-
-        $this->assertArrayHasKey('value', $output['components']['examples']['nothing']);
-        $this->assertNull($output['components']['examples']['nothing']['value']);
+        yield 'Link' => [
+            function (Specification $spec, mixed $value): void {
+                $spec->links[] = new OA\Link(link: 'empty', operationId: 'getUser', requestBody: $value);
+            },
+            fn (array $output) => $output['components']['links']['empty'],
+            'requestBody',
+        ];
     }
 
-    public function testExampleValueUnsetIsOmitted(): void
+    #[DataProvider('nullableValueProvider')]
+    public function testNullValueIsEmitted(\Closure $build, \Closure $extract, string $key): void
     {
         $spec = $this->createSpecification('3.1.0');
-        $spec->examples[] = new OA\Example(example: 'nothing', summary: 'No value');
+        $build($spec, null);
 
-        $output = (new OpenApi31Compiler())->compile($spec);
+        $result = $extract((new OpenApi31Compiler())->compile($spec));
 
-        $this->assertArrayNotHasKey('value', $output['components']['examples']['nothing']);
+        $this->assertArrayHasKey($key, $result);
+        $this->assertNull($result[$key]);
     }
 
-    public function testLinkRequestBodyNullIsEmitted(): void
+    #[DataProvider('nullableValueProvider')]
+    public function testUnsetValueIsOmitted(\Closure $build, \Closure $extract, string $key): void
     {
         $spec = $this->createSpecification('3.1.0');
-        $spec->links[] = new OA\Link(link: 'empty', operationId: 'getUser', requestBody: null);
+        $build($spec, Undefined::UNDEFINED);
 
-        $output = (new OpenApi31Compiler())->compile($spec);
+        $result = $extract((new OpenApi31Compiler())->compile($spec));
 
-        $this->assertArrayHasKey('requestBody', $output['components']['links']['empty']);
-        $this->assertNull($output['components']['links']['empty']['requestBody']);
-    }
-
-    public function testLinkRequestBodyUnsetIsOmitted(): void
-    {
-        $spec = $this->createSpecification('3.1.0');
-        $spec->links[] = new OA\Link(link: 'plain', operationId: 'getUser');
-
-        $output = (new OpenApi31Compiler())->compile($spec);
-
-        $this->assertArrayNotHasKey('requestBody', $output['components']['links']['plain']);
+        $this->assertArrayNotHasKey($key, $result);
     }
 
     /**

@@ -26,6 +26,19 @@ Prefer adding a case to an existing provider over copying a whole test method. P
 new test cases over modifying existing ones. An existing case usually encodes a regression
 somebody cared about.
 
+### Merge methods that differ only in their subject
+
+Two test methods can make the same assertion about unrelated classes, for example that an
+explicit `null` is written and an unset value is left out, once for `Example::$value` and once
+for `Link::$requestBody`. Merge them into one method with a provider case per subject. Each case
+yields a closure that builds the subject and one that picks it out of the output, and the case
+key names the subject. `CompilerTest::nullableValueProvider()` has this shape. The closures run
+in the test body, so the rule below still holds.
+
+A merge changes existing tests, so it must keep every case they had. Methods that look alike
+but assert different things stay separate. So does a test that is the only one to reach a path,
+such as an emptied schema compiling to `{}`, even where its subject would fit a provider.
+
 ### Build objects in the test, not in the provider
 
 PHPUnit evaluates providers while collecting tests, before coverage recording starts, so
