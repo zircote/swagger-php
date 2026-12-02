@@ -838,7 +838,6 @@ final class BuilderTest extends OpenApiTestCase
         yield 'not a plugin' => [[\stdClass::class], 'Plugin "stdClass" does not implement'];
         yield 'not a class' => [['Bogus'], 'Plugin "Bogus" does not exist'];
         yield 'settings not an array' => [[Fixtures\ServerPlugin::class => true], 'has settings that are not an array, bool given'];
-        yield 'settings not keyed by name' => [[Fixtures\ServerPlugin::class => ['https://configured.example']], 'has settings that are not keyed by name'];
         yield 'not instantiable' => [[PluginInterface::class], 'cannot be created'];
         yield 'constructor arguments' => [[Fixtures\ArgumentServerPlugin::class], 'cannot be created'];
     }
@@ -856,6 +855,21 @@ final class BuilderTest extends OpenApiTestCase
         $this->assertCount(1, $logger->entries());
         $this->assertSame('error', $logger->entries()[0]['level']);
         $this->assertStringContainsString($expected, $logger->entries()[0]['message']);
+    }
+
+    public function testAPluginGetsSettingsWithListEntries(): void
+    {
+        $specification = new Specification();
+        (new Builder())
+            ->setMode(Mode::SPEC)
+            ->setSources([])
+            ->withPlugins([Fixtures\ServerListPlugin::class => ['https://one.example', 'extra' => 'https://two.example']])
+            ->withSpecification(function (Specification $assembled) use (&$specification): void {
+                $specification = $assembled;
+            })
+            ->build();
+
+        $this->assertSame(['https://one.example', 'https://two.example'], array_map(static fn (OA\Server $server): ?string => $server->url, $specification->servers));
     }
 
     public function testTheValidPluginsOfAListRun(): void

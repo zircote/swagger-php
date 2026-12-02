@@ -422,6 +422,18 @@ calls `addDocument()` itself needs to call `addDocumentRoot()` as well, and to a
 
 Where two documents describe the same thing, the later one wins. Before, the first one did.
 
+## Changed in 7.12
+
+`Builder::withPlugins()` passes settings that are a list, or a mix of list entries and named ones,
+on to the plugin. Before, it logged `has settings that are not keyed by name` and skipped the
+plugin. A plugin that takes no list now reports one itself, usually by throwing from
+`configure()`, which stops `withPlugins()`.
+
+`PluginInterface::configure()` documents `$config` as `array<array-key, mixed>`. An implementation
+that documents `array<string, mixed>` passes PHPStan's default rules; with
+`reportMaybesInMethodSignatures` enabled, as phpstan-strict-rules does, the narrower type is
+reported.
+
 ## Preparing for 8.0
 
 In 8.0 classic is removed, and so is `setMode()`. Spec attributes move from `OpenApi\Spec` to
