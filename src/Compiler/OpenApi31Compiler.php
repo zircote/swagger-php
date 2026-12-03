@@ -202,7 +202,7 @@ class OpenApi31Compiler implements CompilerInterface
         if (!$specification->info instanceof OA\Info) {
             $this->logger->error('Document is missing info');
         } elseif ($specification->info->title === null) {
-            $this->logger->error('Info is missing title in ' . $specification->info->getSourceLocation());
+            $this->logger->error('{subject} is missing title', ['subject' => $specification->info, 'at' => $specification->info]);
         }
 
         $hasPaths = (bool) array_filter($specification->operations, static fn (OA\Operation $operation): bool => $operation->path !== null);
@@ -220,7 +220,7 @@ class OpenApi31Compiler implements CompilerInterface
         if ($specification->info?->license instanceof OA\License) {
             $license = $specification->info->license;
             if ($license->url !== null && $license->identifier !== null) {
-                $this->logger->error('License url and identifier are mutually exclusive in ' . $license->getSourceLocation());
+                $this->logger->error('{subject} sets url and identifier, which are mutually exclusive', ['subject' => $license, 'at' => $license]);
             }
         }
 
@@ -268,10 +268,12 @@ class OpenApi31Compiler implements CompilerInterface
                 return;
             }
 
-            $subject = $example->example === null ? 'Example' : 'Example "' . $example->example . '"';
-            $action = $example->value === Undefined::UNDEFINED && $example->externalValue === null ? 'written as value' : 'omitted';
-            $this->logger->warning("{$subject} uses dataValue, not supported in OpenAPI " . $this->minorVersion() . ", {$action}"
-                . $this->attributeLocation($example));
+            $this->logger->warning('{subject} uses dataValue, not supported in OpenAPI {version}, {action}', [
+                'subject' => $example,
+                'version' => $this->minorVersion(),
+                'action' => $example->value === Undefined::UNDEFINED && $example->externalValue === null ? 'written as value' : 'omitted',
+                'at' => $this->located($example),
+            ]);
         });
     }
 
@@ -296,8 +298,13 @@ class OpenApi31Compiler implements CompilerInterface
             // a field set by hand wins, so the node type is then left out
             $field = $fields === null ? null : array_key_first($fields);
             $action = $field !== null && $schema->xml->{$field} === null ? "written as {$field}" : 'omitted';
-            $this->logger->warning("Xml uses nodeType \"{$schema->xml->nodeType}\", not supported in OpenAPI " . $this->minorVersion() . ", {$action}"
-                . $this->attributeLocation($schema));
+            $this->logger->warning('{subject} uses nodeType "{nodeType}", not supported in OpenAPI {version}, {action}', [
+                'subject' => $schema->xml,
+                'nodeType' => $schema->xml->nodeType,
+                'version' => $this->minorVersion(),
+                'action' => $action,
+                'at' => $this->located($schema),
+            ]);
         });
     }
 
@@ -1101,17 +1108,22 @@ class OpenApi31Compiler implements CompilerInterface
                         continue;
                     }
 
-                    $location = match (true) {
-                        $attribute instanceof OA\Schema => $this->schemaLocation($attribute, $owners ??= $this->collectSchemaOwners($specification)),
-                        $attribute instanceof OA\AbstractAttribute => $this->attributeLocation($attribute),
-                        default => '',
+                    $at = match (true) {
+                        $attribute instanceof OA\Schema => $this->located($attribute, $owners ??= $this->collectSchemaOwners($specification)),
+                        $attribute instanceof OA\AbstractAttribute => $this->located($attribute),
+                        default => null,
                     };
-                    $message = "{$this->subject($attribute)} uses {$property}, not supported in OpenAPI {$version}, omitted"
-                        . ($hint !== null ? "; {$hint}" : '')
-                        . $location;
-                    if (!isset($reported[$message])) {
-                        $reported[$message] = true;
-                        $this->logger->warning($message);
+                    // copies of one declaration are reported once
+                    $key = Label::of($attribute) . '|' . $property . '|' . ($at?->getReflector() instanceof \Reflector ? $at->getSourceLocation() : '');
+                    if (!isset($reported[$key])) {
+                        $reported[$key] = true;
+                        $this->logger->warning('{subject} uses {property}, not supported in OpenAPI {version}, omitted', [
+                            'subject' => $attribute,
+                            'property' => $property,
+                            'version' => $version,
+                            'hint' => $hint,
+                            'at' => $at,
+                        ]);
                     }
                 }
             }
@@ -1148,8 +1160,13 @@ class OpenApi31Compiler implements CompilerInterface
 
                 foreach ($properties as $property => $values) {
                     if (in_array($attribute->{$property}, $values, true)) {
-                        $this->logger->warning("{$this->subject($attribute)} uses {$property} \"{$attribute->{$property}}\", not supported in OpenAPI {$version}, omitted"
-                            . $this->attributeLocation($attribute));
+                        $this->logger->warning('{subject} uses {property} "{value}", not supported in OpenAPI {version}, omitted', [
+                            'subject' => $attribute,
+                            'property' => $property,
+                            'value' => $attribute->{$property},
+                            'version' => $version,
+                            'at' => $this->located($attribute),
+                        ]);
                     }
                 }
             }
@@ -1164,18 +1181,9 @@ class OpenApi31Compiler implements CompilerInterface
     {
         $this->visit($specification, OA\Security\Requirement::class, function (OA\Security\Requirement $requirement): void {
             if ($requirement->x !== null) {
-                $this->logger->warning('Security requirement uses x, not supported in OpenAPI, omitted; the argument is removed in 8.0'
-                    . $this->attributeLocation($requirement));
+                $this->logger->warning('{subject} uses x, not supported in OpenAPI, omitted; the argument is removed in 8.0', ['subject' => $requirement, 'at' => $this->located($requirement)]);
             }
         });
-    }
-
-    /**
-     * An attribute named the way a message starts: its kind, and its name where it has one.
-     */
-    protected function subject(OA\AbstractAttribute|Specification $attribute): string
-    {
-        return Label::of($attribute);
     }
 
     /**
@@ -1308,17 +1316,16 @@ class OpenApi31Compiler implements CompilerInterface
                         continue; // path-bound, keyed by its path under `paths`
                     }
 
-                    $this->logger->error(sprintf(
-                        '%s is missing the key field %s in %s',
-                        $type,
-                        ComponentName::keyField($component),
-                        $component->getSourceLocation(),
-                    ));
+                    $this->logger->error('{subject} is missing the key field {field}', [
+                        'subject' => $component,
+                        'field' => ComponentName::keyField($component),
+                        'at' => $component,
+                    ]);
                     continue;
                 }
 
                 if (isset($seen[$name])) {
-                    $this->logger->error(sprintf('%s "%s" is declared more than once, the last one kept in %s', $type, $name, $component->getSourceLocation()));
+                    $this->logger->error('{subject} is declared more than once, the last one kept', ['subject' => $component, 'at' => $component]);
                 }
                 $seen[$name] = true;
             }
@@ -1327,7 +1334,7 @@ class OpenApi31Compiler implements CompilerInterface
         $this->visit($specification, OA\Schema::class, function (OA\Schema $schema): void {
             foreach ($schema->properties ?? [] as $property) {
                 if ($property->property === null) {
-                    $this->logger->error('Property is missing the key field property' . $this->nestedLocation($property));
+                    $this->logger->error('{subject} is missing the key field property', ['subject' => $property, 'at' => $this->located($property)]);
                 }
             }
         });
@@ -1353,12 +1360,11 @@ class OpenApi31Compiler implements CompilerInterface
                         if (($item->{$keyField} ?? null) !== null) {
                             continue;
                         }
-                        $this->logger->error(sprintf(
-                            '%s is missing the key field %s, omitted%s',
-                            (new \ReflectionClass($item))->getShortName(),
-                            $keyField,
-                            $this->nestedLocation($item),
-                        ));
+                        $this->logger->error('{subject} is missing the key field {field}, omitted', [
+                            'subject' => $item,
+                            'field' => $keyField,
+                            'at' => $this->located($item),
+                        ]);
                     }
                 }
             }
@@ -1377,11 +1383,11 @@ class OpenApi31Compiler implements CompilerInterface
     {
         $reported = [];
         $report = function (OA\AbstractAttribute $holder, array $attributes) use (&$reported): void {
-            foreach ($this->summariesWithoutRef($attributes) as $subject) {
-                $message = "{$subject} summary is written only beside \$ref, omitted in " . $holder->getSourceLocation();
-                if (!isset($reported[$message])) {
-                    $reported[$message] = true;
-                    $this->logger->error($message);
+            foreach ($this->summariesWithoutRef($attributes) as $attribute) {
+                $key = Label::of($attribute) . '|' . $holder->getSourceLocation();
+                if (!isset($reported[$key])) {
+                    $reported[$key] = true;
+                    $this->logger->error('{subject} summary is written only beside $ref, omitted', ['subject' => $attribute, 'at' => $holder]);
                 }
             }
         };
@@ -1409,10 +1415,10 @@ class OpenApi31Compiler implements CompilerInterface
 
     /**
      * The attributes, and the headers and links of an inline response, that set `summary`
-     * without `$ref`, named by their key.
+     * without `$ref`.
      *
-     * @param  array<mixed> $attributes
-     * @return list<string>
+     * @param  array<mixed>               $attributes
+     * @return list<OA\AbstractAttribute>
      */
     protected function summariesWithoutRef(array $attributes): array
     {
@@ -1428,15 +1434,7 @@ class OpenApi31Compiler implements CompilerInterface
             }
 
             if ($attribute->summary !== null) {
-                [$kind, $key] = match (true) {
-                    $attribute instanceof OA\Parameter => ['Parameter', $attribute->name ?? $attribute->component],
-                    $attribute instanceof OA\RequestBody => ['Request body', $attribute->component],
-                    $attribute instanceof OA\Response => ['Response', $attribute->response ?? $attribute->component],
-                    $attribute instanceof OA\Header => ['Header', $attribute->header ?? $attribute->component],
-                    $attribute instanceof OA\Link => ['Link', $attribute->link ?? $attribute->component],
-                    default => ['Security scheme', $attribute->component],
-                };
-                $subjects[] = $key === null ? $kind : "{$kind} \"{$key}\"";
+                $subjects[] = $attribute;
             }
 
             if ($attribute instanceof OA\Response) {
@@ -1462,11 +1460,7 @@ class OpenApi31Compiler implements CompilerInterface
                 if (!$example instanceof OA\Example) {
                     continue;
                 }
-                $this->logger->warning(sprintf(
-                    'Schema%s has Example objects in examples, which takes values%s',
-                    $this->schemaLabel($schema),
-                    $this->nestedLocation($example),
-                ));
+                $this->logger->warning('{subject} has Example objects in examples, which takes values', ['subject' => $schema, 'at' => $this->located($example)]);
             }
         });
     }
@@ -1485,7 +1479,7 @@ class OpenApi31Compiler implements CompilerInterface
 
         foreach ($this->collectSchemas($specification) as $schema) {
             if ($this->isArrayType($schema) && $schema->items === null && $schema->prefixItems === null && $schema->contains === null) {
-                $this->logger->warning('Schema' . $this->schemaLabel($schema) . ' has type "array" but no items' . $this->schemaLocation($schema, $owners));
+                $this->logger->warning('{subject} has type "array" but no items', ['subject' => $schema, 'at' => $this->located($schema, $owners)]);
             }
 
             $this->validateSchemaType($schema, $owners);
@@ -1568,13 +1562,12 @@ class OpenApi31Compiler implements CompilerInterface
         }
 
         if ($dropped !== []) {
-            $this->logger->warning(sprintf(
-                'Schema%s sets %s beside $ref "%s", omitted%s',
-                $this->schemaLabel($schema),
-                implode(', ', $dropped),
-                $schema->getRefValue(),
-                $this->schemaLocation($schema, $owners),
-            ));
+            $this->logger->warning('{subject} sets {fields} beside $ref "{ref}", omitted', [
+                'subject' => $schema,
+                'fields' => implode(', ', $dropped),
+                'ref' => $schema->getRefValue(),
+                'at' => $this->located($schema, $owners),
+            ]);
         }
     }
 
@@ -1614,7 +1607,12 @@ class OpenApi31Compiler implements CompilerInterface
                 continue;
             }
 
-            $this->logger->error('Schema' . $this->schemaLabel($schema) . " has unknown type \"$type\", expecting one of " . implode(', ', static::SCHEMA_TYPES) . $this->schemaLocation($schema, $owners));
+            $this->logger->error('{subject} has unknown type "{type}", expecting one of {types}', [
+                'subject' => $schema,
+                'type' => $type,
+                'types' => implode(', ', static::SCHEMA_TYPES),
+                'at' => $this->located($schema, $owners),
+            ]);
         }
     }
 
@@ -1627,19 +1625,24 @@ class OpenApi31Compiler implements CompilerInterface
             }
 
             if ($operation->method === null) {
-                $this->logger->error('Operation has no method, omitted in ' . $operation->getSourceLocation());
+                $this->logger->error('{subject} has no method, omitted', ['subject' => $operation, 'at' => $operation]);
 
                 return;
             }
 
             if (!$this->supportsMethod($operation->method)) {
-                $this->logger->warning("Method \"{$operation->method}\" is not supported in OpenAPI " . $this->minorVersion() . ', omitted in ' . $operation->getSourceLocation());
+                $this->logger->warning('{subject} uses method "{method}", not supported in OpenAPI {version}, omitted', [
+                    'subject' => $operation,
+                    'method' => $operation->method,
+                    'version' => $this->minorVersion(),
+                    'at' => $operation,
+                ]);
 
                 return;
             }
 
             if ($operation->requestBody instanceof OA\RequestBody && !$this->acceptsRequestBody($operation->method)) {
-                $this->logger->warning("Request body is not supported for method \"{$operation->method}\" in " . $operation->getSourceLocation());
+                $this->logger->warning('{subject} has a request body, not supported for method "{method}"', ['subject' => $operation, 'method' => $operation->method, 'at' => $operation]);
             }
         });
     }
@@ -1656,25 +1659,30 @@ class OpenApi31Compiler implements CompilerInterface
         $check = function (OA\Callback $callback, OA\AbstractAttribute $holder): void {
             if ($callback->ref !== null) {
                 if ($callback->x !== null) {
-                    $this->logger->warning('Callback extensions are not written beside $ref, omitted in ' . $holder->getSourceLocation());
+                    $this->logger->warning('{subject} extensions are not written beside $ref, omitted', ['subject' => $callback, 'at' => $holder]);
                 }
 
                 return;
             }
 
             if ($callback->expression === null) {
-                $this->logger->error('Callback is missing the key field expression, omitted in ' . $holder->getSourceLocation());
+                $this->logger->error('{subject} is missing the key field expression, omitted', ['subject' => $callback, 'at' => $holder]);
 
                 return;
             }
 
             foreach ($callback->operations ?? [] as $operation) {
                 if ($operation->method === null) {
-                    $this->logger->error('Operation in a callback has no method, omitted in ' . $holder->getSourceLocation());
+                    $this->logger->error('{subject} in a callback has no method, omitted', ['subject' => $operation, 'at' => $holder]);
                 } elseif (!$this->supportsMethod($operation->method)) {
-                    $this->logger->warning("Method \"{$operation->method}\" is not supported in a callback in OpenAPI " . $this->minorVersion() . ', omitted in ' . $holder->getSourceLocation());
+                    $this->logger->warning('{subject} in a callback uses method "{method}", not supported in OpenAPI {version}, omitted', [
+                        'subject' => $operation,
+                        'method' => $operation->method,
+                        'version' => $this->minorVersion(),
+                        'at' => $holder,
+                    ]);
                 } elseif ($operation->requestBody instanceof OA\RequestBody && !$this->acceptsRequestBody($operation->method)) {
-                    $this->logger->warning("Request body is not supported for method \"{$operation->method}\" in a callback in " . $holder->getSourceLocation());
+                    $this->logger->warning('{subject} in a callback has a request body, not supported for method "{method}"', ['subject' => $operation, 'method' => $operation->method, 'at' => $holder]);
                 }
             }
         };
@@ -1708,7 +1716,7 @@ class OpenApi31Compiler implements CompilerInterface
             }
 
             if (isset($seen[$operation->operationId])) {
-                $this->logger->error("Operation \"{$operation->operationId}\" shares its operationId with another operation; operationId must be unique in " . $operation->getSourceLocation());
+                $this->logger->error('{subject} shares its operationId with another operation', ['subject' => $operation, 'hint' => 'operationId must be unique', 'at' => $operation]);
 
                 return;
             }
@@ -1727,7 +1735,7 @@ class OpenApi31Compiler implements CompilerInterface
             if ($parameter->in !== OA\ParameterIn::Path->value || $parameter->ref !== null || $parameter->required === true) {
                 return;
             }
-            $this->logger->error("Path parameter \"{$parameter->name}\" must be required" . $this->nestedLocation($parameter));
+            $this->logger->error('{subject} sets required to false, but a path parameter is always required', ['subject' => $parameter, 'hint' => 'remove it', 'at' => $this->located($parameter)]);
         });
     }
 
@@ -1751,7 +1759,7 @@ class OpenApi31Compiler implements CompilerInterface
                 }
 
                 if (preg_match(static::RESPONSE_KEY, (string) $response->response) !== 1) {
-                    $this->logger->error("Response \"{$response->response}\" is not \"default\", an HTTP status code or a range such as \"2XX\" in " . $operation->getSourceLocation());
+                    $this->logger->error('{subject} is not "default", an HTTP status code or a range such as "2XX"', ['subject' => $response, 'at' => $operation]);
                 }
             }
         });
@@ -1767,20 +1775,12 @@ class OpenApi31Compiler implements CompilerInterface
             $seen = [];
             foreach ($holder->content ?? [] as $mediaType) {
                 if ($mediaType->mediaType === null) {
-                    $this->logger->error(sprintf(
-                        '%s is missing the key field mediaType, omitted in %s',
-                        (new \ReflectionClass($mediaType))->getShortName(),
-                        $holder->getSourceLocation(),
-                    ));
+                    $this->logger->error('{subject} is missing the key field mediaType, omitted', ['subject' => $mediaType, 'at' => $holder]);
                     continue;
                 }
 
                 if (isset($seen[$mediaType->mediaType])) {
-                    $this->logger->error(sprintf(
-                        'Media type "%s" is declared more than once in one content, the last one kept in %s',
-                        $mediaType->mediaType,
-                        $holder->getSourceLocation(),
-                    ));
+                    $this->logger->error('{subject} is declared more than once in one content, the last one kept', ['subject' => $mediaType, 'at' => $holder]);
                 }
                 $seen[$mediaType->mediaType] = true;
             }
@@ -1877,53 +1877,29 @@ class OpenApi31Compiler implements CompilerInterface
     }
 
     /**
-     * The schema's key, quoted, for a diagnostic — or nothing, for an inline one.
-     */
-    protected function schemaLabel(OA\Schema $schema): string
-    {
-        $name = ComponentName::of($schema);
-
-        return $name !== null ? " \"$name\"" : '';
-    }
-
-    /**
-     * Where the schema was declared, as a diagnostic's ending — or nothing, for one built in code.
+     * The attribute a message about this one is located at: itself where it has a location,
+     * otherwise its owner from `$owners`, or the nearest attribute holding it that has one.
      *
-     * An inline schema has no name, so this is what tells the warnings of two such schemas apart.
-     * A schema without a location of its own takes its owner's, where `$owners` names one.
+     * Outside `validate()` an attribute without a location is reported without one.
      *
      * @param \SplObjectStorage<OA\Schema, OA\Property|OA\Parameter>|null $owners
      */
-    protected function schemaLocation(OA\Schema $schema, ?\SplObjectStorage $owners = null): string
+    protected function located(AttributeInterface $attribute, ?\SplObjectStorage $owners = null): AttributeInterface
     {
-        $located = $schema->getReflector() instanceof \Reflector || !$owners instanceof \SplObjectStorage || !$owners->offsetExists($schema)
-            ? $schema
-            : $owners->offsetGet($schema);
+        if ($attribute->getReflector() instanceof \Reflector) {
+            return $attribute;
+        }
 
-        return $this->nestedLocation($located);
-    }
+        if ($attribute instanceof OA\Schema && $owners instanceof \SplObjectStorage && $owners->offsetExists($attribute)) {
+            $attribute = $owners->offsetGet($attribute);
+        }
 
-    /**
-     * Where an attribute is reported: its own location, or that of the nearest attribute holding it.
-     *
-     * Outside `validate()` an attribute without a location is reported without one.
-     */
-    protected function nestedLocation(AttributeInterface $attribute): string
-    {
         if (!$attribute->getReflector() instanceof \Reflector && $this->validating instanceof Specification) {
             $this->locatedHolders ??= new LocatedHolders($this->validating);
             $attribute = $this->locatedHolders->locatedFor($attribute);
         }
 
-        return $this->attributeLocation($attribute);
-    }
-
-    /**
-     * Where the attribute was declared, as a diagnostic's ending, or nothing for one built in code.
-     */
-    protected function attributeLocation(AttributeInterface $attribute): string
-    {
-        return $attribute->getReflector() instanceof \Reflector ? ' in ' . $attribute->getSourceLocation() : '';
+        return $attribute;
     }
 
     /**

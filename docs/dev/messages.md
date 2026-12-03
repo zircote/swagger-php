@@ -63,8 +63,6 @@ message: a value is inserted as it is, while braces in the message are placehold
 The logger a user passes to the builder gets the rendered message, with the attributes in the
 context replaced by their names and `at` by its location.
 
-The compilers do not use the context form or these labels yet; they move to both together.
-
 Only the builder's logger renders. A component given a logger of its own, outside a build, passes
 the context on as it is.
 

@@ -53,7 +53,7 @@ class OpenApi32Compiler extends OpenApi31Compiler
 
         foreach ($specification->tags as $tag) {
             if ($tag->parent !== null && !in_array($tag->parent, $tagNames, true)) {
-                $this->logger->error('Tag "' . $tag->name . '" names parent "' . $tag->parent . '", which does not exist in ' . $tag->getSourceLocation());
+                $this->logger->error('{subject} names parent "{parent}", which does not exist', ['subject' => $tag, 'parent' => $tag->parent, 'at' => $this->located($tag)]);
             }
         }
     }
@@ -83,8 +83,7 @@ class OpenApi32Compiler extends OpenApi31Compiler
     {
         $this->visit($specification, OA\Security\Scheme::class, function (OA\Security\Scheme $scheme): void {
             if ($scheme->oauth2MetadataUrl !== null && $scheme->type !== OA\SchemeType::OAuth2->value) {
-                $this->logger->warning("{$this->subject($scheme)} uses oauth2MetadataUrl, which only an oauth2 scheme takes, omitted"
-                    . $this->attributeLocation($scheme));
+                $this->logger->warning('{subject} uses oauth2MetadataUrl, which only an oauth2 scheme takes, omitted', ['subject' => $scheme, 'at' => $this->located($scheme)]);
             }
         });
     }
@@ -100,14 +99,14 @@ class OpenApi32Compiler extends OpenApi31Compiler
     protected function validateExamples(Specification $specification): void
     {
         $this->visit($specification, OA\Example::class, function (OA\Example $example): void {
-            $subject = $example->example === null ? 'Example' : 'Example "' . $example->example . '"';
+            $context = ['subject' => $example, 'at' => $this->located($example)];
 
             if ($example->value !== Undefined::UNDEFINED && ($example->dataValue !== Undefined::UNDEFINED || $example->serializedValue !== null)) {
-                $this->logger->error("{$subject} value is mutually exclusive with dataValue and serializedValue" . $this->nestedLocation($example));
+                $this->logger->error('{subject} value is mutually exclusive with dataValue and serializedValue', $context);
             }
 
             if ($example->serializedValue !== null && $example->externalValue !== null) {
-                $this->logger->error("{$subject} serializedValue and externalValue are mutually exclusive" . $this->nestedLocation($example));
+                $this->logger->error('{subject} serializedValue and externalValue are mutually exclusive', $context);
             }
         });
     }
@@ -182,20 +181,19 @@ class OpenApi32Compiler extends OpenApi31Compiler
                 return;
             }
 
-            $subject = $this->subject($holder);
-            $location = $this->attributeLocation($holder);
+            $at = $this->located($holder);
             $named = $holder instanceof OA\MediaType ? $holder->encoding : $holder->encodings;
             if ($named) {
-                $this->logger->error("{$subject} uses encoding beside prefixEncoding or itemEncoding, which exclude each other{$location}");
+                $this->logger->error('{subject} uses encoding beside prefixEncoding or itemEncoding, which exclude each other', ['subject' => $holder, 'at' => $at]);
             }
 
             if ($holder instanceof OA\MediaType && !$holder->itemSchema instanceof OA\Schema && !$this->hasItems($holder->schema)) {
-                $this->logger->error("{$subject} uses prefixEncoding or itemEncoding without itemSchema or an array schema{$location}");
+                $this->logger->error('{subject} uses prefixEncoding or itemEncoding without itemSchema or an array schema', ['subject' => $holder, 'at' => $at]);
             }
 
             foreach ($positional as $encoding) {
                 if ($encoding->encoding !== null) {
-                    $this->logger->warning("Encoding \"{$encoding->encoding}\" is addressed by position in {$subject}, its name ignored{$location}");
+                    $this->logger->warning('{subject} is addressed by position in {holder}, its name ignored', ['subject' => $encoding, 'holder' => $holder, 'at' => $at]);
                 }
             }
         };
@@ -225,10 +223,9 @@ class OpenApi32Compiler extends OpenApi31Compiler
                 return;
             }
 
-            $subject = 'Querystring parameter "' . ($parameter->name ?? $parameter->component) . '"';
-            $location = $this->attributeLocation($parameter);
+            $context = ['subject' => $parameter, 'at' => $this->located($parameter)];
             if (!$parameter->content) {
-                $this->logger->error("{$subject} must have content{$location}");
+                $this->logger->error('{subject} is a querystring parameter without content', $context);
             }
 
             $serializing = array_keys(array_filter([
@@ -238,7 +235,7 @@ class OpenApi32Compiler extends OpenApi31Compiler
                 'allowReserved' => $parameter->allowReserved,
             ], static fn (mixed $value): bool => $value !== null));
             if ($serializing !== []) {
-                $this->logger->error("{$subject} must not use " . implode(', ', $serializing) . $location);
+                $this->logger->error('{subject} is a querystring parameter and must not use {fields}', [...$context, 'fields' => implode(', ', $serializing)]);
             }
         });
     }
@@ -271,13 +268,12 @@ class OpenApi32Compiler extends OpenApi31Compiler
                 return;
             }
 
-            $subject = 'Operation "' . ($operation->operationId ?? strtoupper((string) $operation->method) . ' ' . $operation->path) . '"';
             if ($querystrings > 1) {
-                $this->logger->error("{$subject} has more than one querystring parameter in " . $operation->getSourceLocation());
+                $this->logger->error('{subject} has more than one querystring parameter', ['subject' => $operation, 'at' => $operation]);
             }
 
             if (isset($counts[OA\ParameterIn::Query->value])) {
-                $this->logger->error("{$subject} has a querystring parameter beside query parameters in " . $operation->getSourceLocation());
+                $this->logger->error('{subject} has a querystring parameter beside query parameters', ['subject' => $operation, 'at' => $operation]);
             }
         });
     }
@@ -354,8 +350,7 @@ class OpenApi32Compiler extends OpenApi31Compiler
 
             $replaced = array_keys(array_filter(['attribute' => $xml->attribute, 'wrapped' => $xml->wrapped], static fn (?bool $value): bool => $value !== null));
             if ($replaced !== []) {
-                $this->logger->error('Xml uses nodeType beside ' . implode(' and ', $replaced) . ', which it replaces'
-                    . $this->attributeLocation($xml));
+                $this->logger->error('{subject} uses nodeType beside {fields}, which it replaces', ['subject' => $xml, 'fields' => implode(' and ', $replaced), 'at' => $this->located($xml)]);
             }
         });
     }

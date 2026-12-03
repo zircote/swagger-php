@@ -35,10 +35,14 @@ class Label
             return self::member($attribute);
         }
 
-        $class = $attribute::class;
-        $label = str_starts_with($class, self::SPEC_NAMESPACE)
-            ? 'OA\\' . substr($class, strlen(self::SPEC_NAMESPACE))
-            : (new \ReflectionClass($attribute))->getShortName();
+        // an anonymous class is named by the class it extends
+        $class = new \ReflectionClass($attribute);
+        while ($class->isAnonymous() && $class->getParentClass() instanceof \ReflectionClass) {
+            $class = $class->getParentClass();
+        }
+        $label = str_starts_with($class->name, self::SPEC_NAMESPACE)
+            ? 'OA\\' . substr($class->name, strlen(self::SPEC_NAMESPACE))
+            : $class->getShortName();
 
         $fields = self::fields($attribute);
         if ($attribute instanceof OA\AbstractAttribute) {

@@ -134,13 +134,12 @@ class OpenApi30Compiler extends OpenApi31Compiler
             ]));
 
             if ($siblings !== []) {
-                $this->logger->warning(sprintf(
-                    '%s %s beside $ref "%s" is not supported in OpenAPI 3.0, omitted in %s',
-                    (new \ReflectionClass($attribute))->getShortName(),
-                    implode(' and ', $siblings),
-                    $attribute->getRefValue(),
-                    $attribute->getSourceLocation(),
-                ));
+                $this->logger->warning('{subject} sets {fields} beside $ref "{ref}", not supported in OpenAPI 3.0, omitted', [
+                    'subject' => $attribute,
+                    'fields' => implode(' and ', $siblings),
+                    'ref' => $attribute->getRefValue(),
+                    'at' => $this->located($attribute),
+                ]);
             }
         });
     }
@@ -363,9 +362,8 @@ class OpenApi30Compiler extends OpenApi31Compiler
                 $type = reset($type) ?: null;
             }
 
-            $subject = 'Schema' . $this->schemaLabel($schema);
             if ($type === 'array' && $schema->items === null) {
-                $this->logger->error($subject . ' has type "array" but no items' . $this->schemaLocation($schema, $owners));
+                $this->logger->error('{subject} has type "array" but no items', ['subject' => $schema, 'at' => $this->located($schema, $owners)]);
             }
 
             $this->validateSchemaType($schema, $owners);
@@ -374,20 +372,20 @@ class OpenApi30Compiler extends OpenApi31Compiler
             if ($schema->contentEncoding !== null || $schema->contentMediaType !== null) {
                 $format = $this->contentFormat($schema);
                 if ($format === null || ($schema->format !== null && $schema->format !== $format)) {
-                    $this->logger->warning($subject . ' uses contentEncoding/contentMediaType, not supported in OpenAPI 3.0, omitted' . $this->schemaLocation($schema, $owners));
+                    $this->logger->warning('{subject} uses contentEncoding/contentMediaType, not supported in OpenAPI 3.0, omitted', ['subject' => $schema, 'at' => $this->located($schema, $owners)]);
                 }
             }
 
             if ($schema->const !== Undefined::UNDEFINED) {
-                $this->logger->warning($subject . ' uses const, not supported in OpenAPI 3.0, using enum fallback' . $this->schemaLocation($schema, $owners));
+                $this->logger->warning('{subject} uses const, not supported in OpenAPI 3.0, using enum fallback', ['subject' => $schema, 'at' => $this->located($schema, $owners)]);
             }
 
             if ($schema->examples !== null) {
                 // a plain 3.0 `$ref` is a Reference Object, which drops everything beside it
-                $this->logger->warning(($schema->ref !== null && $schema->nullable !== true
-                    ? $subject . ' sets examples beside $ref "' . $schema->getRefValue() . '", not supported in OpenAPI 3.0, omitted'
-                    : $subject . ' uses an examples array, not supported in OpenAPI 3.0, using the first value as example')
-                    . $this->schemaLocation($schema, $owners));
+                $message = $schema->ref !== null && $schema->nullable !== true
+                    ? '{subject} sets examples beside $ref "{ref}", not supported in OpenAPI 3.0, omitted'
+                    : '{subject} uses an examples array, not supported in OpenAPI 3.0, using the first value as example';
+                $this->logger->warning($message, ['subject' => $schema, 'ref' => $schema->getRefValue(), 'at' => $this->located($schema, $owners)]);
             }
         }
     }

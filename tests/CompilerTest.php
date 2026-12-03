@@ -288,8 +288,8 @@ final class CompilerTest extends TestCase
         $reported = array_values(array_filter($messages, fn (string $message): bool => str_contains($message, 'beside $ref')));
 
         $this->assertCount(7, $reported);
-        $this->assertStringStartsWith('Parameter summary and description beside $ref "#/components/parameters/P" is not supported in OpenAPI 3.0, omitted in ', $reported[0]);
-        $this->assertNotEmpty(array_filter($reported, fn (string $message): bool => str_starts_with($message, 'Example summary and description beside $ref "#/components/examples/E" ')));
+        $this->assertSame('OA\Parameter sets summary and description beside $ref "#/components/parameters/P", not supported in OpenAPI 3.0, omitted', $reported[0]);
+        $this->assertNotEmpty(array_filter($reported, fn (string $message): bool => str_starts_with($message, 'OA\Example(example: "e") sets summary and description beside $ref "#/components/examples/E", ')));
     }
 
     /**
@@ -297,9 +297,9 @@ final class CompilerTest extends TestCase
      */
     public static function droppedSchemaSiblingsProvider(): iterable
     {
-        yield '3.0' => [new OpenApi30Compiler(), 'Schema "Checkout" sets description, required, minProperties beside $ref "#/components/schemas/Cat", omitted'];
-        yield '3.1' => [new OpenApi31Compiler(), 'Schema "Checkout" sets required, minProperties beside $ref "#/components/schemas/Cat", omitted'];
-        yield '3.2' => [new OpenApi32Compiler(), 'Schema "Checkout" sets required, minProperties beside $ref "#/components/schemas/Cat", omitted'];
+        yield '3.0' => [new OpenApi30Compiler(), 'OA\Schema(component: "Checkout") sets description, required, minProperties beside $ref "#/components/schemas/Cat", omitted'];
+        yield '3.1' => [new OpenApi31Compiler(), 'OA\Schema(component: "Checkout") sets required, minProperties beside $ref "#/components/schemas/Cat", omitted'];
+        yield '3.2' => [new OpenApi32Compiler(), 'OA\Schema(component: "Checkout") sets required, minProperties beside $ref "#/components/schemas/Cat", omitted'];
     }
 
     /**
@@ -331,7 +331,7 @@ final class CompilerTest extends TestCase
 
         $messages = array_column((new OpenApi30Compiler())->validate($specification), 'message');
 
-        $this->assertContains('Schema sets description beside $ref "#/components/schemas/Cat", omitted in ' . OA\Info::class . '::$title in ' . (new \ReflectionClass(OA\Info::class))->getFileName(), $messages);
+        $this->assertContains('OA\Schema sets description beside $ref "#/components/schemas/Cat", omitted in ' . OA\Info::class . '::$title in ' . (new \ReflectionClass(OA\Info::class))->getFileName(), $messages);
     }
 
     /**
@@ -389,7 +389,7 @@ final class CompilerTest extends TestCase
             static fn (string $message): bool => str_contains($message, 'beside $ref'),
         ));
 
-        $this->assertSame($warned === [] ? [] : ['Schema sets ' . implode(', ', $warned) . ' beside $ref "#/components/schemas/Cat", omitted'], $siblings);
+        $this->assertSame($warned === [] ? [] : ['OA\Schema sets ' . implode(', ', $warned) . ' beside $ref "#/components/schemas/Cat", omitted'], $siblings);
     }
 
     public function testADroppedSiblingInANestedSchemaIsReportedAtItsOwnersLocation(): void
@@ -405,7 +405,7 @@ final class CompilerTest extends TestCase
 
         $messages = array_column((new OpenApi30Compiler())->validate($specification), 'message');
 
-        $this->assertContains('Schema sets description beside $ref "#/components/schemas/Cat", omitted in ' . OA\Info::class . '::$title in ' . (new \ReflectionClass(OA\Info::class))->getFileName(), $messages);
+        $this->assertContains('OA\Schema sets description beside $ref "#/components/schemas/Cat", omitted in ' . OA\Info::class . '::$title in ' . (new \ReflectionClass(OA\Info::class))->getFileName(), $messages);
     }
 
     /**
@@ -422,7 +422,7 @@ final class CompilerTest extends TestCase
 
         $messages = array_column($compiler->validate($specification), 'message');
 
-        $this->assertContains('Schema has type "array" but no items in ' . OA\Info::class . '::$title in ' . (new \ReflectionClass(OA\Info::class))->getFileName(), $messages);
+        $this->assertContains('OA\Schema has type "array" but no items in ' . OA\Info::class . '::$title in ' . (new \ReflectionClass(OA\Info::class))->getFileName(), $messages);
     }
 
     /**
@@ -435,7 +435,7 @@ final class CompilerTest extends TestCase
             static function (OA\Schema $holder): void {
                 $holder->properties = [new OA\Property(property: 'kind', schema: new OA\Schema(type: 'enum'))];
             },
-            'Schema has unknown type "enum", expecting one of string, number, integer, boolean, array, object, null',
+            'OA\Schema has unknown type "enum", expecting one of string, number, integer, boolean, array, object, null',
             false,
         ];
         yield 'a property without a name' => [
@@ -443,7 +443,7 @@ final class CompilerTest extends TestCase
             static function (OA\Schema $holder): void {
                 $holder->properties = [new OA\Property(schema: new OA\Schema(type: 'string'))];
             },
-            'Property is missing the key field property',
+            'OA\Property is missing the key field property',
             false,
         ];
         yield "an Example object in a schema's examples" => [
@@ -451,7 +451,7 @@ final class CompilerTest extends TestCase
             static function (OA\Schema $holder): void {
                 $holder->examples = [new OA\Example(value: 'x')];
             },
-            'Schema "Owner" has Example objects in examples, which takes values',
+            'OA\Schema(component: "Owner") has Example objects in examples, which takes values',
             false,
         ];
         yield 'a path parameter that is not required' => [
@@ -459,7 +459,7 @@ final class CompilerTest extends TestCase
             static function (OA\Schema $holder, OA\Operation $operation): void {
                 $operation->parameters = [new OA\Parameter(name: 'id', in: 'path', schema: new OA\Schema(type: 'string'))];
             },
-            'Path parameter "id" must be required',
+            'OA\Parameter(name: "id") sets required to false, but a path parameter is always required; remove it',
             true,
         ];
         yield 'a 3.2 example with a value and a serialized value' => [
@@ -467,7 +467,7 @@ final class CompilerTest extends TestCase
             static function (OA\Schema $holder, OA\Operation $operation): void {
                 $operation->parameters = [new OA\Parameter(name: 'q', in: 'query', required: true, schema: new OA\Schema(type: 'string'), examples: [new OA\Example(example: 'both', value: 'a', serializedValue: 'a')])];
             },
-            'Example "both" value is mutually exclusive with dataValue and serializedValue',
+            'OA\Example(example: "both") value is mutually exclusive with dataValue and serializedValue',
             true,
         ];
     }
@@ -510,7 +510,7 @@ final class CompilerTest extends TestCase
 
         $messages = array_column($compiler->validate($specification), 'message');
 
-        $this->assertContains('Schema has unknown type "enum", expecting one of string, number, integer, boolean, array, object, null in ' . OA\Info::class . '::$title in ' . (new \ReflectionClass(OA\Info::class))->getFileName(), $messages);
+        $this->assertContains('OA\Schema has unknown type "enum", expecting one of string, number, integer, boolean, array, object, null in ' . OA\Info::class . '::$title in ' . (new \ReflectionClass(OA\Info::class))->getFileName(), $messages);
     }
 
     /**
@@ -552,7 +552,7 @@ final class CompilerTest extends TestCase
 
         $messages = array_column((new OpenApi30Compiler())->validate($specification), 'message');
 
-        $this->assertContains('Schema "Checkout" sets description beside $ref "#/components/schemas/Cat", omitted', $messages);
+        $this->assertContains('OA\Schema(component: "Checkout") sets description beside $ref "#/components/schemas/Cat", omitted', $messages);
     }
 
     public function testAKeywordSetAfterConstructionIsNotReported(): void
@@ -566,7 +566,7 @@ final class CompilerTest extends TestCase
 
         $messages = array_column((new OpenApi30Compiler())->validate($specification), 'message');
 
-        $this->assertContains('Schema "Checkout" sets minProperties beside $ref "#/components/schemas/Cat", omitted', $messages);
+        $this->assertContains('OA\Schema(component: "Checkout") sets minProperties beside $ref "#/components/schemas/Cat", omitted', $messages);
     }
 
     public function testADocblockBesideARefIsNotReported(): void
@@ -585,7 +585,7 @@ final class CompilerTest extends TestCase
         $reported = array_values(array_filter(array_column($logger->entries(), 'message'), fn (string $message): bool => str_contains($message, 'beside $ref')));
 
         $this->assertCount(1, $reported);
-        $this->assertStringStartsWith('Schema sets description beside $ref "#/components/schemas/Pet", omitted in ' . Fixtures\RefSiblings\Owner::class . '::$other ', $reported[0]);
+        $this->assertStringStartsWith('OA\Schema sets description beside $ref "#/components/schemas/Pet", omitted in ' . Fixtures\RefSiblings\Owner::class . '::$other ', $reported[0]);
     }
 
     public function test30SchemaWarningsNameTheirSource(): void
@@ -605,9 +605,9 @@ final class CompilerTest extends TestCase
         $reported = array_values(array_filter($messages, fn (string $message): bool => str_contains($message, 'uses const, not supported')));
 
         $this->assertCount(3, $reported);
-        $this->assertContains('Schema uses const, not supported in OpenAPI 3.0, using enum fallback', $reported);
+        $this->assertContains('OA\Schema uses const, not supported in OpenAPI 3.0, using enum fallback', $reported);
         foreach (['pet', 'other'] as $property) {
-            $located = array_filter($reported, fn (string $message): bool => str_starts_with($message, 'Schema uses const, not supported in OpenAPI 3.0, using enum fallback in ' . Fixtures\RefSiblings\Owner::class . '::$' . $property . ' '));
+            $located = array_filter($reported, fn (string $message): bool => str_starts_with($message, 'OA\Schema uses const, not supported in OpenAPI 3.0, using enum fallback in ' . Fixtures\RefSiblings\Owner::class . '::$' . $property . ' '));
             $this->assertCount(1, $located, $property);
         }
     }
@@ -631,7 +631,7 @@ final class CompilerTest extends TestCase
 
         $this->assertCount(2, $reported);
         foreach (['pet', 'other'] as $property) {
-            $located = array_filter($reported, fn (string $message): bool => str_starts_with($message, 'Schema uses const, not supported in OpenAPI 3.0, using enum fallback in ' . Fixtures\RefSiblings\Owner::class . '::$' . $property . ' '));
+            $located = array_filter($reported, fn (string $message): bool => str_starts_with($message, 'OA\Schema uses const, not supported in OpenAPI 3.0, using enum fallback in ' . Fixtures\RefSiblings\Owner::class . '::$' . $property . ' '));
             $this->assertCount(1, $located, $property);
         }
     }
@@ -793,7 +793,7 @@ final class CompilerTest extends TestCase
             $output = $compiler->compile($spec)['components']['schemas']['Node'];
 
             $this->assertSame($xml, $output['xml'] ?? [], $compiler->getVersion());
-            $expected = $action === null ? [] : ["Xml uses nodeType \"{$schema->xml?->nodeType}\", not supported in OpenAPI " . substr($compiler->getVersion(), 0, 3) . ", {$action}"];
+            $expected = $action === null ? [] : ["OA\Xml uses nodeType \"{$schema->xml?->nodeType}\", not supported in OpenAPI " . substr($compiler->getVersion(), 0, 3) . ", {$action}"];
             $this->assertSame($expected, $messages, $compiler->getVersion());
         }
     }
@@ -820,10 +820,10 @@ final class CompilerTest extends TestCase
         $errors = array_filter((new OpenApi32Compiler())->validate($spec), fn (array $entry): bool => $entry['level'] === 'error');
 
         $this->assertEqualsCanonicalizing([
-            'Querystring parameter "filter" must have content',
-            'Querystring parameter "filter" must not use schema, style',
-            'Operation "findOwners" has more than one querystring parameter',
-            'Operation "listPets" has a querystring parameter beside query parameters',
+            'OA\Parameter(name: "filter") is a querystring parameter without content',
+            'OA\Parameter(name: "filter") is a querystring parameter and must not use schema, style',
+            'OA\Operation\Get(operationId: "findOwners") has more than one querystring parameter',
+            'OA\Operation\Get(operationId: "listPets") has a querystring parameter beside query parameters',
         ], array_map(fn (array $entry): string => (string) preg_replace('/ in .*$/', '', $entry['message']), array_values($errors)));
     }
 
@@ -842,7 +842,7 @@ final class CompilerTest extends TestCase
 
         $this->assertSame(['nodeType' => 'attribute', 'name' => 'id'], $schemas['Id']['xml']);
         $this->assertSame(['nodeType' => 'element', 'wrapped' => true], $schemas['Tags']['xml']);
-        $this->assertSame([['level' => 'error', 'message' => 'Xml uses nodeType beside wrapped, which it replaces']], $diagnostics);
+        $this->assertSame([['level' => 'error', 'message' => 'OA\Xml uses nodeType beside wrapped, which it replaces']], $diagnostics);
     }
 
     /**
@@ -863,7 +863,7 @@ final class CompilerTest extends TestCase
         $this->assertSame([['name' => 'pets'], ['name' => 'cats', 'parent' => 'pets'], ['name' => 'dogs']], $unvalidated);
         $this->assertSame($unvalidated, $compiler->compile($spec)['tags']);
         $this->assertSame('animals', $spec->tags[2]->parent);
-        $this->assertSame(['Tag "dogs" names parent "animals", which does not exist'], array_map(fn (array $entry): string => (string) preg_replace('/ in .*$/', '', $entry['message']), $diagnostics));
+        $this->assertSame(['OA\Tag(name: "dogs") names parent "animals", which does not exist'], array_map(fn (array $entry): string => (string) preg_replace('/ in .*$/', '', $entry['message']), $diagnostics));
     }
 
     /**
@@ -903,7 +903,7 @@ final class CompilerTest extends TestCase
 
         $messages = array_column($compiler->validate($spec), 'message');
 
-        $this->assertContains('Security requirement uses x, not supported in OpenAPI, omitted; the argument is removed in 8.0', $messages);
+        $this->assertContains('OA\Security\Requirement uses x, not supported in OpenAPI, omitted; the argument is removed in 8.0', $messages);
         $this->assertSame([['apiKey' => []]], $compiler->compile($spec)['security']);
     }
 
@@ -929,10 +929,10 @@ final class CompilerTest extends TestCase
         $hasResponseSummary = $version === '3.2.0';
 
         $this->assertSame([
-            'Request body "Body" summary is written only beside $ref, omitted in unknown',
-            'Parameter "q" summary is written only beside $ref, omitted in unknown',
-            ...$hasResponseSummary ? [] : ['Response "200" summary is written only beside $ref, omitted in unknown'],
-            'Link "l" summary is written only beside $ref, omitted in unknown',
+            'OA\RequestBody(component: "Body") summary is written only beside $ref, omitted',
+            'OA\Parameter\Query(name: "q") summary is written only beside $ref, omitted',
+            ...$hasResponseSummary ? [] : ['OA\Response(response: 200) summary is written only beside $ref, omitted'],
+            'OA\Link(link: "l") summary is written only beside $ref, omitted',
         ], array_values(array_filter($messages, fn (string $message): bool => str_contains($message, 'summary'))));
         $this->assertArrayNotHasKey('summary', $document['paths']['/a']['get']['parameters'][0]);
         $this->assertSame($hasResponseSummary, isset($document['paths']['/a']['get']['responses'][200]['summary']));
@@ -953,10 +953,10 @@ final class CompilerTest extends TestCase
         $controller = Fixtures\RefSummaries\OrderController::class;
 
         $this->assertCount(4, $reported);
-        $this->assertStringStartsWith("Response \"default\" summary is written only beside \$ref, omitted in {$controller}::list() ", $reported[0]);
-        $this->assertStringStartsWith("Parameter \"id\" summary is written only beside \$ref, omitted in {$controller}::show() ", $reported[1]);
-        $this->assertStringStartsWith("Header \"X-Rate\" summary is written only beside \$ref, omitted in {$controller}::show() ", $reported[2]);
-        $this->assertStringStartsWith("Response \"default\" summary is written only beside \$ref, omitted in {$controller}::show() ", $reported[3]);
+        $this->assertStringStartsWith("OA\\Response(response: \"default\") summary is written only beside \$ref, omitted in {$controller}::list() ", $reported[0]);
+        $this->assertStringStartsWith("OA\\Parameter\\Path(name: \"id\") summary is written only beside \$ref, omitted in {$controller}::show() ", $reported[1]);
+        $this->assertStringStartsWith("OA\\Header(header: \"X-Rate\") summary is written only beside \$ref, omitted in {$controller}::show() ", $reported[2]);
+        $this->assertStringStartsWith("OA\\Response(response: \"default\") summary is written only beside \$ref, omitted in {$controller}::show() ", $reported[3]);
     }
 
     public function test31ReportsNoReferenceSiblings(): void
@@ -1275,7 +1275,7 @@ final class CompilerTest extends TestCase
         yield '3.0 array without items' => [
             new OpenApi30Compiler(),
             $specArrayNoItems,
-            'Schema "Bad" has type "array" but no items',
+            'OA\Schema(component: "Bad") has type "array" but no items',
         ];
 
         $specUnnamedSchema = new Specification();
@@ -1286,7 +1286,7 @@ final class CompilerTest extends TestCase
         yield 'component schema without a name' => [
             new OpenApi31Compiler(),
             $specUnnamedSchema,
-            'Schema is missing the key field component in unknown',
+            'OA\Schema is missing the key field component',
         ];
 
         $specUnnamedProperty = new Specification();
@@ -1297,7 +1297,7 @@ final class CompilerTest extends TestCase
         yield 'schema property without a name' => [
             new OpenApi31Compiler(),
             $specUnnamedProperty,
-            'Property is missing the key field property',
+            'OA\Property is missing the key field property',
         ];
 
         $specUnnamedHeader = new Specification();
@@ -1308,7 +1308,7 @@ final class CompilerTest extends TestCase
         yield 'component header without a name' => [
             new OpenApi31Compiler(),
             $specUnnamedHeader,
-            'Header is missing the key field component in unknown',
+            'OA\Header is missing the key field component',
         ];
 
         $specNestedUnnamed = new Specification();
@@ -1321,7 +1321,7 @@ final class CompilerTest extends TestCase
         yield 'nested header without a name' => [
             new OpenApi31Compiler(),
             $specNestedUnnamed,
-            'Header is missing the key field header, omitted',
+            'OA\Header is missing the key field header, omitted',
         ];
 
         $specDuplicateResponse = new Specification();
@@ -1338,13 +1338,13 @@ final class CompilerTest extends TestCase
         yield 'path parameter not required' => [
             new OpenApi31Compiler(),
             $specOptionalPath,
-            'Path parameter "id" must be required',
+            'OA\Parameter(component: "id") sets required to false, but a path parameter is always required; remove it',
         ];
 
         yield 'component name claimed twice' => [
             new OpenApi31Compiler(),
             $specDuplicateResponse,
-            'Response "Dup" is declared more than once, the last one kept in unknown',
+            'OA\Response(response: "Dup") is declared more than once, the last one kept',
         ];
 
         $specDuplicateOperationId = new Specification();
@@ -1356,7 +1356,7 @@ final class CompilerTest extends TestCase
         yield 'duplicate operationId' => [
             new OpenApi31Compiler(),
             $specDuplicateOperationId,
-            'Operation "getItem" shares its operationId with another operation; operationId must be unique in unknown',
+            'OA\Operation(operationId: "getItem") shares its operationId with another operation; operationId must be unique',
         ];
 
         $specBadResponseKey = new Specification();
@@ -1369,7 +1369,7 @@ final class CompilerTest extends TestCase
         yield 'invalid response key' => [
             new OpenApi31Compiler(),
             $specBadResponseKey,
-            'Response "Default" is not "default", an HTTP status code or a range such as "2XX" in unknown',
+            'OA\Response(response: "Default") is not "default", an HTTP status code or a range such as "2XX"',
         ];
 
         $specBadSchemaType = new Specification();
@@ -1380,7 +1380,7 @@ final class CompilerTest extends TestCase
         yield 'unknown schema type' => [
             new OpenApi31Compiler(),
             $specBadSchemaType,
-            'Schema "Typo" has unknown type "strig", expecting one of string, number, integer, boolean, array, object, null',
+            'OA\Schema(component: "Typo") has unknown type "strig", expecting one of string, number, integer, boolean, array, object, null',
         ];
     }
 
@@ -1483,7 +1483,7 @@ final class CompilerTest extends TestCase
 
         $messages = array_column($compiler->validate($spec), 'message');
         $document = $compiler->compile($spec);
-        $warning = "Method \"{$method}\" is not supported in OpenAPI " . substr($compiler->getVersion(), 0, 3) . ', omitted';
+        $warning = "uses method \"{$method}\", not supported in OpenAPI " . substr($compiler->getVersion(), 0, 3) . ', omitted';
         $at = fn (array $item): mixed => array_reduce($keys ?? [], fn (mixed $carry, string $key): mixed => is_array($carry) ? $carry[$key] ?? null : null, $item);
 
         if ($keys === null) {
@@ -1495,7 +1495,7 @@ final class CompilerTest extends TestCase
                 $this->assertIsArray($at($document['webhooks']['hook']));
             }
         }
-        $this->assertCount($keys === null ? 2 : 0, array_filter($messages, fn (string $m): bool => str_starts_with($m, $warning)));
+        $this->assertCount($keys === null ? 2 : 0, array_filter($messages, fn (string $m): bool => str_contains($m, $warning)));
     }
 
     /**
@@ -1619,7 +1619,7 @@ final class CompilerTest extends TestCase
         $this->assertSame([
             ['level' => 'error', 'message' => 'OA\MediaType(mediaType: "multipart/related") uses encoding beside prefixEncoding or itemEncoding, which exclude each other'],
             ['level' => 'error', 'message' => 'OA\MediaType(mediaType: "multipart/related") uses prefixEncoding or itemEncoding without itemSchema or an array schema'],
-            ['level' => 'warning', 'message' => 'Encoding "part" is addressed by position in OA\MediaType(mediaType: "multipart/related"), its name ignored'],
+            ['level' => 'warning', 'message' => 'OA\Encoding(encoding: "part") is addressed by position in OA\MediaType(mediaType: "multipart/related"), its name ignored'],
         ], array_values(array_filter($diagnostics, fn (array $entry): bool => str_contains($entry['message'], 'MediaType(mediaType: "multipart/') || str_contains($entry['message'], 'Encoding "'))));
         $this->assertSame(['contentType' => 'image/png'], $compiler->compile($spec)['paths']['/upload']['post']['requestBody']['content']['multipart/related']['itemEncoding']);
     }
@@ -1692,7 +1692,7 @@ final class CompilerTest extends TestCase
             $mediaType = $mediaType[$key];
         }
 
-        $this->assertSame([['level' => 'error', 'message' => 'Encoding is missing the key field encoding, omitted in ' . $holder->getSourceLocation()]], $errors);
+        $this->assertSame([['level' => 'error', 'message' => 'OA\Encoding is missing the key field encoding, omitted in ' . $holder->getSourceLocation()]], $errors);
         $this->assertSame(['avatar' => ['contentType' => 'image/png']], $mediaType['encoding']);
     }
 
@@ -1710,7 +1710,7 @@ final class CompilerTest extends TestCase
         $compiler = new OpenApi31Compiler();
         $messages = array_column($compiler->validate($spec), 'message');
 
-        $this->assertCount(1, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'MediaType is missing the key field mediaType')));
+        $this->assertCount(1, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'OA\MediaType is missing the key field mediaType')));
         $this->assertSame(['application/xml'], array_keys($compiler->compile($spec)['paths']['/p']['get']['responses'][200]['content']));
     }
 
@@ -1725,7 +1725,7 @@ final class CompilerTest extends TestCase
         $compiler = new OpenApi31Compiler();
         $messages = array_column($compiler->validate($spec), 'message');
 
-        $this->assertCount(1, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'Media type "application/json" is declared more than once in one content, the last one kept')));
+        $this->assertCount(1, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'OA\MediaType\Json(mediaType: "application/json") is declared more than once in one content, the last one kept')));
         $this->assertSame('integer', $compiler->compile($spec)['paths']['/p']['post']['requestBody']['content']['application/json']['schema']['type']);
     }
 
@@ -1742,7 +1742,7 @@ final class CompilerTest extends TestCase
         $this->assertNull($spec->operations[0]->method);
         $this->assertArrayNotHasKey('paths', $document);
         $this->assertArrayNotHasKey('webhooks', $document);
-        $this->assertCount(2, array_filter($messages, fn (string $m): bool => str_starts_with($m, 'Operation has no method, omitted in ')));
+        $this->assertCount(2, array_filter($messages, fn (string $m): bool => str_starts_with($m, 'OA\Operation(') && str_ends_with($m, ') has no method, omitted')));
         $this->assertSame([], array_filter($messages, fn (string $m): bool => str_starts_with($m, 'Request body not supported')));
     }
 
@@ -1759,7 +1759,7 @@ final class CompilerTest extends TestCase
         $compiler = new OpenApi31Compiler();
         $messages = array_column($compiler->validate($spec), 'message');
 
-        $this->assertCount(1, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'Operation in a callback has no method, omitted in ')));
+        $this->assertCount(1, array_filter($messages, static fn (string $message): bool => str_ends_with($message, ' in a callback has no method, omitted')));
         $this->assertSame(['post'], array_keys($compiler->compile($spec)['paths']['/p']['post']['callbacks']['onEvent']['{$request.body#/url}']));
     }
 
@@ -1775,7 +1775,7 @@ final class CompilerTest extends TestCase
         $messages = array_column($compiler->validate($spec), 'message');
         $document = $compiler->compile($spec);
 
-        $this->assertCount(2, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'Callback is missing the key field expression, omitted in ')));
+        $this->assertCount(2, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'OA\Callback') && str_contains($message, ' is missing the key field expression, omitted')));
         $this->assertArrayNotHasKey('callbacks', $document['paths']['/p']['post']);
         $this->assertArrayNotHasKey('callbacks', $document['components'] ?? []);
     }
@@ -1803,8 +1803,8 @@ final class CompilerTest extends TestCase
         $messages = array_column($compiler->validate($spec), 'message');
 
         // once, as a callback's: the operation has no path to be reported under
-        $this->assertCount($warnings, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'Method "copy" is not supported')));
-        $this->assertCount($warnings, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'Method "copy" is not supported in a callback')));
+        $this->assertCount($warnings, array_filter($messages, static fn (string $message): bool => str_contains($message, 'uses method "copy", not supported')));
+        $this->assertCount($warnings, array_filter($messages, static fn (string $message): bool => str_contains($message, ' in a callback uses method "copy", not supported')));
         $this->assertEquals($expected ?: new \stdClass(), $compiler->compile($spec)['components']['callbacks']['onCopy']['{$request.body#/url}']);
     }
 
@@ -1818,7 +1818,7 @@ final class CompilerTest extends TestCase
         $compiler = new OpenApi31Compiler();
         $messages = array_column($compiler->validate($spec), 'message');
 
-        $this->assertCount(1, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'Callback extensions are not written beside $ref, omitted in ')));
+        $this->assertCount(1, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'OA\Callback extensions are not written beside $ref, omitted')));
         $this->assertSame(['$ref' => '#/components/callbacks/onEvent'], $compiler->compile($spec)['paths']['/p']['post']['callbacks']['onEvent']);
     }
 
@@ -2224,7 +2224,7 @@ final class CompilerTest extends TestCase
         $messages = array_column($compiler->validate($spec), 'message');
         $examples = $compiler->compile($spec)['components']['examples'];
 
-        $this->assertSame(['Example "pet" uses dataValue, not supported in OpenAPI 3.1, omitted', 'Example "other" uses dataValue, not supported in OpenAPI 3.1, omitted'], $messages);
+        $this->assertSame(['OA\Example(example: "pet") uses dataValue, not supported in OpenAPI 3.1, omitted', 'OA\Example(example: "other") uses dataValue, not supported in OpenAPI 3.1, omitted'], $messages);
         $this->assertSame('Milo', $examples['pet']['value']);
         $this->assertArrayNotHasKey('value', $examples['other']);
     }

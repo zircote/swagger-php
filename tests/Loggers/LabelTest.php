@@ -28,6 +28,7 @@ final class LabelTest extends TestCase
         $generated = new OA\Operation\Get(path: '/pets');
         $generated->operationId = 'a258179ad504a1eacaafc2ef43cbd7ba';
         yield 'operation with a generated id' => [$generated, 'OA\Operation\Get(path: "/pets")'];
+        yield 'anonymous subclass' => [new class (component: 'Pet') extends OA\Schema {}, 'OA\Schema(component: "Pet")'];
         yield 'quote in a value' => [new OA\Tag(name: 'say "hi"'), 'OA\Tag(name: "say \\"hi\\"")'];
         yield 'webhook' => [new OA\Operation\Post(webhook: 'newPet'), 'OA\Operation\Post(webhook: "newPet")'];
         yield 'nested response' => [new OA\Response(response: 404), 'OA\Response(response: 404)'];
