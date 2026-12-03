@@ -498,8 +498,8 @@ and location as context:
   `Augmenter\Properties::reportDisagreement()`, `Augmenter\Types::logUnmatchedClass()`, and
   `Utils\AttributeFactory::memberLabel()` and `reportConstructorAttributes()`.
 
-`Augmenter\Cleanup::$removed` holds the removed attributes rather than their references, and is
-cleared once they are reported.
+`Augmenter\Cleanup::$removed` holds the removed attributes rather than their references. It is
+cleared at the start of a run and again once they are reported.
 
 `Spec\AbstractAttribute` has a new public method, `keyFields()`. A subclass that declares a method
 of that name needs the same signature.
