@@ -179,12 +179,11 @@ class Resolver implements LoggerAwareInterface
 
             $short = (new \ReflectionClass($class))->getShortName();
             foreach ($attributes as $attribute) {
-                $this->logger->warning(sprintf(
-                    '%s has nothing to nest into, ignored in %s; add #[OA\\Schema] to %s or reference it',
-                    (new \ReflectionClass($attribute))->getShortName(),
-                    $attribute->getSourceLocation(),
-                    $short,
-                ));
+                $this->logger->warning('{subject} has nothing to nest into, ignored', [
+                    'subject' => $attribute,
+                    'hint' => "add #[OA\\Schema] to {$short} or reference it",
+                    'at' => $attribute,
+                ]);
             }
         }
     }

@@ -33,7 +33,9 @@ final class ScratchTest extends OpenApiTestCase
 
         // a property typed with a class that is no component is left untyped, with a word
         $classRef = static fn (string $suffix): array => array_map(
-            static fn (string $property): string => "Type \"OpenApi\\Tests\\Fixtures\\Scratch\\ClassRefPlain{$suffix}\" in OpenApi\\Tests\\Fixtures\\Scratch\\ClassRefHolder{$suffix}::\${$property} matches no schema, omitted",
+            static fn (string $property): string => "Type \"OpenApi\\Tests\\Fixtures\\Scratch\\ClassRefPlain{$suffix}\" matches no schema, omitted"
+                . ($property === 'plainUnion' ? ' with the rest of its union' : '')
+                . " in OpenApi\\Tests\\Fixtures\\Scratch\\ClassRefHolder{$suffix}::\${$property}",
             ['plain', 'nullablePlain', 'plainList', 'plainMap', 'plainShape', 'plainUnion'],
         );
 

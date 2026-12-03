@@ -8,8 +8,8 @@ namespace OpenApi\Compiler;
 
 use OpenApi\Contracts\AttributeInterface;
 use OpenApi\Contracts\CompilerInterface;
-use OpenApi\Loggers\AttributeLabel;
 use OpenApi\Loggers\CollectingLogger;
+use OpenApi\Loggers\Label;
 use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use OpenApi\Specification\ComponentIndex;
@@ -1175,7 +1175,7 @@ class OpenApi31Compiler implements CompilerInterface
      */
     protected function subject(OA\AbstractAttribute|Specification $attribute): string
     {
-        return AttributeLabel::of($attribute);
+        return Label::of($attribute);
     }
 
     /**

@@ -245,10 +245,10 @@ final class BuilderTest extends OpenApiTestCase
 
     public function testBuildReportsANonClassReflectorSpec(): void
     {
-        $this->expectLogEntry('Source "' . Fixtures\Assembler\SimpleController::class . '::', 'error');
         $this->allowLogEntry('Document is missing info', 'Document needs at least one of paths, webhooks or components');
 
         $method = (new \ReflectionClass(Fixtures\Assembler\SimpleController::class))->getMethods()[0];
+        $this->expectLogEntry('Method ' . Fixtures\Assembler\SimpleController::class . '::' . $method->name . '() is given as a source, only ReflectionClass sources are read, skipped', 'error');
 
         $result = (new Builder())
             ->setMode(Mode::SPEC)
@@ -367,8 +367,8 @@ final class BuilderTest extends OpenApiTestCase
 
         $this->assertArrayNotHasKey('components', $result->toArray());
 
-        $this->expectLogEntry('Schema "onProperty" is declared on a member without OpenApi\Spec\Components on its class, ignored in ' . Fixtures\PHP\StrayComponents::class . '::$property in ', 'error');
-        $this->expectLogEntry('Schema "onMethod" is declared on a member without OpenApi\Spec\Components on its class, ignored in ' . Fixtures\PHP\StrayComponents::class . '::method() in ', 'error');
+        $this->expectLogEntry('OA\Schema(component: "onProperty") is declared on a member without OpenApi\Spec\Components on its class, ignored in ' . Fixtures\PHP\StrayComponents::class . '::$property in ', 'error');
+        $this->expectLogEntry('OA\Schema(component: "onMethod") is declared on a member without OpenApi\Spec\Components on its class, ignored in ' . Fixtures\PHP\StrayComponents::class . '::method() in ', 'error');
         // what referred to them is left pointing nowhere
         $this->expectLogEntry('Reference "#/components/schemas/onProperty" points to no component', 'error');
         $this->expectLogEntry('Reference "#/components/schemas/onMethod" points to no component', 'error');

@@ -43,7 +43,7 @@ final class MergeTest extends TestCase
 
         $this->assertSame('SECOND', $result->toArray()['paths']['/pets']['get']['summary']);
         $this->assertCount(1, $result->specification()->operations);
-        $this->expectLogEntry('Get "get /pets" is declared more than once', 'warning');
+        $this->expectLogEntry('OA\Operation\Get(path: "/pets") is declared more than once', 'warning');
     }
 
     /**
@@ -66,7 +66,7 @@ final class MergeTest extends TestCase
 
         $this->assertSame('SECOND', $path['summary']);
         $this->assertArrayHasKey('get', $path, 'the path item is folded into the operations already written for the path');
-        $this->expectLogEntry('PathItem "/pets" is declared more than once', 'warning');
+        $this->expectLogEntry('OA\PathItem(path: "/pets") is declared more than once', 'warning');
     }
 
     public function testDuplicateWebhookOperationsAreReported(): void
@@ -79,7 +79,7 @@ final class MergeTest extends TestCase
         });
 
         $this->assertSame('SECOND', $result->toArray()['webhooks']['petCreated']['post']['summary']);
-        $this->expectLogEntry('Post "post petCreated" is declared more than once', 'warning');
+        $this->expectLogEntry('OA\Operation\Post(webhook: "petCreated") is declared more than once', 'warning');
     }
 
     public function testDuplicateTagsKeepTheLast(): void
@@ -96,7 +96,7 @@ final class MergeTest extends TestCase
 
         $this->assertCount(1, $tags, 'the specification requires each tag name in the list to be unique');
         $this->assertSame('SECOND', $tags[0]['description']);
-        $this->expectLogEntry('Tag "pets" is declared more than once', 'warning');
+        $this->expectLogEntry('OA\Tag(name: "pets") is declared more than once', 'warning');
     }
 
     public function testDuplicateComponentsKeepTheLast(): void
@@ -117,7 +117,7 @@ final class MergeTest extends TestCase
 
         $this->assertCount(1, $schemas);
         $this->assertSame('SECOND', $schemas['Pet']['description']);
-        $this->expectLogEntry('Schema "Pet" is declared more than once', 'warning');
+        $this->expectLogEntry('OA\Schema(component: "Pet") is declared more than once', 'warning');
     }
 
     public function testComponentsDerivingOneNameAreToldHowToSplit(): void
@@ -196,7 +196,7 @@ final class MergeTest extends TestCase
         $this->assertSame('FIRST', $result->toArray()['paths']['/pets']['get']['summary'], 'the registered merger claims operations');
         $this->assertSame('SECOND', $result->toArray()['tags'][0]['description'], 'everything else still falls to the catch-all');
         // a merger that folds silently reports nothing, so only the catch-all's tag is reported
-        $this->expectLogEntry('Tag "pets" is declared more than once', 'warning');
+        $this->expectLogEntry('OA\Tag(name: "pets") is declared more than once', 'warning');
     }
 
     /**
@@ -223,7 +223,7 @@ final class MergeTest extends TestCase
             ->build();
 
         $this->assertSame('LATE', $result->toArray()['paths']['/pets']['get']['summary']);
-        $this->expectLogEntry('Get "get /pets" is declared more than once', 'warning');
+        $this->expectLogEntry('OA\Operation\Get(path: "/pets") is declared more than once', 'warning');
     }
 
     public function testRemovingThePassRestoresTheUndiagnosedLastWins(): void

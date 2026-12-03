@@ -143,10 +143,10 @@ final class TypesTest extends TestCase
     {
         $holder = Fixtures\Augmenter\UndescribedClasses::class;
         $money = Fixtures\Augmenter\Money::class;
-        $this->expectLogEntry("Type \"{$money}\" in {$holder}::\$price matches no schema, omitted", 'error');
-        $this->expectLogEntry('Type "' . Fixtures\Augmenter\Labelled::class . "\" in {$holder}::\$label matches no schema, omitted", 'error');
-        $this->expectLogEntry("Type \"{$money}\" in {$holder}::\$history matches no schema, omitted", 'error');
-        $this->expectLogEntry("Type \"{$money}\" in {$holder}::\$amount matches no schema, omitted with the rest of its union", 'error');
+        $this->expectLogEntry("Type \"{$money}\" matches no schema, omitted in {$holder}::\$price", 'error');
+        $this->expectLogEntry('Type "' . Fixtures\Augmenter\Labelled::class . "\" matches no schema, omitted in {$holder}::\$label", 'error');
+        $this->expectLogEntry("Type \"{$money}\" matches no schema, omitted in {$holder}::\$history", 'error');
+        $this->expectLogEntry("Type \"{$money}\" matches no schema, omitted with the rest of its union in {$holder}::\$amount", 'error');
         $this->allowLogEntry('Document is missing info');
 
         $properties = (new Builder())
@@ -219,7 +219,7 @@ final class TypesTest extends TestCase
     public function testARequestBodyTypedWithACollectionClassIsReported(Builder\Mode $mode): void
     {
         $controller = Fixtures\Augmenter\CollectionRequests::class;
-        $this->expectLogEntry('Request body "' . Fixtures\Augmenter\CollectionBag::class . "\" in \$request of {$controller}::store() matches no request body, left empty", 'error');
+        $this->expectLogEntry('Request body "' . Fixtures\Augmenter\CollectionBag::class . "\" matches no request body, left empty in {$controller}::store() \$request", 'error');
         $this->allowLogEntry('Analysing source', 'Document is missing info', 'Required @OA\\Info() not found');
 
         $document = (new Builder())

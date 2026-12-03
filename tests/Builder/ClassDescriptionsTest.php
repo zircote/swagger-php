@@ -36,7 +36,7 @@ final class ClassDescriptionsTest extends TestCase
 
     public function testATypeNamingTwoSchemasIsLeftOut(): void
     {
-        $this->expectLogEntry('Type "' . Author::class . '" in ' . Article::class . '::$author matches several schemas');
+        $this->expectLogEntry('Type "' . Author::class . '" matches several schemas, omitted; reference one by name in ' . Article::class . '::$author');
         // the editor asks for a light description, and there is none
         $this->allowLogEntry('matches no component');
 
@@ -122,7 +122,7 @@ final class ClassDescriptionsTest extends TestCase
 
     public function testARequestBodyTypedWithAClassThatHasNoRequestBodyIsReported(): void
     {
-        $this->expectLogEntry('Request body "' . Account::class . '" in $account of ' . AccountController::class . "::open() matches no request body, left empty; its schema belongs in the request body's content");
+        $this->expectLogEntry('Request body "' . Account::class . "\" matches no request body, left empty; its schema belongs in the request body's content");
 
         $document = (new Builder())
             ->setMode(Mode::SPEC)

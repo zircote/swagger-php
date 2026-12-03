@@ -40,7 +40,7 @@ class Cleanup implements PipeInterface, LoggerAwareInterface
 
     protected const MAX_ITERATIONS = 10;
 
-    /** @var list<string> references of the components removed so far, in removal order */
+    /** @var list<AttributeInterface> the components removed so far, in removal order */
     protected array $removed = [];
 
     public function __construct(
@@ -57,18 +57,30 @@ class Cleanup implements PipeInterface, LoggerAwareInterface
             return null;
         }
 
+        $settled = false;
+        for ($pass = 0; $pass < self::MAX_ITERATIONS && !$settled; ++$pass) {
+            $settled = !$this->cleanup($payload);
+        }
+
+        // taken and cleared, so the next build starts empty
+        $removed = $this->removed;
         $this->removed = [];
 
-        for ($pass = 0; $pass < self::MAX_ITERATIONS; ++$pass) {
-            if (!$this->cleanup($payload)) {
-                $this->reportRemoved();
-
-                return null;
+        if ($removed !== []) {
+            $count = count($removed);
+            $this->logger?->notice('{count} unreferenced {components} removed', [
+                'count' => $count,
+                'components' => $count === 1 ? 'component' : 'components',
+                'hint' => 'set cleanup.enabled to false to keep ' . ($count === 1 ? 'it' : 'them'),
+            ]);
+            foreach ($removed as $item) {
+                $this->logger?->debug('{subject} is unreferenced, removed', ['subject' => $item, 'at' => $item]);
             }
         }
 
-        $this->reportRemoved();
-        $this->logger?->warning(sprintf('Components cleanup stopped after %d passes, some unused components may remain', self::MAX_ITERATIONS));
+        if (!$settled) {
+            $this->logger?->warning('Components cleanup stopped after {passes} passes, some unused components may remain', ['passes' => self::MAX_ITERATIONS]);
+        }
 
         return null;
     }
@@ -127,8 +139,15 @@ class Cleanup implements PipeInterface, LoggerAwareInterface
             $name = ComponentName::of($item);
             $ref = $name !== null ? JsonPointer::ref('components', $bucket, $name) : null;
             if ($ref !== null && !isset($usedRefs[$ref]) && $item->getMeta($this->metaKey) !== false) {
-                $this->reportStatusCodeKey($item, $name);
-                $this->removed[] = $ref;
+                if ($item instanceof OA\Response && preg_match(OA\Response::STATUS_CODE_PATTERN, $name) === 1) {
+                    // a response that failed to nest; removing it is right, but not silently
+                    $this->logger?->warning('{subject} is a component named after a status code, removed', [
+                        'subject' => $item,
+                        'hint' => 'it was most likely meant to nest into an operation',
+                        'at' => $item,
+                    ]);
+                }
+                $this->removed[] = $item;
                 unset($specification->{$bucket}[$index]);
                 $removed = true;
             }
@@ -138,49 +157,5 @@ class Cleanup implements PipeInterface, LoggerAwareInterface
         }
 
         return $removed;
-    }
-
-    protected function reportRemoved(): void
-    {
-        if ($this->removed === []) {
-            return;
-        }
-
-        $count = count($this->removed);
-        $this->logger?->notice(sprintf(
-            '%d unreferenced %s removed; set cleanup.enabled to false to keep %s',
-            $count,
-            $count === 1 ? 'component' : 'components',
-            $count === 1 ? 'it' : 'them',
-        ));
-
-        foreach ($this->removed as $ref) {
-            $this->logger?->debug(sprintf('Component "%s" is unreferenced, removed', $ref));
-        }
-    }
-
-    /**
-     * `Response::$response` is the status code when the response is nested in an operation
-     * and the component name when it is not, and `isRoot()` cannot tell the two apart — it
-     * is true whenever the field is set. So a response that fails to nest becomes a component
-     * named after its status code, which nothing references and this then removes.
-     *
-     * Removing it is right, and silence is not: the response the author wrote disappears
-     * from the document with nothing said. This is the last point at which it is visible.
-     *
-     * A component whose key does not look like a status code is left alone. An unreferenced
-     * reusable response is ordinary — a library may declare more than any one document uses.
-     */
-    protected function reportStatusCodeKey(AttributeInterface $item, string $name): void
-    {
-        if (!$item instanceof OA\Response || preg_match(OA\Response::STATUS_CODE_PATTERN, $name) !== 1) {
-            return;
-        }
-
-        $this->logger?->warning(sprintf(
-            'Response "%s" is a component named after a status code, removed; it was most likely meant to nest into an operation in %s',
-            $name,
-            $item->getSourceLocation(),
-        ));
     }
 }

@@ -113,15 +113,15 @@ final class PropertiesTest extends TestCase
 
     public function testPropertiesSharingANameGetOneAnswer(): void
     {
-        $this->expectLogEntry('Property "code" has both required: true and required: false', 'warning');
+        $this->expectLogEntry('OA\Property(property: "code") has both required: true and required: false', 'warning');
 
         $this->assertSame(['name'], $this->augment(Fixtures\Augmenter\SharedNames::class)->required);
     }
 
     public function testAPropertysOwnRequiredThatContradictsAnExplicitListIsReported(): void
     {
-        $this->expectLogEntry('Property "name" has required: false', 'warning');
-        $this->expectLogEntry('Property "nickname" has required: true', 'warning');
+        $this->expectLogEntry('OA\Property(property: "name") has required: false', 'warning');
+        $this->expectLogEntry('OA\Property(property: "nickname") has required: true', 'warning');
 
         $this->assertSame(['id', 'name'], $this->augment(Fixtures\Augmenter\DeclaredAgainstList::class)->required);
     }

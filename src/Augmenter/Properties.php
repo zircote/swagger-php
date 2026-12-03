@@ -65,7 +65,14 @@ class Properties implements PipeInterface, LoggerAwareInterface
                 $default = $hasMember ? $this->defaultOf($reflector) : Undefined::UNDEFINED;
 
                 if ($explicit !== null) {
-                    $this->reportDisagreement($property, $explicit);
+                    if ($property->required !== null && in_array($property->property, $explicit, true) !== $property->required) {
+                        $this->logger?->warning("{subject} has required: {required}, which the schema's required list contradicts", [
+                            'subject' => $property,
+                            'required' => $property->required,
+                            'hint' => 'the list is kept',
+                            'at' => $property,
+                        ]);
+                    }
                 } elseif ($property->required !== null) {
                     $inferred[$property->property] ??= false;
                     $flagged[$property->property][] = $property;
@@ -116,11 +123,10 @@ class Properties implements PipeInterface, LoggerAwareInterface
             }
 
             if ($last instanceof OA\Property && count($flags) > 1) {
-                $this->logger?->warning(sprintf(
-                    'Property "%s" has both required: true and required: false, left out of the required list in %s',
-                    $name,
-                    $last->getSourceLocation(),
-                ));
+                $this->logger?->warning('{subject} has both required: true and required: false, left out of the required list', [
+                    'subject' => $last,
+                    'at' => $last,
+                ]);
 
                 continue;
             }
@@ -131,25 +137,6 @@ class Properties implements PipeInterface, LoggerAwareInterface
         }
 
         return $required;
-    }
-
-    /**
-     * Warns where the property's own `required` contradicts the schema's explicit list.
-     *
-     * @param list<string> $list
-     */
-    protected function reportDisagreement(OA\Property $property, array $list): void
-    {
-        if ($property->required === null || in_array($property->property, $list, true) === $property->required) {
-            return;
-        }
-
-        $this->logger?->warning(sprintf(
-            'Property "%s" has required: %s, which the schema\'s required list contradicts; the list is kept in %s',
-            $property->property,
-            $property->required ? 'true' : 'false',
-            $property->getSourceLocation(),
-        ));
     }
 
     /**

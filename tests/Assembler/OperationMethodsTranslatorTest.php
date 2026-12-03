@@ -71,7 +71,7 @@ final class OperationMethodsTranslatorTest extends TestCase
 
     public function testAnOperationIdWithoutTheMethodIsGeneratedInstead(): void
     {
-        $this->expectLogEntry('Operation "updatePet" has several methods (put, patch), operationId ignored; add {method} to tell them apart', 'error');
+        $this->expectLogEntry('OA\Operation(operationId: "updatePet") has several methods (put, patch), operationId ignored; add {method} to tell them apart', 'error');
 
         $path = $this->build()->toArray()['paths']['/pets/{id}'];
 

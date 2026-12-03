@@ -7,16 +7,16 @@
 namespace OpenApi\Tests\Loggers;
 
 use OpenApi\Contracts\AttributeInterface;
-use OpenApi\Loggers\AttributeLabel;
+use OpenApi\Loggers\Label;
 use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-final class AttributeLabelTest extends TestCase
+final class LabelTest extends TestCase
 {
     /**
-     * @return iterable<string, array{AttributeInterface|Specification, string}>
+     * @return iterable<string, array{AttributeInterface|Specification|\Reflector, string}>
      */
     public static function labels(): iterable
     {
@@ -25,6 +25,9 @@ final class AttributeLabelTest extends TestCase
         yield 'inline schema' => [new OA\Schema(), 'OA\Schema'];
         yield 'operation' => [new OA\Operation\Get(path: '/pets'), 'OA\Operation\Get(path: "/pets")'];
         yield 'operation with an id' => [new OA\Operation\Get(path: '/pets', operationId: 'listPets'), 'OA\Operation\Get(operationId: "listPets")'];
+        $generated = new OA\Operation\Get(path: '/pets');
+        $generated->operationId = 'a258179ad504a1eacaafc2ef43cbd7ba';
+        yield 'operation with a generated id' => [$generated, 'OA\Operation\Get(path: "/pets")'];
         yield 'quote in a value' => [new OA\Tag(name: 'say "hi"'), 'OA\Tag(name: "say \\"hi\\"")'];
         yield 'webhook' => [new OA\Operation\Post(webhook: 'newPet'), 'OA\Operation\Post(webhook: "newPet")'];
         yield 'nested response' => [new OA\Response(response: 404), 'OA\Response(response: 404)'];
@@ -36,11 +39,15 @@ final class AttributeLabelTest extends TestCase
         yield 'security scheme' => [new OA\Security\Scheme(component: 'petstore_auth'), 'OA\Security\Scheme(component: "petstore_auth")'];
         yield 'nothing to key it by' => [new OA\Property(), 'OA\Property'];
         yield 'no key field' => [new OA\Contact(), 'OA\Contact'];
+        yield 'PHP class' => [new \ReflectionClass(OA\Info::class), 'Class ' . OA\Info::class];
+        yield 'PHP method' => [new \ReflectionMethod(OA\Info::class, '__construct'), 'Method ' . OA\Info::class . '::__construct()'];
+        yield 'PHP property' => [new \ReflectionProperty(OA\Info::class, 'title'), 'Property ' . OA\Info::class . '::$title'];
+        yield 'PHP parameter' => [new \ReflectionParameter([OA\Info::class, '__construct'], 'title'), 'Parameter $title of ' . OA\Info::class . '::__construct()'];
     }
 
     #[DataProvider('labels')]
-    public function testLabel(AttributeInterface|Specification $attribute, string $label): void
+    public function testLabel(AttributeInterface|Specification|\Reflector $attribute, string $label): void
     {
-        $this->assertSame($label, AttributeLabel::of($attribute));
+        $this->assertSame($label, Label::of($attribute));
     }
 }

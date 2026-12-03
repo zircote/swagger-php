@@ -178,7 +178,17 @@ class AttributeFactory implements LoggerAwareInterface
                 array_push($inner, ...$this->fromMember($parameter));
             }
 
-            $this->reportConstructorAttributes($class, $constructor);
+            // only its parameters are read; what sits on it is reported where it is declared, not inherited
+            $ignored = $this->tokenScanner->declares($class, $constructor)
+                ? $constructor->getAttributes(AttributeInterface::class, \ReflectionAttribute::IS_INSTANCEOF)
+                : [];
+            if ($ignored !== []) {
+                $this->logger?->error('{attributes} on a constructor, ignored', [
+                    'attributes' => implode(', ', array_map(static fn (\ReflectionAttribute $attribute): string => $attribute->getName(), $ignored)),
+                    'hint' => 'declare ' . (count($ignored) === 1 ? 'it' : 'them') . ' on the class',
+                    'at' => $constructor,
+                ]);
+            }
         }
 
         foreach ($class->getReflectionConstants() as $constant) {
@@ -214,7 +224,7 @@ class AttributeFactory implements LoggerAwareInterface
                 throw $openApiException;
             }
 
-            $this->logger->error(sprintf('%s cannot be read, skipped: %s', $this->memberLabel($member), $openApiException->getMessage()));
+            $this->logger->error('{member} cannot be read, skipped: {reason}', ['member' => $member, 'reason' => $openApiException->getMessage()]);
 
             return [];
         }
@@ -357,55 +367,14 @@ class AttributeFactory implements LoggerAwareInterface
                 continue;
             }
 
-            $this->logger?->error(sprintf(
-                '%s "%s" is declared on a member without %s on its class, ignored in %s',
-                (new \ReflectionClass($component))->getShortName(),
-                $key,
-                OA\Components::class,
-                $attribute->getSourceLocation(),
-            ));
+            $this->logger?->error('{subject} is declared on a member without {components} on its class, ignored', [
+                'subject' => $component,
+                'components' => OA\Components::class,
+                'at' => $attribute,
+            ]);
         }
 
         return $kept;
-    }
-
-    protected function memberLabel(\ReflectionMethod|\ReflectionProperty|\ReflectionParameter|\ReflectionClassConstant $member): string
-    {
-        return match (true) {
-            $member instanceof \ReflectionMethod => 'Method ' . $member->class . '::' . $member->name . '()',
-            $member instanceof \ReflectionProperty => 'Property ' . $member->class . '::$' . $member->name,
-            $member instanceof \ReflectionClassConstant => 'Constant ' . $member->class . '::' . $member->name,
-            default => 'Parameter $' . $member->name . ' of ' . $member->getDeclaringClass()?->getName() . '::' . $member->getDeclaringFunction()->name . '()',
-        };
-    }
-
-    /**
-     * Report the attributes declared on a constructor, which are ignored.
-     *
-     * The constructor is not a place to declare anything: only its parameters, as promoted
-     * properties, are read. What sits on it is ignored, and said so; the class takes the same
-     * attributes.
-     *
-     * @param \ReflectionClass<object> $class
-     */
-    protected function reportConstructorAttributes(\ReflectionClass $class, \ReflectionMethod $constructor): void
-    {
-        // inherited or brought in by a trait, it is reported where it is declared
-        if (!$this->tokenScanner->declares($class, $constructor)) {
-            return;
-        }
-
-        $attributes = $constructor->getAttributes(AttributeInterface::class, \ReflectionAttribute::IS_INSTANCEOF);
-        if ($attributes === []) {
-            return;
-        }
-
-        $this->logger?->error(sprintf(
-            '%s on a constructor, ignored; declare %s on the class in %s',
-            implode(', ', array_map(static fn (\ReflectionAttribute $attribute): string => $attribute->getName(), $attributes)),
-            count($attributes) === 1 ? 'it' : 'them',
-            SourceLocation::fromReflector($constructor),
-        ));
     }
 
     /**

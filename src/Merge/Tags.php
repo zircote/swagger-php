@@ -54,7 +54,7 @@ class Tags implements MergerInterface, LoggerAwareInterface
     {
         // supports() claims tags only; anything else is kept as the catch-all would keep it
         if (!$earlier instanceof OA\Tag || !$later instanceof OA\Tag) {
-            $this->logger?->warning($this->collision($earlier, $later));
+            $this->logger?->warning(...$this->collision($earlier, $later));
 
             return $later;
         }
@@ -71,7 +71,7 @@ class Tags implements MergerInterface, LoggerAwareInterface
         $survivor->x = $this->extensions($survivor->x, $later->x, $mode, $conflicts);
 
         if ($conflicts !== []) {
-            $this->logger?->warning($this->collision($earlier, $later, $mode->outcome(), implode(', ', array_unique($conflicts)) . ' set differently'));
+            $this->logger?->warning(...$this->collision($earlier, $later, $mode->outcome(), implode(', ', array_unique($conflicts)) . ' set differently'));
         }
 
         return $survivor;

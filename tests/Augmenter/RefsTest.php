@@ -321,9 +321,9 @@ final class RefsTest extends TestCase
     public static function nestedRefProvider(): iterable
     {
         yield 'no component' => [new OA\Schema(ref: 'Unknown'), 'Reference "Unknown" matches no component in %s'];
-        yield 'a component of another kind' => [new OA\Schema(ref: 'Gone'), 'Reference "Gone" matches no component in %s; a component of that name exists, use "#/components/responses/Gone"'];
+        yield 'a component of another kind' => [new OA\Schema(ref: 'Gone'), 'Reference "Gone" matches no component; a component of that name exists, use "#/components/responses/Gone" in %s'];
         yield 'a dangling pointer' => [new OA\Schema(ref: '#/components/schemas/Missing'), 'Reference "#/components/schemas/Missing" points to no component in %s'];
-        yield 'several components' => [new OA\Schema(ref: 'Twice'), 'Reference "Twice" is ambiguous, it names several schemas (TwiceA, TwiceB) in %s; reference one by name'];
+        yield 'several components' => [new OA\Schema(ref: 'Twice'), 'Reference "Twice" is ambiguous, it names several schemas (TwiceA, TwiceB); reference one by name in %s'];
     }
 
     /**

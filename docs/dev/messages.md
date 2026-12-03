@@ -42,26 +42,28 @@ $this->logger->warning('{subject} uses {property}, not supported in OpenAPI 3.0,
     'subject' => $schema,
     'property' => 'const',
     'hint' => 'use enum',
-    'attribute' => $schema,
+    'at' => $schema,
 ]);
 ```
 
-- A `{key}` placeholder takes the context value of that key. An attribute is named by
-  `AttributeLabel`, as rule 1 asks: its component name where it has one, otherwise the field its
-  kind is keyed by.
+- A `{key}` placeholder takes the context value of that key. An attribute or a PHP member is
+  named by `Label`, as rule 1 asks: an attribute with its component name where it has one,
+  otherwise the field its kind is keyed by; a member by its kind, `Property Pet::$name`.
 - `hint` is appended after a semicolon, as rule 2 asks.
-- `attribute` appends ` in <source>` where that attribute has a location, as rule 3 asks. The
-  renderer does not look for one elsewhere: for an attribute nested in another, such as an inline
-  schema, pass the nearest attribute holding it that has a location. `LocatedHolders` finds it.
+- `at` appends ` in <source>`, as rule 3 asks, for an attribute that has a location or for a PHP
+  member. The renderer does not look for a location elsewhere: for an attribute nested in another,
+  such as an inline schema, pass the nearest attribute holding it that has one. `LocatedHolders`
+  finds it. A list, such as the two declarations of a duplicate, names each location once, joined
+  by ` and `.
 
-`hint` and `attribute` are reserved keys and never fill a placeholder. A message holding literal
-braces, such as a path template `/pets/{id}`, takes no context key of the same name, or the
-placeholder is filled.
+`hint` and `at` are reserved keys and never fill a placeholder. Literal braces, such as a path
+template `/pets/{id}` or the `{method}` of an `operationId`, go in a context value, never in the
+message: a value is inserted as it is, while braces in the message are placeholders.
 
 The logger a user passes to the builder gets the rendered message, with the attributes in the
-context replaced by their names and `attribute` by its location.
+context replaced by their names and `at` by its location.
 
-The existing messages do not use the context form or these labels yet; they move to both together.
+The compilers do not use the context form or these labels yet; they move to both together.
 
 Only the builder's logger renders. A component given a logger of its own, outside a build, passes
 the context on as it is.
