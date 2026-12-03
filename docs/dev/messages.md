@@ -7,8 +7,10 @@ in 8.0.
 
 ## Form
 
-1. **Subject first**, named as a user would search for it: `Schema "Pet"`, `Property
-   Pet::$name`, `Operation "getPets"`. No internal class or processor names such as `Ref:`.
+1. **Subject first**, named as a user would search for it. An attribute reads as in code, with the
+   field that identifies it: `OA\Schema(component: "Pet")`, `OA\Operation\Get(path: "/pets")`,
+   `OA\Property(property: "name")`. A PHP member is named by its kind: `Property Pet::$name`. No
+   internal class or processor names such as `Ref:`.
 2. **What is wrong, then what happens**, in one of the outcomes below. A hint on how to fix it
    follows a semicolon: `…, omitted; use url instead`.
 3. **Location last**, ` in <source>`, wherever it is known. The message of an exception that caused
@@ -40,25 +42,26 @@ $this->logger->warning('{subject} uses {property}, not supported in OpenAPI 3.0,
     'subject' => $schema,
     'property' => 'const',
     'hint' => 'use enum',
-    'attribute' => $schema,
+    'at' => $schema,
 ]);
 ```
 
-- A `{key}` placeholder takes the context value of that key. An attribute is named by
-  `AttributeLabel`, as rule 1 asks.
+- A `{key}` placeholder takes the context value of that key. An attribute or a PHP member is
+  named by `Label`, as rule 1 asks. An attribute shows its component name where it has one,
+  otherwise the field its kind is keyed by. A member shows its kind, as in `Property Pet::$name`.
 - `hint` is appended after a semicolon, as rule 2 asks.
-- `attribute` appends ` in <source>` where that attribute has a location, as rule 3 asks. The
-  renderer does not look for one elsewhere: for an attribute nested in another, such as an inline
-  schema, pass the nearest attribute holding it that has a location. `LocatedHolders` finds it.
+- `at` appends ` in <source>`, as rule 3 asks, for an attribute that has a location or for a PHP
+  member. The renderer does not look for a location elsewhere: for an attribute nested in another,
+  such as an inline schema, pass the nearest attribute holding it that has one. `LocatedHolders`
+  finds it. A list, such as the two declarations of a duplicate, names each location once, joined
+  by ` and `.
 
-`hint` and `attribute` are reserved keys and never fill a placeholder. A message holding literal
-braces, such as a path template `/pets/{id}`, takes no context key of the same name, or the
-placeholder is filled.
+`hint` and `at` are reserved keys and never fill a placeholder. Literal braces, such as a path
+template `/pets/{id}` or the `{method}` of an `operationId`, go in a context value, never in the
+message: a value is inserted as it is, while braces in the message are placeholders.
 
 The logger a user passes to the builder gets the rendered message, with the attributes in the
-context replaced by their names and `attribute` by its location.
-
-The existing messages do not use the context form yet; they move to it together.
+context replaced by their names and `at` by its location.
 
 Only the builder's logger renders. A component given a logger of its own, outside a build, passes
 the context on as it is.

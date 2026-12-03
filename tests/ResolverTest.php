@@ -109,8 +109,7 @@ final class ResolverTest extends TestCase
         // BaseRecord is no stray: Record extends it
         $this->assertCount(1, $logger->entries());
         $this->assertSame('warning', $logger->entries()[0]['level']);
-        $this->assertStringStartsWith('Property has nothing to nest into, ignored in ' . Fixtures\Resolver\StrayMember::class . '::$count', $logger->entries()[0]['message']);
-        $this->assertStringEndsWith('; add #[OA\\Schema] to StrayMember or reference it', $logger->entries()[0]['message']);
+        $this->assertStringStartsWith('OA\Property has nothing to nest into, ignored; add #[OA\Schema] to StrayMember or reference it in ' . Fixtures\Resolver\StrayMember::class . '::$count', $logger->entries()[0]['message']);
     }
 
     public function testAReferencedClassIsNoStrayWithoutResolvers(): void
@@ -158,7 +157,7 @@ final class ResolverTest extends TestCase
 
         $this->assertSame(['title', 'other'], array_keys($document['components']['schemas']['Roster']['properties']));
         $messages = array_column($logger->entries(), 'message');
-        $this->assertCount(1, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'Schema "Roster" is declared more than once, the declared one kept')));
+        $this->assertCount(1, array_filter($messages, static fn (string $message): bool => str_starts_with($message, 'OA\Schema(component: "Roster") is declared more than once, the declared one kept')));
     }
 
     public function testHybridReportsNoStray(): void

@@ -73,7 +73,7 @@ class Operations implements MergerInterface, LoggerAwareInterface
     {
         // supports() claims operations only; anything else is kept as the catch-all would keep it
         if (!$earlier instanceof OA\Operation || !$later instanceof OA\Operation) {
-            $this->logger?->warning($this->collision($earlier, $later));
+            $this->logger?->warning(...$this->collision($earlier, $later));
 
             return $later;
         }
@@ -97,7 +97,7 @@ class Operations implements MergerInterface, LoggerAwareInterface
         $survivor->responses = $this->keyed($survivor->responses, $later->responses, $this->responseKey(...), 'response', $mode, $conflicts);
 
         if ($conflicts !== []) {
-            $this->logger?->warning($this->collision($earlier, $later, $mode->outcome(), implode(', ', array_unique($conflicts)) . ' set differently'));
+            $this->logger?->warning(...$this->collision($earlier, $later, $mode->outcome(), implode(', ', array_unique($conflicts)) . ' set differently'));
         }
 
         return $survivor;

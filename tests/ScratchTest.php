@@ -33,7 +33,9 @@ final class ScratchTest extends OpenApiTestCase
 
         // a property typed with a class that is no component is left untyped, with a word
         $classRef = static fn (string $suffix): array => array_map(
-            static fn (string $property): string => "Type \"OpenApi\\Tests\\Fixtures\\Scratch\\ClassRefPlain{$suffix}\" in OpenApi\\Tests\\Fixtures\\Scratch\\ClassRefHolder{$suffix}::\${$property} matches no schema, omitted",
+            static fn (string $property): string => "Type \"OpenApi\\Tests\\Fixtures\\Scratch\\ClassRefPlain{$suffix}\" matches no schema, omitted"
+                . ($property === 'plainUnion' ? ' with the rest of its union' : '')
+                . " in OpenApi\\Tests\\Fixtures\\Scratch\\ClassRefHolder{$suffix}::\${$property}",
             ['plain', 'nullablePlain', 'plainList', 'plainMap', 'plainShape', 'plainUnion'],
         );
 
@@ -45,18 +47,18 @@ final class ScratchTest extends OpenApiTestCase
 
         // the 3.2 tag fields, left out before 3.2
         $tags = static fn (string $version): array => [
-            "Tag \"nested\" uses summary, not supported in OpenAPI {$version}, omitted",
-            "Tag \"nested\" uses parent, not supported in OpenAPI {$version}, omitted",
-            "Tag \"invalidparent\" uses parent, not supported in OpenAPI {$version}, omitted",
+            "OA\\Tag(name: \"nested\") uses summary, not supported in OpenAPI {$version}, omitted",
+            "OA\\Tag(name: \"nested\") uses parent, not supported in OpenAPI {$version}, omitted",
+            "OA\\Tag(name: \"invalidparent\") uses parent, not supported in OpenAPI {$version}, omitted",
         ];
 
         // the 3.2 XML node types, written in the older fields where they can be, left out otherwise
         $xmlNodeTypes = static fn (string $version): array => [
-            "Xml uses nodeType \"attribute\", not supported in OpenAPI {$version}, written as attribute",
-            "Xml uses nodeType \"attribute\", not supported in OpenAPI {$version}, written as attribute",
-            "Xml uses nodeType \"element\", not supported in OpenAPI {$version}, written as wrapped",
-            "Xml uses nodeType \"cdata\", not supported in OpenAPI {$version}, omitted",
-            "Xml uses nodeType \"text\", not supported in OpenAPI {$version}, omitted",
+            "OA\\Xml uses nodeType \"attribute\", not supported in OpenAPI {$version}, written as attribute",
+            "OA\\Xml uses nodeType \"attribute\", not supported in OpenAPI {$version}, written as attribute",
+            "OA\\Xml uses nodeType \"element\", not supported in OpenAPI {$version}, written as wrapped",
+            "OA\\Xml uses nodeType \"cdata\", not supported in OpenAPI {$version}, omitted",
+            "OA\\Xml uses nodeType \"text\", not supported in OpenAPI {$version}, omitted",
         ];
 
         // Keyed `{fixture}-{version}`, applying to every mode, or `{fixture}-{version}-{mode}`
@@ -74,12 +76,12 @@ final class ScratchTest extends OpenApiTestCase
             ],
             'SchemaKeywords-3.0.0-spec' => [
                 'has type "array" but no items',
-                'Schema "envelope" uses contentEncoding/contentMediaType, not supported in OpenAPI 3.0, omitted',
+                'OA\Schema(component: "envelope") uses contentEncoding/contentMediaType, not supported in OpenAPI 3.0, omitted',
                 ...$schemaKeywords30,
             ],
             'SchemaKeywords-3.0.0-hybrid' => [
                 'has type "array" but no items',
-                'Schema "envelope" uses contentEncoding/contentMediaType, not supported in OpenAPI 3.0, omitted',
+                'OA\Schema(component: "envelope") uses contentEncoding/contentMediaType, not supported in OpenAPI 3.0, omitted',
                 ...$schemaKeywords30,
             ],
             'InfoObject-3.0.0-spec' => ['Info uses summary, not supported in OpenAPI 3.0, omitted'],
@@ -126,44 +128,44 @@ final class ScratchTest extends OpenApiTestCase
             'ServerVariableEnumClassString-3.1.0' => ['ServerVariable(secure): enum values must be strings, dropping true', 'ServerVariable(secure): enum values must be strings, dropping false'],
             'ServerVariableEnumClassString-3.2.0' => ['ServerVariable(secure): enum values must be strings, dropping true', 'ServerVariable(secure): enum values must be strings, dropping false'],
             'Spec32-3.0.0-spec' => [
-                'Response "NotFound" summary is written only beside $ref',
-                'Response "200" summary is written only beside $ref',
-                'Response summary beside $ref "#/components/responses/NotFound" is not supported in OpenAPI 3.0, omitted',
-                'Method "query" is not supported in OpenAPI 3.0, omitted',
+                'OA\Response(component: "NotFound") summary is written only beside $ref',
+                'OA\Response(response: 200) summary is written only beside $ref',
+                'OA\Response(response: 404) sets summary beside $ref "#/components/responses/NotFound", not supported in OpenAPI 3.0, omitted',
+                'OA\Operation\Query(operationId: "searchPets") uses method "query", not supported in OpenAPI 3.0, omitted',
                 'OpenApi uses self, not supported in OpenAPI 3.0, omitted',
-                'Server uses name, not supported in OpenAPI 3.0, omitted',
-                'Example "serialized" uses dataValue, not supported in OpenAPI 3.0, written as value',
-                'Example "nullData" uses dataValue, not supported in OpenAPI 3.0, written as value',
-                'Example uses serializedValue, not supported in OpenAPI 3.0, omitted',
+                'OA\Server(url: "https://api.acme.dev") uses name, not supported in OpenAPI 3.0, omitted',
+                'OA\Example(example: "serialized") uses dataValue, not supported in OpenAPI 3.0, written as value',
+                'OA\Example(example: "nullData") uses dataValue, not supported in OpenAPI 3.0, written as value',
+                'OA\Example(example: "serialized") uses serializedValue, not supported in OpenAPI 3.0, omitted',
                 'Discriminator uses defaultMapping, not supported in OpenAPI 3.0, omitted',
-                'OAuth2 uses deprecated, not supported in OpenAPI 3.0, omitted',
-                'OAuth2 uses oauth2MetadataUrl, not supported in OpenAPI 3.0, omitted',
-                'Scheme uses deprecated, not supported in OpenAPI 3.0, omitted',
-                'Scheme uses oauth2MetadataUrl, not supported in OpenAPI 3.0, omitted',
+                'OA\Security\Scheme\OAuth2(component: "oauth2") uses deprecated, not supported in OpenAPI 3.0, omitted',
+                'OA\Security\Scheme\OAuth2(component: "oauth2") uses oauth2MetadataUrl, not supported in OpenAPI 3.0, omitted',
+                'OA\Security\Scheme(component: "bearerAuth") uses deprecated, not supported in OpenAPI 3.0, omitted',
+                'OA\Security\Scheme(component: "bearerAuth") uses oauth2MetadataUrl, not supported in OpenAPI 3.0, omitted',
             ],
             'Spec32-3.1.0-spec' => [
-                'Response "NotFound" summary is written only beside $ref',
-                'Response "200" summary is written only beside $ref',
-                'Method "query" is not supported in OpenAPI 3.1, omitted',
+                'OA\Response(component: "NotFound") summary is written only beside $ref',
+                'OA\Response(response: 200) summary is written only beside $ref',
+                'OA\Operation\Query(operationId: "searchPets") uses method "query", not supported in OpenAPI 3.1, omitted',
                 'OpenApi uses self, not supported in OpenAPI 3.1, omitted',
-                'Server uses name, not supported in OpenAPI 3.1, omitted',
-                'Example "serialized" uses dataValue, not supported in OpenAPI 3.1, written as value',
-                'Example "nullData" uses dataValue, not supported in OpenAPI 3.1, written as value',
-                'Example uses serializedValue, not supported in OpenAPI 3.1, omitted',
+                'OA\Server(url: "https://api.acme.dev") uses name, not supported in OpenAPI 3.1, omitted',
+                'OA\Example(example: "serialized") uses dataValue, not supported in OpenAPI 3.1, written as value',
+                'OA\Example(example: "nullData") uses dataValue, not supported in OpenAPI 3.1, written as value',
+                'OA\Example(example: "serialized") uses serializedValue, not supported in OpenAPI 3.1, omitted',
                 'Discriminator uses defaultMapping, not supported in OpenAPI 3.1, omitted',
-                'OAuth2 uses deprecated, not supported in OpenAPI 3.1, omitted',
-                'OAuth2 uses oauth2MetadataUrl, not supported in OpenAPI 3.1, omitted',
-                'Scheme uses deprecated, not supported in OpenAPI 3.1, omitted',
-                'Scheme uses oauth2MetadataUrl, not supported in OpenAPI 3.1, omitted',
+                'OA\Security\Scheme\OAuth2(component: "oauth2") uses deprecated, not supported in OpenAPI 3.1, omitted',
+                'OA\Security\Scheme\OAuth2(component: "oauth2") uses oauth2MetadataUrl, not supported in OpenAPI 3.1, omitted',
+                'OA\Security\Scheme(component: "bearerAuth") uses deprecated, not supported in OpenAPI 3.1, omitted',
+                'OA\Security\Scheme(component: "bearerAuth") uses oauth2MetadataUrl, not supported in OpenAPI 3.1, omitted',
             ],
-            'Spec32-3.2.0-spec' => ['Scheme uses oauth2MetadataUrl, which only an oauth2 scheme takes, omitted'],
+            'Spec32-3.2.0-spec' => ['OA\Security\Scheme(component: "bearerAuth") uses oauth2MetadataUrl, which only an oauth2 scheme takes, omitted'],
             'AdditionalOperations-3.0.0-spec' => [
-                'Method "copy" is not supported in OpenAPI 3.0, omitted',
-                'Method "lock" is not supported in OpenAPI 3.0, omitted',
+                'uses method "copy", not supported in OpenAPI 3.0, omitted',
+                'uses method "lock", not supported in OpenAPI 3.0, omitted',
             ],
             'AdditionalOperations-3.1.0-spec' => [
-                'Method "copy" is not supported in OpenAPI 3.1, omitted',
-                'Method "lock" is not supported in OpenAPI 3.1, omitted',
+                'uses method "copy", not supported in OpenAPI 3.1, omitted',
+                'uses method "lock", not supported in OpenAPI 3.1, omitted',
             ],
             'XmlNodeTypes-3.0.0-spec' => $xmlNodeTypes('3.0'),
             'XmlNodeTypes-3.1.0-spec' => $xmlNodeTypes('3.1'),

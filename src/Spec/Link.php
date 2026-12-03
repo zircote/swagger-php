@@ -78,4 +78,9 @@ class Link extends AbstractAttribute implements RefInterface
             Response::class => 'links[]',
         ];
     }
+
+    public function keyFields(): array
+    {
+        return ['link'];
+    }
 }

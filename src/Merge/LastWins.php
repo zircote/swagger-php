@@ -37,12 +37,12 @@ class LastWins implements MergerInterface, LoggerAwareInterface
     public function merge(AttributeInterface $earlier, AttributeInterface $later): AttributeInterface
     {
         if ($this->isUndeclared($later) && !$this->isUndeclared($earlier)) {
-            $this->logger?->warning($this->collision($earlier, $later, 'the declared one kept'));
+            $this->logger?->warning(...$this->collision($earlier, $later, 'the declared one kept'));
 
             return $earlier;
         }
 
-        $this->logger?->warning($this->collision($earlier, $later));
+        $this->logger?->warning(...$this->collision($earlier, $later));
 
         return $later;
     }

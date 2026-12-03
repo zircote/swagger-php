@@ -92,4 +92,9 @@ class Header extends AbstractAttribute implements RefInterface
             Response::class => 'headers[]',
         ];
     }
+
+    public function keyFields(): array
+    {
+        return ['header'];
+    }
 }

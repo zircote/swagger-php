@@ -60,22 +60,20 @@ class SecurityRequirements implements PipeInterface, LoggerAwareInterface
         $security = [];
         foreach ($holder->security as $item) {
             if (is_string($item)) {
-                $this->logger?->error(sprintf(
-                    'Security requirement "%s" is a bare scheme name, omitted; use new Security\Requirement(scheme: \'%s\') in %s',
-                    $item,
-                    $item,
-                    $holder->getSourceLocation(),
-                ));
+                $this->logger?->error('Security requirement "{scheme}" is a bare scheme name, omitted', [
+                    'scheme' => $item,
+                    'hint' => "use new Security\\Requirement(scheme: '{$item}')",
+                    'at' => $holder,
+                ]);
                 continue;
             }
 
             if (is_array($item)) {
-                $this->logger?->notice(sprintf(
-                    'Security requirement %s is a raw array, use Security\Requirement (array form removed in 8.0; rector rule %s rewrites it) in %s',
-                    json_encode($item, JSON_UNESCAPED_SLASHES),
-                    SecurityToRequirementRector::class,
-                    $holder->getSourceLocation(),
-                ));
+                $this->logger?->notice('Security requirement {requirement} is a raw array, use Security\\Requirement (array form removed in 8.0; rector rule {rule} rewrites it)', [
+                    'requirement' => json_encode($item, JSON_UNESCAPED_SLASHES),
+                    'rule' => SecurityToRequirementRector::class,
+                    'at' => $holder,
+                ]);
                 $item = new OA\Security\Requirement(schemes: $item);
             }
 

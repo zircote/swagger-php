@@ -6,6 +6,7 @@
 
 namespace OpenApi\Tests\Concerns;
 
+use OpenApi\Loggers\RenderingLogger;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use Psr\Log\LoggerInterface;
@@ -60,10 +61,13 @@ trait ExpectsLogEntries
 
     /**
      * The logger to hand to `Builder::setLogger()`; forwards to `$delegate` if given.
+     *
+     * It renders messages from their context, as the builder's logger does, so a component tested
+     * on its own records the messages a build would.
      */
     public function trackingLogger(?LoggerInterface $delegate = null): LoggerInterface
     {
-        return new ForwardingLogger($this->recordedLogEntries, $delegate);
+        return new RenderingLogger(new ForwardingLogger($this->recordedLogEntries, $delegate));
     }
 
     /**

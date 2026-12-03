@@ -61,4 +61,9 @@ class Encoding extends AbstractAttribute
     {
         return [MediaType::class => 'encoding[]'];
     }
+
+    public function keyFields(): array
+    {
+        return ['encoding'];
+    }
 }

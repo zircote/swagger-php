@@ -86,4 +86,9 @@ class Response extends AbstractAttribute implements RefInterface
             PathItem::class => 'responses[]',
         ];
     }
+
+    public function keyFields(): array
+    {
+        return ['response'];
+    }
 }

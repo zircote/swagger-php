@@ -666,15 +666,7 @@ class Builder
             if ($reflector instanceof \ReflectionClass) {
                 $this->collectSafely($assembler, $reflector);
             } else {
-                $this->getLogger()->error(sprintf(
-                    'Source "%s" is a %s, only ReflectionClass sources are read, skipped',
-                    match (true) {
-                        $reflector instanceof \ReflectionMethod, $reflector instanceof \ReflectionProperty => $reflector->class . '::' . $reflector->getName(),
-                        method_exists($reflector, 'getName') => $reflector->getName(),
-                        default => '',
-                    },
-                    $reflector::class,
-                ));
+                $this->getLogger()->error('{source} is given as a source, only ReflectionClass sources are read, skipped', ['source' => $reflector]);
             }
         }
 

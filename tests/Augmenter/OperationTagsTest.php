@@ -46,7 +46,7 @@ final class OperationTagsTest extends TestCase
 
     public function testTagsSetDifferentlyAreReported(): void
     {
-        $this->expectLogEntry('Tag "users" is declared more than once, folding into the last', 'warning');
+        $this->expectLogEntry('OA\Tag(name: "users") is declared more than once, folding into the last', 'warning');
 
         $document = $this->build([Fixtures\Augmenter\TagHolder::class, Fixtures\Augmenter\TaggedController::class, Fixtures\Augmenter\TagConflict::class]);
 

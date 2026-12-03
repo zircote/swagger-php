@@ -80,4 +80,9 @@ class Example extends AbstractAttribute implements RefInterface
             Header::class => 'examples[]',
         ];
     }
+
+    public function keyFields(): array
+    {
+        return ['example'];
+    }
 }

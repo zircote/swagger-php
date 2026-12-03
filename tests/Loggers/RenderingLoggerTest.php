@@ -11,6 +11,7 @@ use OpenApi\Loggers\RenderingLogger;
 use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use OpenApi\Tests\Fixtures\ClassDescriptions\Article;
+use OpenApi\Utils\SourceLocation;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
@@ -35,7 +36,7 @@ final class RenderingLoggerTest extends TestCase
             'none' => null,
         ]);
 
-        $this->assertSame('Schema "Pet" uses const: false, 3, {none}, {missing}, {hint}', $this->message(0));
+        $this->assertSame('OA\Schema(component: "Pet") uses const: false, 3, {none}, {missing}, {hint}', $this->message(0));
     }
 
     public function testAnExceptionIsRenderedByItsMessage(): void
@@ -49,9 +50,19 @@ final class RenderingLoggerTest extends TestCase
     {
         $schema = (new OA\Schema())->setReflector(new \ReflectionClass(Article::class));
 
-        $this->logger()->warning('{subject} is odd', ['subject' => $schema, 'hint' => 'fix it', 'attribute' => $schema]);
+        $this->logger()->warning('{subject} is odd', ['subject' => $schema, 'hint' => 'fix it', 'at' => $schema]);
 
-        $this->assertSame('Schema is odd; fix it in ' . $schema->getSourceLocation(), $this->message(0));
+        $this->assertSame('OA\Schema is odd; fix it in ' . $schema->getSourceLocation(), $this->message(0));
+    }
+
+    public function testEachLocationOfAListIsNamedOnce(): void
+    {
+        $schema = (new OA\Schema())->setReflector(new \ReflectionClass(Article::class));
+        $method = new \ReflectionMethod(self::class, 'logger');
+
+        $this->logger()->warning('Twice', ['at' => [$schema, new OA\Schema(), $method, $schema]]);
+
+        $this->assertSame('Twice in ' . $schema->getSourceLocation() . ' and ' . SourceLocation::fromReflector($method), $this->message(0));
     }
 
     public function testTheContextIsForwardedAsText(): void
@@ -60,15 +71,15 @@ final class RenderingLoggerTest extends TestCase
         $exception = new \RuntimeException();
 
         $this->assertSame(
-            ['subject' => 'Schema "Pet"', 'hint' => 'fix it', 'attribute' => (string) $located->getSourceLocation(), 'exception' => $exception],
-            $this->forwarded('{subject}', ['subject' => $located, 'hint' => 'fix it', 'attribute' => $located, 'exception' => $exception]),
+            ['subject' => 'OA\Schema(component: "Pet")', 'hint' => 'fix it', 'at' => (string) $located->getSourceLocation(), 'exception' => $exception],
+            $this->forwarded('{subject}', ['subject' => $located, 'hint' => 'fix it', 'at' => $located, 'exception' => $exception]),
         );
     }
 
     public function testAnAttributeWithoutLocationIsLeftOut(): void
     {
-        $this->assertSame([], $this->forwarded('Odd', ['attribute' => new OA\Schema()]));
-        $this->assertSame([], $this->forwarded('Odd', ['attribute' => new Specification()]));
+        $this->assertSame([], $this->forwarded('Odd', ['at' => new OA\Schema()]));
+        $this->assertSame([], $this->forwarded('Odd', ['at' => new Specification()]));
     }
 
     public function testAHintIsRenderedAsAPlaceholderValueIs(): void

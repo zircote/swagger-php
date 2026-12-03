@@ -281,12 +281,18 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
             return;
         }
 
-        $subject = $this->typeResolver->describe($reflector);
-        $this->logger?->error(match (true) {
-            $count > 1 => "Request body \"{$class}\" in {$subject} matches several request bodies, left empty; reference one by name",
-            $this->countComponents($class) === 1 => "Request body \"{$class}\" in {$subject} matches no request body, left empty; its schema belongs in the request body's content",
-            default => "Request body \"{$class}\" in {$subject} matches no request body, left empty",
-        });
+        $message = $count > 1
+            ? 'Request body "{class}" matches several request bodies, left empty'
+            : 'Request body "{class}" matches no request body, left empty';
+        $this->logger?->error($message, [
+            'class' => $class,
+            'hint' => match (true) {
+                $count > 1 => 'reference one by name',
+                $this->countComponents($class) === 1 => "its schema belongs in the request body's content",
+                default => null,
+            },
+            'at' => $reflector,
+        ]);
     }
 
     /**
@@ -436,19 +442,6 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
             && !$this->inferredTypes->offsetExists($schema);
     }
 
-    /**
-     * Reports a referenced class that matches no component, or several.
-     *
-     * @param string $omitted what is left out because of it
-     */
-    protected function logUnmatchedClass(string $class, int $count, string $omitted): void
-    {
-        $subject = $this->subject instanceof \Reflector ? $this->typeResolver->describe($this->subject) : 'a schema';
-        $this->logger?->error($count === 0
-            ? "Type \"{$class}\" in {$subject} matches no schema, {$omitted}"
-            : "Type \"{$class}\" in {$subject} matches several schemas, {$omitted}; reference one by name");
-    }
-
     protected function applySchemaType(OA\Schema $schema, SchemaType $schemaType): void
     {
         if ($schemaType->nullable !== null && $schema->nullable === null) {
@@ -465,7 +458,14 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
                     } elseif ($this->fallsBack($schemaType, $count)) {
                         $this->applySchemaType($schema, $schemaType->unmatched);
                     } else {
-                        $this->logUnmatchedClass($schemaType->type, $count, 'omitted');
+                        $message = $count === 0
+                            ? 'Type "{class}" matches no schema, omitted'
+                            : 'Type "{class}" matches several schemas, omitted';
+                        $this->logger?->error($message, [
+                            'class' => $schemaType->type,
+                            'hint' => $count === 0 ? null : 'reference one by name',
+                            'at' => $this->subject,
+                        ]);
                     }
                 }
             } else {
@@ -517,7 +517,14 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
                 $schema->oneOf = array_map($this->schemaTypeToSchema(...), $schemaType->oneOf);
             } else {
                 foreach ($unmatched as $class => $count) {
-                    $this->logUnmatchedClass($class, $count, 'omitted with the rest of its union');
+                    $message = $count === 0
+                        ? 'Type "{class}" matches no schema, omitted with the rest of its union'
+                        : 'Type "{class}" matches several schemas, omitted with the rest of its union';
+                    $this->logger?->error($message, [
+                        'class' => $class,
+                        'hint' => $count === 0 ? null : 'reference one by name',
+                        'at' => $this->subject,
+                    ]);
                 }
             }
         }

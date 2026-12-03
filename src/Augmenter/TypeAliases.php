@@ -140,11 +140,11 @@ class TypeAliases implements PipeInterface, LoggerAwareInterface
 
     protected function report(OA\Schema $schema, string $alias, string $replacement): void
     {
-        $this->logger?->notice(sprintf(
-            'Schema type "%s" is a classic alias, use %s (translation removed in 8.0; rector rule %s rewrites it)',
-            $alias,
-            $replacement,
-            TypeAliasesRector::class,
-        ) . $this->holders?->location($schema));
+        $this->logger?->notice('Schema type "{alias}" is a classic alias, use {replacement} (translation removed in 8.0; rector rule {rule} rewrites it)', [
+            'alias' => $alias,
+            'replacement' => $replacement,
+            'rule' => TypeAliasesRector::class,
+            'at' => $this->holders?->locatedFor($schema) ?? $schema,
+        ]);
     }
 }

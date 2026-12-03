@@ -40,7 +40,7 @@ final class SecurityRequirementsTest extends TestCase
 
         $this->assertCount(4, $logger->entries());
         $this->assertStringStartsWith(
-            'Security requirement "api_key" is a bare scheme name, omitted; use new Security\Requirement(scheme: \'api_key\') in ',
+            'Security requirement "api_key" is a bare scheme name, omitted; use new Security\Requirement(scheme: \'api_key\')',
             $logger->entries()[2]['message'],
         );
     }
@@ -67,7 +67,7 @@ final class SecurityRequirementsTest extends TestCase
         $messages = array_column($logger->entries(), 'message');
         $this->assertCount(3, $messages);
         $this->assertStringStartsWith(
-            'Security requirement {"bearer":[]} is a raw array, use Security\Requirement (array form removed in 8.0; rector rule OpenApi\Rector\SecurityToRequirementRector rewrites it) in ',
+            'Security requirement {"bearer":[]} is a raw array, use Security\Requirement (array form removed in 8.0; rector rule OpenApi\Rector\SecurityToRequirementRector rewrites it)',
             $messages[0],
         );
         $this->assertStringStartsWith('Security requirement ["api_key"] is a raw array', $messages[1]);

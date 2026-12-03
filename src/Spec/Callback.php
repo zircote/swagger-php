@@ -75,4 +75,9 @@ class Callback extends AbstractAttribute implements RefInterface
             Components::class => 'callbacks[]',
         ];
     }
+
+    public function keyFields(): array
+    {
+        return ['expression'];
+    }
 }

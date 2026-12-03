@@ -223,7 +223,7 @@ final class CleanupTest extends TestCase
         $spec = new Specification();
         $spec->responses = [new OA\Response(response: 200, description: 'OK')];
 
-        $this->expectLogEntry('Response "200" is a component named after a status code', 'warning');
+        $this->expectLogEntry('OA\Response(response: 200) is a component named after a status code', 'warning');
         $this->allowLogEntry('unreferenced');
 
         $cleanup = new Augmenter\Cleanup();
@@ -241,8 +241,8 @@ final class CleanupTest extends TestCase
             new OA\Response(response: 'default', description: 'fallback'),
         ];
 
-        $this->expectLogEntry('Response "2XX" is a component named after a status code', 'warning');
-        $this->expectLogEntry('Response "default" is a component named after a status code', 'warning');
+        $this->expectLogEntry('OA\Response(response: "2XX") is a component named after a status code', 'warning');
+        $this->expectLogEntry('OA\Response(response: "default") is a component named after a status code', 'warning');
         $this->allowLogEntry('unreferenced');
 
         $cleanup = new Augmenter\Cleanup();
@@ -263,7 +263,7 @@ final class CleanupTest extends TestCase
         $spec->responses = [new OA\Response(response: 'NotFound', description: 'nope')];
 
         $this->expectLogEntry('1 unreferenced component removed; set cleanup.enabled to false to keep it', 'notice');
-        $this->expectLogEntry('Component "#/components/responses/NotFound" is unreferenced, removed', 'debug');
+        $this->expectLogEntry('OA\Response(response: "NotFound") is unreferenced, removed', 'debug');
 
         $cleanup = new Augmenter\Cleanup();
         $cleanup->setLogger($this->trackingLogger());
@@ -302,8 +302,8 @@ final class CleanupTest extends TestCase
         ];
 
         $this->expectLogEntry('2 unreferenced components removed; set cleanup.enabled to false to keep them', 'notice');
-        $this->expectLogEntry('Component "#/components/schemas/Middle" is unreferenced, removed', 'debug');
-        $this->expectLogEntry('Component "#/components/schemas/Deep" is unreferenced, removed', 'debug');
+        $this->expectLogEntry('OA\Schema(component: "Middle") is unreferenced, removed', 'debug');
+        $this->expectLogEntry('OA\Schema(component: "Deep") is unreferenced, removed', 'debug');
 
         $cleanup = new Augmenter\Cleanup();
         $cleanup->setLogger($this->trackingLogger());
