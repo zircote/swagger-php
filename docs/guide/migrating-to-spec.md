@@ -33,6 +33,9 @@ generator scans. That includes classes that extend one, or construct one with `n
 extending `OpenApi\Attributes\Response` that lives outside the scanned paths is migrated by
 this run or not at all.
 
+Tests count too. A test that looks up operations by attribute class, `OA\Get::class` and the
+like, finds none once the code is migrated and the test is not.
+
 The set:
 
 - names positional arguments by the classic constructor's parameters, including
