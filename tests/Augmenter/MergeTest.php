@@ -46,6 +46,18 @@ final class MergeTest extends TestCase
         $this->expectLogEntry('OA\Operation\Get(path: "/pets") is declared more than once', 'warning');
     }
 
+    public function testDuplicateOperationsAreNamedByTheirPathNotTheirIds(): void
+    {
+        $this->build(function (Specification $specification): void {
+            $specification->add(
+                new OA\Operation\Get(path: '/pets', operationId: 'listA', responses: [new OA\Response(response: 200, description: 'ok')]),
+                new OA\Operation\Get(path: '/pets', operationId: 'listB', responses: [new OA\Response(response: 200, description: 'ok')]),
+            );
+        });
+
+        $this->expectLogEntry('OA\Operation\Get(path: "/pets") is declared more than once', 'warning');
+    }
+
     /**
      * Without the pass, the `+` union in `compilePaths()` keeps the *first* path item for a path
      * while the *last* operation wins.

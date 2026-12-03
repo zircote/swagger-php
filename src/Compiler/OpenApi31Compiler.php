@@ -1735,7 +1735,12 @@ class OpenApi31Compiler implements CompilerInterface
             if ($parameter->in !== OA\ParameterIn::Path->value || $parameter->ref !== null || $parameter->required === true) {
                 return;
             }
-            $this->logger->error('{subject} sets required to false, but a path parameter is always required', ['subject' => $parameter, 'hint' => 'remove it', 'at' => $this->located($parameter)]);
+            $this->logger->error(
+                $parameter->required === false
+                    ? '{subject} sets required to false, but a path parameter is always required'
+                    : '{subject} is a path parameter, which must be required',
+                ['subject' => $parameter, 'hint' => $parameter->required === false ? 'remove it' : 'set required to true', 'at' => $this->located($parameter)],
+            );
         });
     }
 

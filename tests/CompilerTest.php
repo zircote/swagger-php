@@ -459,7 +459,7 @@ final class CompilerTest extends TestCase
             static function (OA\Schema $holder, OA\Operation $operation): void {
                 $operation->parameters = [new OA\Parameter(name: 'id', in: 'path', schema: new OA\Schema(type: 'string'))];
             },
-            'OA\Parameter(name: "id") sets required to false, but a path parameter is always required; remove it',
+            'OA\Parameter(name: "id") is a path parameter, which must be required; set required to true',
             true,
         ];
         yield 'a 3.2 example with a value and a serialized value' => [
@@ -1356,7 +1356,7 @@ final class CompilerTest extends TestCase
         yield 'duplicate operationId' => [
             new OpenApi31Compiler(),
             $specDuplicateOperationId,
-            'OA\Operation(operationId: "getItem") shares its operationId with another operation; operationId must be unique',
+            'OA\Operation(method: "get", operationId: "getItem") shares its operationId with another operation; operationId must be unique',
         ];
 
         $specBadResponseKey = new Specification();

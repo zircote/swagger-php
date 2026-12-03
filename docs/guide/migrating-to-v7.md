@@ -466,7 +466,12 @@ Before, the context was empty.
 These messages are also reworded:
 
 - `Path parameter "id" must be required` reads `… sets required to false, but a path parameter is
-  always required; remove it`.
+  always required; remove it`, or `… is a path parameter, which must be required; set required to
+  true` where `required` is not set.
+- `Source "X::y" is a ReflectionMethod, only ReflectionClass sources are read` reads
+  `Method X::y() is given as a source, only ReflectionClass sources are read`.
+- The debug message for each component removed by cleanup names it by its attribute, such as
+  `OA\Schema(component: "Pet")`, rather than by its reference, `#/components/schemas/Pet`.
 - `Querystring parameter "q" must have content` and `… must not use …` read `… is a querystring
   parameter without content` and `… is a querystring parameter and must not use …`.
 - `Method "copy" is not supported in OpenAPI 3.1, omitted` reads `<operation> uses method "copy",
@@ -492,6 +497,9 @@ and location as context:
 - `Augmenter\Cleanup::reportRemoved()` and `reportStatusCodeKey()`,
   `Augmenter\Properties::reportDisagreement()`, `Augmenter\Types::logUnmatchedClass()`, and
   `Utils\AttributeFactory::memberLabel()` and `reportConstructorAttributes()`.
+
+`Augmenter\Cleanup::$removed` holds the removed attributes rather than their references, and is
+cleared once they are reported.
 
 `Spec\AbstractAttribute` has a new public method, `keyFields()`. A subclass that declares a method
 of that name needs the same signature.

@@ -54,11 +54,11 @@ final class ScratchTest extends OpenApiTestCase
 
         // the 3.2 XML node types, written in the older fields where they can be, left out otherwise
         $xmlNodeTypes = static fn (string $version): array => [
-            "OA\Xml uses nodeType \"attribute\", not supported in OpenAPI {$version}, written as attribute",
-            "OA\Xml uses nodeType \"attribute\", not supported in OpenAPI {$version}, written as attribute",
-            "OA\Xml uses nodeType \"element\", not supported in OpenAPI {$version}, written as wrapped",
-            "OA\Xml uses nodeType \"cdata\", not supported in OpenAPI {$version}, omitted",
-            "OA\Xml uses nodeType \"text\", not supported in OpenAPI {$version}, omitted",
+            "OA\\Xml uses nodeType \"attribute\", not supported in OpenAPI {$version}, written as attribute",
+            "OA\\Xml uses nodeType \"attribute\", not supported in OpenAPI {$version}, written as attribute",
+            "OA\\Xml uses nodeType \"element\", not supported in OpenAPI {$version}, written as wrapped",
+            "OA\\Xml uses nodeType \"cdata\", not supported in OpenAPI {$version}, omitted",
+            "OA\\Xml uses nodeType \"text\", not supported in OpenAPI {$version}, omitted",
         ];
 
         // Keyed `{fixture}-{version}`, applying to every mode, or `{fixture}-{version}-{mode}`

@@ -19,13 +19,18 @@ use OpenApi\Specification;
  * One field identifies the attribute: its component name where it has one, otherwise the first of
  * its `keyFields()` that is set. A field the author wrote comes before one filled in later, so a
  * generated `operationId` gives way to the path. Without a value there, the class alone.
+ * A plain `OA\Operation` names its method as well, which its subclasses carry in their name.
  * An attribute class outside the spec namespace is named by its short name.
  */
 class Label
 {
     protected const SPEC_NAMESPACE = 'OpenApi\\Spec\\';
 
-    public static function of(AttributeInterface|Specification|\Reflector $attribute): string
+    /**
+     * @param string ...$fields for an attribute, the fields to try in place of its own; the first
+     *                          one set names it, after the method of a plain `OA\Operation`
+     */
+    public static function of(AttributeInterface|Specification|\Reflector $attribute, string ...$fields): string
     {
         if ($attribute instanceof Specification) {
             return 'Components';
@@ -44,23 +49,40 @@ class Label
             ? 'OA\\' . substr($class->name, strlen(self::SPEC_NAMESPACE))
             : $class->getShortName();
 
-        $fields = self::fields($attribute);
-        if ($attribute instanceof OA\AbstractAttribute) {
-            // a field the author wrote first, so a generated operationId gives way to the path
-            usort($fields, static fn (string $one, string $other): int => (int) $attribute->isAuthored($other) <=> (int) $attribute->isAuthored($one));
+        if ($fields === []) {
+            $fields = self::fields($attribute);
+            if ($attribute instanceof OA\AbstractAttribute) {
+                // a field the author wrote first, so a generated operationId gives way to the path
+                usort($fields, static fn (string $one, string $other): int => (int) $attribute->isAuthored($other) <=> (int) $attribute->isAuthored($one));
+            }
         }
 
+        $named = [];
+        if ($class->name === OA\Operation::class) {
+            $named[] = self::field('method', $attribute->method ?? null);
+        }
         foreach ($fields as $field) {
-            $value = $attribute->{$field} ?? null;
-            if (is_string($value)) {
-                return $label . '(' . $field . ': "' . str_replace('"', '\\"', $value) . '")';
-            }
-            if (is_int($value)) {
-                return $label . '(' . $field . ': ' . $value . ')';
+            $value = self::field($field, $attribute->{$field} ?? null);
+            if ($value !== null) {
+                $named[] = $value;
+                break;
             }
         }
+        $named = array_filter($named, static fn (?string $field): bool => $field !== null);
 
-        return $label;
+        return $named !== [] ? $label . '(' . implode(', ', $named) . ')' : $label;
+    }
+
+    /**
+     * A field as it reads in code, or null where its value is not a string or an integer.
+     */
+    protected static function field(string $field, mixed $value): ?string
+    {
+        return match (true) {
+            is_string($value) => $field . ': "' . str_replace('"', '\\"', $value) . '"',
+            is_int($value) => $field . ': ' . $value,
+            default => null,
+        };
     }
 
     /**

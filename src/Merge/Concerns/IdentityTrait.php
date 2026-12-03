@@ -7,6 +7,7 @@
 namespace OpenApi\Merge\Concerns;
 
 use OpenApi\Contracts\AttributeInterface;
+use OpenApi\Loggers\Label;
 use OpenApi\Spec as OA;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Specification\ComponentName;
@@ -87,7 +88,8 @@ trait IdentityTrait
         }
 
         return ['{subject} is declared more than once, {outcome}', [
-            'subject' => $later,
+            // named by what made them collide: two operations of one path can carry different ids
+            'subject' => $later instanceof OA\Operation ? Label::of($later, 'path', 'webhook') : $later,
             'outcome' => $outcome,
             'hint' => $detail !== '' ? $detail : null,
             'at' => [$later, $earlier],

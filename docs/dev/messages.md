@@ -47,8 +47,8 @@ $this->logger->warning('{subject} uses {property}, not supported in OpenAPI 3.0,
 ```
 
 - A `{key}` placeholder takes the context value of that key. An attribute or a PHP member is
-  named by `Label`, as rule 1 asks: an attribute with its component name where it has one,
-  otherwise the field its kind is keyed by; a member by its kind, `Property Pet::$name`.
+  named by `Label`, as rule 1 asks. An attribute shows its component name where it has one,
+  otherwise the field its kind is keyed by. A member shows its kind, as in `Property Pet::$name`.
 - `hint` is appended after a semicolon, as rule 2 asks.
 - `at` appends ` in <source>`, as rule 3 asks, for an attribute that has a location or for a PHP
   member. The renderer does not look for a location elsewhere: for an attribute nested in another,

@@ -58,13 +58,15 @@ class Cleanup implements PipeInterface, LoggerAwareInterface
         }
 
         $settled = false;
-        for ($pass = 0; $pass < self::MAX_ITERATIONS && !$settled; ++$pass) {
-            $settled = !$this->cleanup($payload);
+        try {
+            for ($pass = 0; $pass < self::MAX_ITERATIONS && !$settled; ++$pass) {
+                $settled = !$this->cleanup($payload);
+            }
+        } finally {
+            // taken and cleared, so the next build starts empty, also after one that threw
+            $removed = $this->removed;
+            $this->removed = [];
         }
-
-        // taken and cleared, so the next build starts empty
-        $removed = $this->removed;
-        $this->removed = [];
 
         if ($removed !== []) {
             $count = count($removed);
