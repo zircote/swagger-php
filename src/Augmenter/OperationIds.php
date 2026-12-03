@@ -15,7 +15,9 @@ use OpenApi\Utils\PipeInterface;
  * Generates operationId for operations that don't have one explicitly set.
  *
  * The id is derived from method, path and the declaring method, function or class. An
- * operation with no reflector is identified by method and path alone.
+ * operation with no reflector is identified by method and path alone, and so is one reflecting
+ * an anonymous function. From PHP 8.4 on its name holds the file and line it is declared at,
+ * which differ between checkouts and change with every edit above it.
  *
  * @implements PipeInterface<Specification>
  */
@@ -61,7 +63,9 @@ class OperationIds implements PipeInterface
 
         $source = match (true) {
             $reflector instanceof \ReflectionMethod => $operation->getSourceLocation()->qualifiedMethod(),
-            $reflector instanceof \ReflectionFunction => $reflector->getName(),
+            // a first-class callable such as `strlen(...)` is a closure too, but keeps its name; an
+            // anonymous one is `{closure:<file>:<line>}` from PHP 8.4 on, `<namespace>\{closure}` before
+            $reflector instanceof \ReflectionFunction => str_contains($reflector->getName(), '{closure') ? null : $reflector->getName(),
             $reflector instanceof \ReflectionClass => $reflector->getName(),
             default => null,
         };
