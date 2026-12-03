@@ -106,7 +106,10 @@ final class RenderingLoggerTest extends TestCase
             /** @var array<array-key, mixed> */
             public array $context = [];
 
-            public function log($level, string|\Stringable $message, array $context = []): void
+            /**
+             * @param string|\Stringable $message
+             */
+            public function log($level, $message, array $context = []): void
             {
                 $this->context = $context;
             }
