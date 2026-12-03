@@ -28,6 +28,35 @@ class MethodPropertySpec
     }
 }
 
+// a schema on a method is typed from the return type; a declared property keeps what it says and
+// takes its type from the shape
+#[OA\Components]
+class MethodPropertyShapeSpec
+{
+    /**
+     * @return array{id: int, label?: non-empty-string, owner: MethodPropertySpec, parts: list<MethodPropertyPartSpec>, tags: list<string>}
+     */
+    #[OA\Schema(component: 'MethodPropertyShape', properties: ['label' => new OA\Schema(description: 'Shown in lists')])]
+    public function toArray(): array
+    {
+        return [];
+    }
+}
+
+// the only component of its class, so the class means it
+#[OA\Components]
+class MethodPropertyPartSpec
+{
+    /**
+     * @return array{sku: string}
+     */
+    #[OA\Schema(component: 'MethodPropertyPart')]
+    public function toArray(): array
+    {
+        return [];
+    }
+}
+
 #[OA\Info(
     title: 'Method Property Scratch',
     version: '1.0'

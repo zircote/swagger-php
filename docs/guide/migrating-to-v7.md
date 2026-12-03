@@ -422,6 +422,13 @@ calls `addDocument()` itself needs to call `addDocumentRoot()` as well, and to a
 
 Where two documents describe the same thing, the later one wins. Before, the first one did.
 
+In spec and hybrid, a component schema declared on a method takes its type from the method's return
+type, and a class whose only component is declared on a method is referenced by it. Before, the
+schema was empty and the class matched no schema.
+
+In spec and hybrid, an array shape fills in the properties a schema declares and adds the shape's
+others. Before, a schema that declared any properties took nothing from the shape.
+
 ## Changed in 7.12
 
 `Builder::withPlugins()` passes settings that are a list, or a mix of list entries and named ones,

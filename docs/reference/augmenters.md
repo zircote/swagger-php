@@ -105,6 +105,9 @@ so a class-name `$ref` or a property typed with the class reaches it. Each named
 the class and its name, and is reached by name. Where none or several are without a name, the
 class still names several components.
 
+A component declared on a method is keyed by its class where the class declares no component of
+its own and no other on a method.
+
 ### [Names](https://github.com/zircote/swagger-php/tree/master/src/Augmenter/Names.php)
 
 Infers component names from PHP reflectors when not explicitly set.
@@ -207,7 +210,8 @@ default. An explicit `required` is left alone, and the compiler warns about one 
 Infers schema type, format, nullable, items, etc. from PHP type declarations and docblocks.
 
 Fills the schema of each property, parameter and request body that
-`Specification\Walker::eachTypedAttribute()` lists, from its reflector's type information.
+`Specification\Walker::eachTypedAttribute()` lists, from its reflector's type information, and
+each component schema declared on a method, from the method's return type.
 
 ### [Properties](https://github.com/zircote/swagger-php/tree/master/src/Augmenter/Properties.php)
 

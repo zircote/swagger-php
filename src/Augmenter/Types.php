@@ -24,7 +24,8 @@ use Psr\Log\LoggerInterface;
  * Infers schema type, format, nullable, items, etc. from PHP type declarations and docblocks.
  *
  * Fills the schema of each property, parameter and request body that
- * `Specification\Walker::eachTypedAttribute()` lists, from its reflector's type information.
+ * `Specification\Walker::eachTypedAttribute()` lists, from its reflector's type information, and
+ * each component schema declared on a method, from the method's return type.
  *
  * @implements PipeInterface<Specification>
  */
@@ -53,6 +54,9 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
 
         $walker = $payload->getWalker();
         $walker->eachSchema($this->inferSchemaType(...));
+        foreach ($payload->schemas as $schema) {
+            $this->augmentMethodSchema($schema);
+        }
         $walker->eachTypedAttribute(function (OA\Property|OA\Parameter|OA\RequestBody $attribute): void {
             match (true) {
                 $attribute instanceof OA\Property => $this->augmentProperty($attribute),
@@ -98,6 +102,47 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
             $schema->type = 'object';
             $this->inferredTypes->offsetSet($schema);
         }
+    }
+
+    /**
+     * Types a schema declared on a method from the method's return type.
+     */
+    protected function augmentMethodSchema(OA\Schema $schema): void
+    {
+        $reflector = $schema->getReflector();
+        if (!$reflector instanceof \ReflectionMethod || $schema->ref !== null) {
+            return;
+        }
+
+        $resolved = $this->typeResolver->resolve($reflector);
+        if (!$resolved instanceof SchemaType || !$this->describesMethodSchema($resolved)) {
+            return;
+        }
+
+        $this->subject = $reflector;
+        $this->mergeIntoSchema($schema, $resolved);
+    }
+
+    /**
+     * Whether a return type says what a component declared on the method holds.
+     *
+     * A plain `array` says nothing about its keys. A class, alone or in a union, says something
+     * only where it is a component, and a method's declared return type often names an interface
+     * or a framework class that is none, so such a type leaves the schema as declared, unreported.
+     */
+    protected function describesMethodSchema(SchemaType $schemaType): bool
+    {
+        foreach ([$schemaType, ...$schemaType->oneOf ?? []] as $member) {
+            if ($member->isRef() && $this->countComponents($member->type) !== 1) {
+                return false;
+            }
+        }
+
+        // a plain `array` resolves to items of no type at all
+        return $schemaType->type !== 'array'
+            || ($schemaType->items instanceof SchemaType && $schemaType->items != new SchemaType())
+            || $schemaType->properties !== null
+            || $schemaType->additionalProperties !== null;
     }
 
     protected function augmentRequestBody(OA\RequestBody $requestBody): void
@@ -292,12 +337,58 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
         } elseif (!$this->hasExplicitType($schema) && $schema->items instanceof OA\Schema && $schemaType->items instanceof SchemaType) {
             // an array by its `items` or by shortcut, so the items are what is left to fill
             $this->mergeIntoNested($schema->items, $schemaType->items);
+        } elseif (!$this->hasExplicitType($schema) && $schema->properties !== null && $schemaType->properties !== null) {
+            // an object by its declared properties, so the shape fills them in and adds the rest
+            $this->mergeProperties($schema, $schemaType);
         }
 
         // a type the author wrote out is the whole type, so the PHP type's `null` is not added to it
         if (!$this->hasExplicitType($schema)) {
             $schema->nullable ??= $schemaType->nullable;
         }
+    }
+
+    /**
+     * Fills the declared properties from an array shape by name, and adds the shape's other properties.
+     *
+     * A declared property keeps what its author wrote and takes the rest from the shape. One the
+     * shape does not have stays as declared.
+     */
+    protected function mergeProperties(OA\Schema $schema, SchemaType $schemaType): void
+    {
+        $declared = [];
+        foreach ($schema->properties ?? [] as $property) {
+            if ($property->property !== null) {
+                $declared[$property->property] = $property;
+            }
+        }
+
+        foreach ($schemaType->properties ?? [] as $name => $propertyType) {
+            if (!isset($declared[$name])) {
+                $schema->properties[] = new OA\Property(property: $name, schema: $this->schemaTypeToSchema($propertyType));
+            } elseif ($declared[$name]->schema instanceof OA\Schema) {
+                $this->mergeIntoNested($declared[$name]->schema, $propertyType);
+            } else {
+                $declared[$name]->schema = $this->schemaTypeToSchema($propertyType);
+            }
+        }
+
+        if ($schema->required !== null || $schemaType->required === null) {
+            return;
+        }
+
+        // the shape's optional keys, with a declared property's own `required` in place of its key's
+        $required = $schemaType->required;
+        foreach ($declared as $name => $property) {
+            if ($property->required === true) {
+                $required[] = $name;
+            } elseif ($property->required === false) {
+                $required = array_diff($required, [$name]);
+            }
+        }
+
+        $required = array_values(array_unique($required));
+        $schema->required = $required === [] ? null : $required;
     }
 
     /**
