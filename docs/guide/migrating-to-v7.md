@@ -451,6 +451,51 @@ that documents `array<string, mixed>` passes PHPStan's default rules; with
 `reportMaybesInMethodSignatures` enabled, as phpstan-strict-rules does, the narrower type is
 reported.
 
+## Changed output in 7.13
+
+In spec and hybrid, messages name an attribute as it is written in code, such as
+`OA\Schema(component: "Pet")` or `OA\Operation\Get(path: "/pets")`, and a PHP member as
+`Method App\PetController::list()`. Before, they named a kind and a key, such as `Schema "Pet"`, and
+the form varied between messages. A suggested fix now comes before the location, and a message
+about an attribute built in code no longer ends in `in unknown`.
+
+A logger passed to the builder receives each message with its placeholders filled in, and the
+context it was built from as text. The location is under `at` and a suggested fix under `hint`.
+Before, the context was empty.
+
+These messages are also reworded:
+
+- `Path parameter "id" must be required` reads `… sets required to false, but a path parameter is
+  always required; remove it`.
+- `Querystring parameter "q" must have content` and `… must not use …` read `… is a querystring
+  parameter without content` and `… is a querystring parameter and must not use …`.
+- `Method "copy" is not supported in OpenAPI 3.1, omitted` reads `<operation> uses method "copy",
+  not supported in OpenAPI 3.1, omitted`. `Request body is not supported for method "get"` reads
+  `<operation> has a request body, not supported for method "get"`.
+- In 3.0, `Parameter summary beside $ref "…" is not supported` reads `… sets summary beside
+  $ref "…", not supported`.
+- `License url and identifier are mutually exclusive` reads `… sets url and identifier, which are
+  mutually exclusive`.
+- `Type "…" in <member> matches no schema` and `Request body "…" in <member> matches …` name the
+  member as the location, at the end.
+
+## Changed in 7.13
+
+The protected methods that built message text are removed, since messages now pass their subject
+and location as context:
+
+- `Compiler\OpenApi31Compiler::subject()`, `schemaLabel()`, `nestedLocation()`,
+  `attributeLocation()` and `schemaLocation()`. `located()` returns the attribute a message is
+  located at instead. `summariesWithoutRef()` returns the attributes rather than their names.
+- `Merge\Concerns\IdentityTrait::label()`. `collision()` returns the message and its context
+  rather than a string.
+- `Augmenter\Cleanup::reportRemoved()` and `reportStatusCodeKey()`,
+  `Augmenter\Properties::reportDisagreement()`, `Augmenter\Types::logUnmatchedClass()`, and
+  `Utils\AttributeFactory::memberLabel()` and `reportConstructorAttributes()`.
+
+`Spec\AbstractAttribute` has a new public method, `keyFields()`. A subclass that declares a method
+of that name needs the same signature.
+
 ## Preparing for 8.0
 
 In 8.0 classic is removed, and so is `setMode()`. Spec attributes move from `OpenApi\Spec` to
