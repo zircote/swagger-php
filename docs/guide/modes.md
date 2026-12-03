@@ -93,19 +93,20 @@ $builder->setMode(Mode::CLASSIC);
 
 ## Behavioral differences
 
-The modes aim for equivalent output from the same source, but differ in what they accept and in how they can be configured:
+The modes aim for equivalent output from the same source, but differ in what they accept, in how they can be configured and in some of the output:
 
-| Behavior                                | Classic                | Hybrid                                               | Spec                                   |
-| --------------------------------------- | ---------------------- | ---------------------------------------------------- | -------------------------------------- |
-| Docblock annotations (`/** @OA\... */`) | Yes                    | Yes                                                  | No                                     |
-| `MergeJsonContent` / `MergeXmlContent`  | Yes                    | Yes                                                  | Yes (via `OA\MediaType\Json`)          |
-| Processor chain (`withGenerator()`)     | Yes                    | Scanning only (`MergeJsonContent`/`MergeXmlContent`) | No                                     |
-| Resolver (`withResolver()`)             | No                     | Yes (`Resolver\Reflection` by default)               | Yes (`Resolver\Reflection` by default) |
-| Augmenter pipeline (`withAugmenters()`) | No                     | Yes                                                  | Yes                                    |
-| Contributions (`withSpecification()`)   | No                     | Yes                                                  | Yes                                    |
-| Version-aware compilation               | No (single serializer) | Yes                                                  | Yes                                    |
-| Unreferenced components                 | Kept                   | Removed, with a notice                               | Removed, with a notice                 |
-| `-c` / `-D` keys                        | Processors, `generator.*` | Augmenters, `generator.*`                         | Augmenters                             |
+| Behavior                                       | Classic                   | Hybrid                                               | Spec                                   |
+| ---------------------------------------------- | ------------------------- | ---------------------------------------------------- | -------------------------------------- |
+| Docblock annotations (`/** @OA\... */`)        | Yes                       | Yes                                                  | No                                     |
+| `MergeJsonContent` / `MergeXmlContent`         | Yes                       | Yes                                                  | Yes (via `OA\MediaType\Json`)          |
+| Processor chain (`withGenerator()`)            | Yes                       | Scanning only (`MergeJsonContent`/`MergeXmlContent`) | No                                     |
+| Resolver (`withResolver()`)                    | No                        | Yes (`Resolver\Reflection` by default)               | Yes (`Resolver\Reflection` by default) |
+| Augmenter pipeline (`withAugmenters()`)        | No                        | Yes                                                  | Yes                                    |
+| Contributions (`withSpecification()`)          | No                        | Yes                                                  | Yes                                    |
+| Version-aware compilation                      | No (single serializer)    | Yes                                                  | Yes                                    |
+| Unreferenced components                        | Kept                      | Removed, with a notice                               | Removed, with a notice                 |
+| `required` and `default` from PHP declarations | No                        | Spec attributes only                                 | Yes                                    |
+| `-c` / `-D` keys                               | Processors, `generator.*` | Augmenters, `generator.*`                            | Augmenters                             |
 
 Classic removes unreferenced components only when asked, with `-c cleanUnusedComponents.enabled=true`.
 Hybrid and spec remove them by default and log how many at notice level. `-c cleanup.enabled=false`
@@ -119,6 +120,10 @@ $builder->withAugmenters(fn (Pipeline $pipeline) => $pipeline->get(Augmenter\Cle
 ```
 
 See [Augmenters](/reference/augmenters) for the `Cleanup` options.
+
+Spec attributes read more from the PHP declarations than classic ones, in hybrid mode too.
+[Other differences](/guide/spec-attributes#other-differences) shows that and the other ways spec
+output differs from classic.
 
 ## Migration path
 
