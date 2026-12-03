@@ -76,4 +76,9 @@ class MediaType extends AbstractAttribute
             Header::class => 'content[]',
         ];
     }
+
+    public function keyFields(): array
+    {
+        return ['mediaType'];
+    }
 }

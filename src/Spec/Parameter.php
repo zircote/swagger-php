@@ -134,4 +134,9 @@ class Parameter extends AbstractAttribute implements RefInterface
             PathItem::class => 'parameters[]',
         ];
     }
+
+    public function keyFields(): array
+    {
+        return ['name'];
+    }
 }

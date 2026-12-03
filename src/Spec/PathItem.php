@@ -109,4 +109,9 @@ class PathItem extends AbstractAttribute implements RefInterface
             Components::class => 'pathItems[]',
         ];
     }
+
+    public function keyFields(): array
+    {
+        return ['path'];
+    }
 }

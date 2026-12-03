@@ -35,7 +35,7 @@ final class RenderingLoggerTest extends TestCase
             'none' => null,
         ]);
 
-        $this->assertSame('Schema "Pet" uses const: false, 3, {none}, {missing}, {hint}', $this->message(0));
+        $this->assertSame('OA\Schema(component: "Pet") uses const: false, 3, {none}, {missing}, {hint}', $this->message(0));
     }
 
     public function testAnExceptionIsRenderedByItsMessage(): void
@@ -51,7 +51,7 @@ final class RenderingLoggerTest extends TestCase
 
         $this->logger()->warning('{subject} is odd', ['subject' => $schema, 'hint' => 'fix it', 'attribute' => $schema]);
 
-        $this->assertSame('Schema is odd; fix it in ' . $schema->getSourceLocation(), $this->message(0));
+        $this->assertSame('OA\Schema is odd; fix it in ' . $schema->getSourceLocation(), $this->message(0));
     }
 
     public function testTheContextIsForwardedAsText(): void
@@ -60,7 +60,7 @@ final class RenderingLoggerTest extends TestCase
         $exception = new \RuntimeException();
 
         $this->assertSame(
-            ['subject' => 'Schema "Pet"', 'hint' => 'fix it', 'attribute' => (string) $located->getSourceLocation(), 'exception' => $exception],
+            ['subject' => 'OA\Schema(component: "Pet")', 'hint' => 'fix it', 'attribute' => (string) $located->getSourceLocation(), 'exception' => $exception],
             $this->forwarded('{subject}', ['subject' => $located, 'hint' => 'fix it', 'attribute' => $located, 'exception' => $exception]),
         );
     }

@@ -46,4 +46,9 @@ class Tag extends AbstractAttribute
     {
         return true;
     }
+
+    public function keyFields(): array
+    {
+        return ['name'];
+    }
 }

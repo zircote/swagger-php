@@ -65,6 +65,20 @@ abstract class AbstractAttribute implements AttributeInterface
         return [];
     }
 
+    /**
+     * The fields that identify this attribute where it has no component name, the first one set
+     * used: the key it is filed under in the map holding it, such as a property's name.
+     *
+     * Joins `AttributeInterface` in 8.0. Added to the interface in a minor, it would break a class
+     * implementing the interface without extending this one.
+     *
+     * @return list<string>
+     */
+    public function keyFields(): array
+    {
+        return [];
+    }
+
     public function getReflector(): ?\Reflector
     {
         return $this->reflector;

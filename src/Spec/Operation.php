@@ -103,6 +103,11 @@ class Operation extends AbstractAttribute
         return true;
     }
 
+    public function keyFields(): array
+    {
+        return ['operationId', 'path', 'webhook'];
+    }
+
     protected static function normaliseMethod(string|HttpMethod $method): string
     {
         return $method instanceof HttpMethod ? $method->value : strtolower($method);

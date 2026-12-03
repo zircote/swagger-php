@@ -21,12 +21,21 @@ final class AttributeLabelTest extends TestCase
     public static function labels(): iterable
     {
         yield 'components' => [new Specification(), 'Components'];
-        yield 'named schema' => [new OA\Schema(component: 'Pet'), 'Schema "Pet"'];
-        yield 'inline schema' => [new OA\Schema(), 'Schema'];
-        yield 'tag' => [new OA\Tag(name: 'pets'), 'Tag "pets"'];
-        yield 'media type' => [new OA\MediaType(mediaType: 'application/json'), 'Media type "application/json"'];
-        yield 'encoding' => [new OA\Encoding(encoding: 'avatar'), 'Encoding "avatar"'];
-        yield 'anything else' => [new OA\Contact(), 'Contact'];
+        yield 'named schema' => [new OA\Schema(component: 'Pet'), 'OA\Schema(component: "Pet")'];
+        yield 'inline schema' => [new OA\Schema(), 'OA\Schema'];
+        yield 'operation' => [new OA\Operation\Get(path: '/pets'), 'OA\Operation\Get(path: "/pets")'];
+        yield 'operation with an id' => [new OA\Operation\Get(path: '/pets', operationId: 'listPets'), 'OA\Operation\Get(operationId: "listPets")'];
+        yield 'quote in a value' => [new OA\Tag(name: 'say "hi"'), 'OA\Tag(name: "say \\"hi\\"")'];
+        yield 'webhook' => [new OA\Operation\Post(webhook: 'newPet'), 'OA\Operation\Post(webhook: "newPet")'];
+        yield 'nested response' => [new OA\Response(response: 404), 'OA\Response(response: 404)'];
+        yield 'response component' => [new OA\Response(component: 'NotFound'), 'OA\Response(component: "NotFound")'];
+        yield 'path parameter' => [new OA\Parameter\Path(name: 'id'), 'OA\Parameter\Path(name: "id")'];
+        yield 'property' => [new OA\Property(property: 'name'), 'OA\Property(property: "name")'];
+        yield 'tag' => [new OA\Tag(name: 'pets'), 'OA\Tag(name: "pets")'];
+        yield 'media type' => [new OA\MediaType(mediaType: 'application/json'), 'OA\MediaType(mediaType: "application/json")'];
+        yield 'security scheme' => [new OA\Security\Scheme(component: 'petstore_auth'), 'OA\Security\Scheme(component: "petstore_auth")'];
+        yield 'nothing to key it by' => [new OA\Property(), 'OA\Property'];
+        yield 'no key field' => [new OA\Contact(), 'OA\Contact'];
     }
 
     #[DataProvider('labels')]

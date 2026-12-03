@@ -27,9 +27,9 @@ use Psr\Log\LoggerInterface;
  *
  * The context is forwarded with each top-level attribute replaced by its name, and `attribute` by
  * its location or left out where it has none. Attributes nested in a context value, such as in an
- * array, are forwarded as they are. Other values, an
- * `exception` among them, are forwarded as they are. Another `RenderingLogger`
- * gets the rendered message without rendering it again.
+ * array, are forwarded as they are, and so are other values, an `exception` among them.
+ *
+ * Another `RenderingLogger` gets the rendered message without rendering it again.
  */
 class RenderingLogger extends AbstractLogger implements LoggerAwareInterface
 {

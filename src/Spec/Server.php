@@ -52,4 +52,9 @@ class Server extends AbstractAttribute
             PathItem::class => 'servers[]',
         ];
     }
+
+    public function keyFields(): array
+    {
+        return ['url'];
+    }
 }

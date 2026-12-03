@@ -538,7 +538,7 @@ final class CompilerTest extends TestCase
         $location = ' in ' . OA\Info::class . '::$title in ' . (new \ReflectionClass(OA\Info::class))->getFileName();
         $this->assertSame(array_map(fn (string $keyword): array => [
             'level' => 'warning',
-            'message' => "Schema uses {$keyword}, not supported in OpenAPI 3.0, omitted{$location}",
+            'message' => "OA\\Schema uses {$keyword}, not supported in OpenAPI 3.0, omitted{$location}",
         ], ['prefixItems', 'unevaluatedItems', 'if', 'then']), $entries);
         $this->assertSame(['type' => 'array', 'items' => ['type' => 'string']], $compiled);
     }
@@ -667,11 +667,11 @@ final class CompilerTest extends TestCase
 
         $expected = match ($version) {
             '3.0.0' => [
-                'Tag "pets" uses summary, not supported in OpenAPI 3.0, omitted',
-                'Schema "Pet" uses patternProperties, not supported in OpenAPI 3.0, omitted',
-                'Schema "Pet" uses propertyNames, not supported in OpenAPI 3.0, omitted',
+                'OA\Tag(name: "pets") uses summary, not supported in OpenAPI 3.0, omitted',
+                'OA\Schema(component: "Pet") uses patternProperties, not supported in OpenAPI 3.0, omitted',
+                'OA\Schema(component: "Pet") uses propertyNames, not supported in OpenAPI 3.0, omitted',
             ],
-            '3.1.0' => ['Tag "pets" uses summary, not supported in OpenAPI 3.1, omitted'],
+            '3.1.0' => ['OA\Tag(name: "pets") uses summary, not supported in OpenAPI 3.1, omitted'],
             default => [],
         };
         $this->assertEqualsCanonicalizing($expected, array_values(array_filter($messages, fn (string $message): bool => str_contains($message, 'not supported in OpenAPI'))));
@@ -709,9 +709,9 @@ final class CompilerTest extends TestCase
             $this->assertSame(['clientCredentials'], array_keys($flows));
             $this->assertArrayNotHasKey('style', $parameter);
             $this->assertEqualsCanonicalizing([
-                "DeviceAuthorization uses flow \"deviceAuthorization\", not supported in OpenAPI {$short}, omitted",
-                "DeviceAuthorization uses deviceAuthorizationUrl, not supported in OpenAPI {$short}, omitted",
-                "Cookie uses style \"cookie\", not supported in OpenAPI {$short}, omitted",
+                "OA\\Flow\\DeviceAuthorization uses flow \"deviceAuthorization\", not supported in OpenAPI {$short}, omitted",
+                "OA\\Flow\\DeviceAuthorization uses deviceAuthorizationUrl, not supported in OpenAPI {$short}, omitted",
+                "OA\\Parameter\\Cookie(component: \"Session\") uses style \"cookie\", not supported in OpenAPI {$short}, omitted",
             ], array_values(array_filter($messages, fn (string $message): bool => str_contains($message, 'not supported in OpenAPI'))));
         }
     }
@@ -749,9 +749,9 @@ final class CompilerTest extends TestCase
             $this->assertSame(['X-Trace'], array_column($output['paths']['/pets']['get']['parameters'], 'name'));
             $this->assertArrayNotHasKey('parameters', $output['paths']['/owners']['get']);
             $this->assertEqualsCanonicalizing([
-                "Querystring uses in \"querystring\", not supported in OpenAPI {$short}, omitted",
-                "Querystring uses in \"querystring\", not supported in OpenAPI {$short}, omitted",
-                "Parameter uses in \"querystring\", not supported in OpenAPI {$short}, omitted",
+                "OA\\Parameter\\Querystring(component: \"Filter\") uses in \"querystring\", not supported in OpenAPI {$short}, omitted",
+                "OA\\Parameter\\Querystring(name: \"search\") uses in \"querystring\", not supported in OpenAPI {$short}, omitted",
+                "OA\\Parameter(name: \"filter\") uses in \"querystring\", not supported in OpenAPI {$short}, omitted",
             ], $messages);
         }
     }
@@ -1255,7 +1255,7 @@ final class CompilerTest extends TestCase
         yield '3.0 license identifier' => [
             new OpenApi30Compiler(),
             $specWithIdentifier,
-            'License uses identifier, not supported in OpenAPI 3.0, omitted; use url instead',
+            'OA\License uses identifier, not supported in OpenAPI 3.0, omitted; use url instead',
         ];
 
         $specNoInfo = new Specification();
@@ -1583,11 +1583,11 @@ final class CompilerTest extends TestCase
         $this->assertSame(['contentType' => 'multipart/mixed'], $content['multipart/form-data']['encoding']['album']);
         $this->assertEquals(new \stdClass(), $content['application/jsonl']);
         $this->assertEqualsCanonicalizing([
-            "Media type \"multipart/mixed\" uses prefixEncoding, not supported in OpenAPI {$short}, omitted",
-            "Media type \"multipart/mixed\" uses itemEncoding, not supported in OpenAPI {$short}, omitted",
-            "Encoding \"album\" uses encodings, not supported in OpenAPI {$short}, omitted",
-            "Media type \"application/jsonl\" uses itemSchema, not supported in OpenAPI {$short}, omitted",
-        ], array_values(array_filter($messages, fn (string $message): bool => str_starts_with($message, 'Media type') || str_starts_with($message, 'Encoding'))));
+            "OA\\MediaType(mediaType: \"multipart/mixed\") uses prefixEncoding, not supported in OpenAPI {$short}, omitted",
+            "OA\\MediaType(mediaType: \"multipart/mixed\") uses itemEncoding, not supported in OpenAPI {$short}, omitted",
+            "OA\\Encoding(encoding: \"album\") uses encodings, not supported in OpenAPI {$short}, omitted",
+            "OA\\MediaType(mediaType: \"application/jsonl\") uses itemSchema, not supported in OpenAPI {$short}, omitted",
+        ], array_values(array_filter($messages, fn (string $message): bool => str_starts_with($message, 'OA\\MediaType') || str_starts_with($message, 'OA\\Encoding'))));
     }
 
     /**
@@ -1617,10 +1617,10 @@ final class CompilerTest extends TestCase
         $diagnostics = $compiler->validate($spec);
 
         $this->assertSame([
-            ['level' => 'error', 'message' => 'Media type "multipart/related" uses encoding beside prefixEncoding or itemEncoding, which exclude each other'],
-            ['level' => 'error', 'message' => 'Media type "multipart/related" uses prefixEncoding or itemEncoding without itemSchema or an array schema'],
-            ['level' => 'warning', 'message' => 'Encoding "part" is addressed by position in Media type "multipart/related", its name ignored'],
-        ], array_values(array_filter($diagnostics, fn (array $entry): bool => str_contains($entry['message'], 'Media type "multipart/') || str_contains($entry['message'], 'Encoding "'))));
+            ['level' => 'error', 'message' => 'OA\MediaType(mediaType: "multipart/related") uses encoding beside prefixEncoding or itemEncoding, which exclude each other'],
+            ['level' => 'error', 'message' => 'OA\MediaType(mediaType: "multipart/related") uses prefixEncoding or itemEncoding without itemSchema or an array schema'],
+            ['level' => 'warning', 'message' => 'Encoding "part" is addressed by position in OA\MediaType(mediaType: "multipart/related"), its name ignored'],
+        ], array_values(array_filter($diagnostics, fn (array $entry): bool => str_contains($entry['message'], 'MediaType(mediaType: "multipart/') || str_contains($entry['message'], 'Encoding "'))));
         $this->assertSame(['contentType' => 'image/png'], $compiler->compile($spec)['paths']['/upload']['post']['requestBody']['content']['multipart/related']['itemEncoding']);
     }
 

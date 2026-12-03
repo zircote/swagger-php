@@ -48,4 +48,9 @@ class Property extends AbstractAttribute
             Schema::class => 'properties[]',
         ];
     }
+
+    public function keyFields(): array
+    {
+        return ['property'];
+    }
 }
