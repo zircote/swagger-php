@@ -30,6 +30,39 @@ The outcomes, one phrasing each:
 
 A message about an invalid document has no outcome: the document is written as declared.
 
+### Writing a message with context
+
+The builder's logger renders a message from its PSR-3 context, so a message names its parts
+rather than formatting them:
+
+```php
+$this->logger->warning('{subject} uses {property}, not supported in OpenAPI 3.0, omitted', [
+    'subject' => $schema,
+    'property' => 'const',
+    'hint' => 'use enum',
+    'attribute' => $schema,
+]);
+```
+
+- A `{key}` placeholder takes the context value of that key. An attribute is named by
+  `AttributeLabel`, as rule 1 asks.
+- `hint` is appended after a semicolon, as rule 2 asks.
+- `attribute` appends ` in <source>` where that attribute has a location, as rule 3 asks. The
+  renderer does not look for one elsewhere: for an attribute nested in another, such as an inline
+  schema, pass the nearest attribute holding it that has a location. `LocatedHolders` finds it.
+
+`hint` and `attribute` are reserved keys and never fill a placeholder. A message holding literal
+braces, such as a path template `/pets/{id}`, takes no context key of the same name, or the
+placeholder is filled.
+
+The logger a user passes to the builder gets the rendered message, with the attributes in the
+context replaced by their names and `attribute` by its location.
+
+The existing messages do not use the context form yet; they move to it together.
+
+Only the builder's logger renders. A component given a logger of its own, outside a build, passes
+the context on as it is.
+
 `MessageFormTest` checks rules 1 and 5 over what the scratch fixtures log.
 
 ## Levels
