@@ -8,6 +8,7 @@ namespace OpenApi\Compiler;
 
 use OpenApi\Contracts\AttributeInterface;
 use OpenApi\Contracts\CompilerInterface;
+use OpenApi\Loggers\AttributeLabel;
 use OpenApi\Loggers\CollectingLogger;
 use OpenApi\Spec as OA;
 use OpenApi\Specification;
@@ -1174,14 +1175,7 @@ class OpenApi31Compiler implements CompilerInterface
      */
     protected function subject(OA\AbstractAttribute|Specification $attribute): string
     {
-        return match (true) {
-            $attribute instanceof Specification => 'Components',
-            $attribute instanceof OA\Schema => 'Schema' . $this->schemaLabel($attribute),
-            $attribute instanceof OA\Tag && $attribute->name !== null => 'Tag "' . $attribute->name . '"',
-            $attribute instanceof OA\MediaType && $attribute->mediaType !== null => 'Media type "' . $attribute->mediaType . '"',
-            $attribute instanceof OA\Encoding && $attribute->encoding !== null => 'Encoding "' . $attribute->encoding . '"',
-            default => (new \ReflectionClass($attribute))->getShortName(),
-        };
+        return AttributeLabel::of($attribute);
     }
 
     /**

@@ -402,7 +402,9 @@ optional package that is not installed, it implements `Psr\Log\LoggerAwareInterf
 gets the builder's logger before `configure()`. What it logs there counts towards the next
 build's result, so an error makes `Result::isValid()` false. Translators, resolvers, augmenters and mergers a
 plugin adds get the build's logger the same way the builder's own do, when they implement
-`LoggerAwareInterface`.
+`LoggerAwareInterface`. The build's logger fills `{key}` placeholders from the context, and treats
+the context keys `hint` and `attribute` as a fix to suggest and the attribute to locate the
+message at, as [Writing messages](/dev/messages) describes.
 
 The hooks act on the spec pipeline, so in classic mode nothing a plugin adds is used, and the
 build logs a warning saying so.

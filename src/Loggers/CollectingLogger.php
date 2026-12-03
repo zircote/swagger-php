@@ -6,43 +6,15 @@
 
 namespace OpenApi\Loggers;
 
-use Psr\Log\AbstractLogger;
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerInterface;
-
 /**
- * Logger decorator that collects entries while forwarding to a wrapped logger.
+ * Logger decorator that renders and collects entries while forwarding to a wrapped logger.
+ *
+ * Entries collected so far are kept when `setLogger()` changes where they are forwarded.
  */
-class CollectingLogger extends AbstractLogger implements LoggerAwareInterface
+class CollectingLogger extends RenderingLogger
 {
     /** @var list<array{level: string, message: string}> */
     protected array $entries = [];
-
-    public function __construct(protected ?LoggerInterface $delegate = null)
-    {
-    }
-
-    /**
-     * Forwards from here on to the given logger; entries collected so far are kept.
-     */
-    public function setLogger(LoggerInterface $logger): void
-    {
-        $this->delegate = $logger;
-    }
-
-    public function getDelegate(): ?LoggerInterface
-    {
-        return $this->delegate;
-    }
-
-    /**
-     * @param string|\Stringable $message
-     */
-    public function log($level, $message, array $context = []): void
-    {
-        $this->entries[] = ['level' => (string) $level, 'message' => (string) $message];
-        $this->delegate?->log($level, $message, $context);
-    }
 
     /**
      * @return list<array{level: string, message: string}>
@@ -63,5 +35,12 @@ class CollectingLogger extends AbstractLogger implements LoggerAwareInterface
         $this->entries = [];
 
         return $entries;
+    }
+
+    protected function emit(string $level, string $message, array $context): void
+    {
+        $this->entries[] = ['level' => $level, 'message' => $message];
+
+        parent::emit($level, $message, $context);
     }
 }
