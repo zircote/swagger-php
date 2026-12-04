@@ -256,7 +256,7 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
         }
 
         // a default means a value exists when the parameter is left out, and one converted from classic
-        // keeps classic's rule. A path parameter has `required` already, from `PathParameters`
+        // keeps classic's rule. A path parameter has `required` already, from `PathItems`
         $hasDefault = $reflector->isDefaultValueAvailable()
             && $parameter->getMeta(HybridBridge::class) !== true;
 

@@ -1726,7 +1726,7 @@ class OpenApi31Compiler implements CompilerInterface
     }
 
     /**
-     * `Augmenter\PathParameters` fills in what was left out, so this only fires for a
+     * `Augmenter\PathItems` fills in what was left out, so this only fires for a
      * `required` set by hand.
      */
     protected function validatePathParameters(Specification $specification): void

@@ -7,10 +7,14 @@
 namespace OpenApi\Tests\Augmenter;
 
 use OpenApi\Augmenter;
+use OpenApi\Builder;
+use OpenApi\Builder\Mode;
 use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use OpenApi\Tests\Concerns\AssemblesSpecification;
 use OpenApi\Tests\Fixtures;
+use OpenApi\Tests\Fixtures\OperationMethods\PetController;
+use OpenApi\Utils\Pipeline;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -64,6 +68,56 @@ final class OperationIdsTest extends TestCase
         $operation = (new OA\Operation(path: '/length', method: 'get'))->setReflector(new \ReflectionFunction(strlen(...)));
 
         $this->assertSame('GET::/length::strlen', $this->clearTextId($operation));
+    }
+
+    public function testTheMethodPlaceholderIsExpanded(): void
+    {
+        $spec = new Specification();
+        $spec->operations[] = new OA\Operation(path: '/pets', method: OA\HttpMethod::Get, operationId: '{method}Pets');
+        $spec->operations[] = new OA\Operation(path: '/pets', method: OA\HttpMethod::Post, operationId: 'addPet');
+
+        (new Augmenter\OperationIds())($spec);
+
+        $this->assertSame(['getPets', 'addPet'], array_map(static fn (OA\Operation $operation): ?string => $operation->operationId, $spec->operations));
+    }
+
+    public function testAnUnknownPlaceholderIsLeftAsWritten(): void
+    {
+        $spec = new Specification();
+        $spec->operations[] = new OA\Operation(path: '/pets', method: OA\HttpMethod::Get, operationId: '{method}{path}');
+
+        (new Augmenter\OperationIds())($spec);
+
+        $this->assertSame('get{path}', $spec->operations[0]->operationId);
+    }
+
+    /**
+     * Generated ids are optional; the template is the author's, so it is expanded either way.
+     */
+    public function testATemplateIsExpandedWithGeneratedIdsTurnedOff(): void
+    {
+        $paths = (new Builder())
+            ->setMode(Mode::SPEC)
+            ->withAugmenters(static fn (Pipeline $augmenters): Pipeline => $augmenters->walk(static function (object $augmenter): void {
+                if ($augmenter instanceof Augmenter\OperationIds) {
+                    $augmenter->setGenerate(false);
+                }
+            }))
+            ->addSource(new \ReflectionClass(PetController::class))
+            ->build()
+            ->toArray()['paths'];
+
+        $this->assertSame('getPet', $paths['/pets/{id}']['get']['operationId']);
+        $this->assertSame('headPet', $paths['/pets/{id}']['head']['operationId']);
+    }
+
+    public function testNoIdIsGeneratedWhenTurnedOff(): void
+    {
+        $spec = $this->assemble(Fixtures\Augmenter\DocblockController::class);
+
+        (new Augmenter\OperationIds(generate: false))($spec);
+
+        $this->assertNull($spec->operations[0]->operationId);
     }
 
     private function clearTextId(OA\Operation $operation): ?string
