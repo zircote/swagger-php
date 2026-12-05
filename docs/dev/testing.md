@@ -12,6 +12,22 @@ composer bench:phases -- 500 2           # time per phase and augmenter, 500 sch
 `composer test` runs tests only. Code style is `composer lint` and static analysis is `composer
 analyse`. Each command does one thing, matching how CI runs them.
 
+## Benchmarks in CI
+
+The `performance` workflow runs the benchmarks on a base and a head on the same runner, and
+writes the comparison to the job summary. Each night it compares `master` with the latest
+release and opens an issue when that fails. A pull request labeled `performance` is compared
+with its base branch.
+
+A variant fails at 1.20 times the base's time or 1.10 times its peak memory. To compare two
+local runs the same way:
+
+```shell
+bin/phpbench run --dump-file=base.xml    # on the base
+bin/phpbench run --dump-file=head.xml    # on the head
+php tests/Benchmarks/compare.php base.xml head.xml
+```
+
 ## Prefer data providers
 
 Most behavior in this library varies along a few axes: OpenAPI version, processing mode, and

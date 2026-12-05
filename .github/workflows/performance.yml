@@ -1,0 +1,102 @@
+name: performance
+
+on:
+  schedule:
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - master
+    types: [ labeled, opened, reopened, synchronize ]
+
+concurrency:
+  group: performance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmarks:
+    # a pull request runs only once it is labelled `performance`
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'performance')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+
+    name: Benchmarks against ${{ github.event_name == 'pull_request' && 'the base branch' || 'the latest release' }}
+
+    steps:
+      - uses: actions/checkout@v7
+        name: Checkout repository
+        with:
+          path: head
+          fetch-depth: 0
+
+      # the nightly and manual runs compare with the latest release, a pull request with its base
+      - name: Checkout base
+        id: base
+        working-directory: head
+        run: |
+          ref="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$ref" ]; then
+            ref="$(git describe --tags --abbrev=0)"
+          fi
+          git worktree add --detach ../base "$ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      # both sides run the head's benchmarks, so the fixtures and subjects are the same
+      - name: Use the head's benchmarks on the base
+        run: |
+          rm -rf base/tests/Benchmarks
+          cp -r head/tests/Benchmarks base/tests/Benchmarks
+          cp head/phpbench.json base/phpbench.json
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Composer install (base)
+        uses: ramsey/composer-install@v4
+        with:
+          working-directory: base
+
+      - name: Composer install (head)
+        uses: ramsey/composer-install@v4
+        with:
+          working-directory: head
+
+      - name: Benchmarks (base)
+        working-directory: base
+        run: bin/phpbench run --progress=none --dump-file="$RUNNER_TEMP/base.xml"
+
+      - name: Benchmarks (head)
+        working-directory: head
+        run: bin/phpbench run --progress=none --dump-file="$RUNNER_TEMP/head.xml"
+
+      - name: Compare
+        run: |
+          {
+            echo "## Benchmarks: ${{ steps.base.outputs.ref }} against ${{ github.event.pull_request.head.sha || github.sha }}"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          php head/tests/Benchmarks/compare.php "$RUNNER_TEMP/base.xml" "$RUNNER_TEMP/head.xml" >> "$GITHUB_STEP_SUMMARY"
+
+      # one open issue at a time; a later failure adds to it
+      - name: Open an issue for a failed nightly run
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          run="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          issue="$(gh issue list --state open --search 'in:title "Nightly benchmarks failed"' --json number --jq '.[0].number')"
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "Failed again on ${{ github.sha }}: $run"
+          else
+            gh label create performance --color FBCA04 --description "Runs the performance workflow" 2>/dev/null || true
+            gh issue create \
+              --title "Nightly benchmarks failed against ${{ steps.base.outputs.ref }}" \
+              --label performance \
+              --body "The nightly \`performance\` run on ${{ github.sha }} failed: $run"
+          fi
