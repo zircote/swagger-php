@@ -222,6 +222,15 @@ final class ResolverTest extends TestCase
         $this->assertSame(['Rack', 'Manufacturer', 'Catalogue', 'Crate', 'Pallet'], $this->schemaNames($assembler));
     }
 
+    public function testAClassADocblockNamesIsChasedForASchemaThatWritesOutItsItemsOrProperties(): void
+    {
+        $assembler = $this->assembler(Fixtures\Resolver\Bay::class);
+
+        $this->resolver(new Resolver\Reflection())->resolve($assembler);
+
+        $this->assertSame(['Bay', 'Manufacturer', 'Catalogue'], $this->schemaNames($assembler));
+    }
+
     public function testADocumentedTraitPropertyIsChased(): void
     {
         $assembler = $this->assembler(Fixtures\Resolver\Bin::class);

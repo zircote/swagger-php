@@ -63,8 +63,17 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     public function setTypeResolver(TypeResolver $typeResolver): static
     {
         $this->typeResolver = $typeResolver;
+        if ($this->logger instanceof LoggerInterface) {
+            $this->typeResolver->setLogger($this->logger);
+        }
 
         return $this;
+    }
+
+    public function setLogger(LoggerInterface $logger): void
+    {
+        $this->logger = $logger;
+        $this->typeResolver->setLogger($logger);
     }
 
     /**
@@ -355,9 +364,11 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     }
 
     /**
-     * Whether the schema leaves its type to the PHP declaration.
+     * Whether the schema leaves its type, or part of it, to the PHP declaration.
      *
-     * Mirrors the checks `Augmenter\Types` makes before it adds a `$ref`, in `augmentProperty()`,
+     * A schema with no type takes the whole of it. One with `items` or `properties` and no type is
+     * an array or an object, and takes its items or the properties of an array shape. Mirrors the
+     * checks `Augmenter\Types` makes before it adds a `$ref`, in `augmentProperty()`,
      * `mergeIntoSchema()` and `inferSchemaType()`; a change to one belongs in the other.
      */
     protected function isUntyped(OA\Schema $schema): bool
@@ -369,8 +380,6 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
             && $schema->oneOf === null
             && $schema->allOf === null
             && $schema->anyOf === null
-            && $schema->items === null
-            && !$schema->properties
-            && !$schema->patternProperties;
+            && ($schema->items !== null || $schema->properties || !$schema->patternProperties);
     }
 }
