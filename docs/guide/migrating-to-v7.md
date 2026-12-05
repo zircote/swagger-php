@@ -504,6 +504,19 @@ cleared at the start of a run and again once they are reported.
 `Spec\AbstractAttribute` has a new public method, `keyFields()`. A subclass that declares a method
 of that name needs the same signature.
 
+## Changed output in 7.14
+
+A class that only a property's docblock names is now found without being a source of the build.
+For `/** @var list<Customer> */` on a documented property, a build seeded with a controller gains
+the `Customer` component its schemas reference. The same goes for a class in an array shape or a
+union, at any depth, and for a property whose schema sets `items` or `properties` without a type.
+
+An enum in an array shape, such as `array{status: Status}`, gets a schema of its own, as an enum
+anywhere else does. It was left out before.
+
+The members of a union property, such as `Zebra|Apple`, are added as components in the order of
+the union's `oneOf`, which is sorted, rather than in the order they are declared.
+
 ## Changed in 7.14
 
 Three augmenters are merged into the one next to them that covers the same part of the document:
@@ -532,6 +545,15 @@ Replacing `Names`, `OperationIds` or `PathItems` with a pipe of your own, or ove
 Removing `OperationIds` from the pipeline now stops `{method}` in an explicit id from being
 expanded too. To turn generated ids off and keep the templates, set `generate` to `false` instead:
 `-c operationIds.generate=false` on the command line, or `setGenerate(false)` on the augmenter.
+
+In `Resolver`, `getPropertyTypes()` is renamed to `getPropertyReflectors()` and returns the
+reflectors rather than their native types, and `extractNamedTypes()` is removed. An override of
+`getPropertyTypes()` is no longer called. `Resolver` implements `TypeResolverAwareInterface`, and
+the builder hands it its type resolver. A subclass that declares a `classesOf()` method or a
+`$typeResolver` property needs the signature and type `Resolver` gives them.
+
+`Type\SchemaType` has a new public method, `nested()`. A subclass that declares a method of that
+name needs the same signature.
 
 ## Preparing for 8.0
 

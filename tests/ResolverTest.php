@@ -212,6 +212,25 @@ final class ResolverTest extends TestCase
         $this->assertSame(['Pallet', 'Manufacturer', 'Catalogue'], $this->schemaNames($assembler));
     }
 
+    public function testAClassOnlyADocblockNamesIsChased(): void
+    {
+        $assembler = $this->assembler(Fixtures\Resolver\Rack::class);
+
+        $this->resolver(new Resolver\Reflection())->resolve($assembler);
+
+        // items, an array shape's property, and the members of a union, in the order type-info gives them
+        $this->assertSame(['Rack', 'Manufacturer', 'Catalogue', 'Crate', 'Pallet'], $this->schemaNames($assembler));
+    }
+
+    public function testAClassADocblockNamesIsChasedForASchemaThatWritesOutItsItemsOrProperties(): void
+    {
+        $assembler = $this->assembler(Fixtures\Resolver\Bay::class);
+
+        $this->resolver(new Resolver\Reflection())->resolve($assembler);
+
+        $this->assertSame(['Bay', 'Manufacturer', 'Catalogue'], $this->schemaNames($assembler));
+    }
+
     public function testADocumentedTraitPropertyIsChased(): void
     {
         $assembler = $this->assembler(Fixtures\Resolver\Bin::class);

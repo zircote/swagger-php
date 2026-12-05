@@ -67,6 +67,29 @@ class SchemaType
     }
 
     /**
+     * The types nested in this one: items, map values, the members of a composition and the
+     * properties of an array shape.
+     *
+     * The `unmatched` fallback is not one of them: it stands in for the class ref, not beside it.
+     *
+     * @return list<self>
+     */
+    public function nested(): array
+    {
+        return array_values(array_filter(
+            [
+                $this->items,
+                $this->additionalProperties,
+                ...$this->oneOf ?? [],
+                ...$this->allOf ?? [],
+                ...$this->anyOf ?? [],
+                ...array_values($this->properties ?? []),
+            ],
+            static fn (mixed $type): bool => $type instanceof self,
+        ));
+    }
+
+    /**
      * @phpstan-assert-if-true string $this->type
      */
     public function isRef(): bool
