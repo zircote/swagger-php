@@ -91,6 +91,7 @@
         "test": "Run the unit tests",
         "bench": "Run the benchmarks (phpbench)",
         "bench:phases": "Show where a build spends its time, by phase",
+        "bench:compare": "Compare the benchmarks with a tag, branch or commit, by default the latest tag",
         "analyse": "Run static analysis (phpstan)",
         "redocly": "Validate generated specs with Redocly",
         "docs:check": "Verify documentation accuracy against the codebase",
@@ -111,6 +112,10 @@
         ],
         "bench": "export XDEBUG_MODE=off && phpbench run --report=aggregate",
         "bench:phases": "export XDEBUG_MODE=off && php tests/Benchmarks/phases.php",
+        "bench:compare": [
+            "Composer\\Config::disableProcessTimeout",
+            "export XDEBUG_MODE=off && tests/Benchmarks/compare-with.sh"
+        ],
         "analyse": [
             "export XDEBUG_MODE=off && phpstan clear-result-cache -q && phpstan analyse --memory-limit=3G",
             "export XDEBUG_MODE=off && phpstan analyse -c phpstan-level5.neon.dist --memory-limit=3G"

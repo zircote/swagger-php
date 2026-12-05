@@ -7,10 +7,29 @@ composer test                            # the whole suite
 composer test -- --filter CompilerTest   # a single class
 composer bench                           # benchmarks (phpbench), see tests/Benchmarks
 composer bench:phases -- 500 2           # time per phase and augmenter, 500 schemas, depth 2
+composer bench:compare                   # benchmarks against the latest tag, see below
 ```
 
 `composer test` runs tests only. Code style is `composer lint` and static analysis is `composer
 analyse`. Each command does one thing, matching how CI runs them.
+
+## Benchmarks in CI
+
+The `performance` workflow runs the benchmarks on a base and a head on the same runner, and
+writes the comparison to the job summary. Each night it compares `master` with the latest
+release and opens an issue when that fails. A pull request labeled `performance` is compared
+with its base branch.
+
+A variant fails at 1.20 times the base's time or 1.10 times its peak memory. The same
+comparison runs locally against a tag, branch or commit, by default the latest tag:
+
+```shell
+composer bench:compare                                          # against the latest tag
+composer bench:compare -- master --variant='S500D2,spec,cleanup'  # one variant, against master
+```
+
+The base runs this checkout's benchmarks, in a temporary worktree. Memory compares well
+locally; time moves with the machine's load.
 
 ## Prefer data providers
 
