@@ -569,6 +569,9 @@ one of those names needs the same signature.
 `Type\SchemaType` has a new public method, `nested()`. A subclass that declares a method of that
 name needs the same signature.
 
+`Specification\ComponentKey` takes a list of type arguments as an optional third constructor
+argument, and has them in a new property, `typeArguments`. A key with type arguments is not plain.
+
 ## Preparing for 8.0
 
 In 8.0 classic is removed, and so is `setMode()`. Spec attributes move from `OpenApi\Spec` to

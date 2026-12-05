@@ -7,9 +7,10 @@
 namespace OpenApi\Specification;
 
 use OpenApi\OpenApiException;
+use Symfony\Component\TypeInfo\Type;
 
 /**
- * Which component a use means: a class, plus the qualifiers that tell its descriptions apart.
+ * Which component a use means: a class, its type arguments, plus the qualifiers that tell its descriptions apart.
  *
  * A key without qualifiers is plain, and is what a class name written as a `$ref` or a property
  * typed with a class looks up. A class can be described more than once, such as once per
@@ -19,6 +20,9 @@ use OpenApi\OpenApiException;
  * Qualifiers are one level deep, a name mapped to a scalar or a list of scalars. Names are sorted,
  * and so is each list, so two keys built in a different order are the same key and a list acts as
  * a set. A value whose order matters goes in as one string.
+ *
+ * Type arguments make a use of a generic class, such as `Envelope<Customer>`, a type of its own,
+ * whatever qualifiers it has besides. They are kept in order, as types.
  */
 readonly class ComponentKey implements \Stringable
 {
@@ -28,12 +32,25 @@ readonly class ComponentKey implements \Stringable
     public array $qualifiers;
 
     /**
-     * @param array<string, mixed> $qualifiers a scalar or a list of scalars each, checked here
+     * @var list<Type>
+     */
+    public array $typeArguments;
+
+    /**
+     * @param array<string, mixed> $qualifiers    a scalar or a list of scalars each, checked here
+     * @param list<mixed>          $typeArguments a type each, checked here
      */
     public function __construct(
         public string $class,
         array $qualifiers = [],
+        array $typeArguments = [],
     ) {
+        if (array_filter($typeArguments, fn (mixed $typeArgument): bool => !$typeArgument instanceof Type) !== []) {
+            throw new OpenApiException("Component key type arguments of {$class} must be a list of types");
+        }
+
+        $this->typeArguments = array_values($typeArguments);
+
         foreach ($qualifiers as $name => $value) {
             if (is_array($value)) {
                 if (!array_is_list($value) || array_filter($value, fn (mixed $item): bool => !is_scalar($item)) !== []) {
@@ -52,13 +69,23 @@ readonly class ComponentKey implements \Stringable
     }
 
     /**
-     * The class, followed by the qualifiers as JSON when there are any. Equal keys give equal strings.
+     * The class, followed by the type arguments in angle brackets and the qualifiers as JSON when
+     * there are any. Equal keys give equal strings.
+     *
+     * A class name is written without a leading backslash, however the type has it:
+     * `App\Envelope<App\Customer>`.
      */
     public function __toString(): string
     {
-        return $this->qualifiers === []
-            ? $this->class
-            : $this->class . json_encode($this->qualifiers, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $typeArguments = array_map(
+            // the type's own string, which writes a class name with a leading backslash or without
+            static fn (Type $typeArgument): string => (string) preg_replace('/(^|[^\w\\\\])\\\\/', '$1', (string) $typeArgument),
+            $this->typeArguments,
+        );
+
+        return $this->class
+            . ($typeArguments === [] ? '' : '<' . implode(',', $typeArguments) . '>')
+            . ($this->qualifiers === [] ? '' : json_encode($this->qualifiers, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 
     /**
@@ -84,11 +111,11 @@ readonly class ComponentKey implements \Stringable
     }
 
     /**
-     * Whether the key is the class alone.
+     * Whether the key is the class alone, without type arguments or qualifiers.
      */
     public function isPlain(): bool
     {
-        return $this->qualifiers === [];
+        return $this->qualifiers === [] && $this->typeArguments === [];
     }
 
     public function equals(self $other): bool
