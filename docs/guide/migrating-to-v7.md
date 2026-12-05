@@ -533,6 +533,21 @@ Removing `OperationIds` from the pipeline now stops `{method}` in an explicit id
 expanded too. To turn generated ids off and keep the templates, set `generate` to `false` instead:
 `-c operationIds.generate=false` on the command line, or `setGenerate(false)` on the augmenter.
 
+A class that only a docblock names is now found the way a class in a native type is. For
+`/** @var list<Customer> */` on a documented property, `Customer` is collected without being a
+source of the build, so a build seeded with a controller can gain the components its schemas
+reference that way. The same goes for a class in an array shape or a union, at any depth.
+
+An enum in an array shape, such as `array{status: Status}`, gets a schema of its own, as an enum
+anywhere else does. It was left out before.
+
+In `Resolver`, `getPropertyTypes()` is renamed to `getPropertyReflectors()` and returns the
+reflectors rather than their native types, and `extractNamedTypes()` is removed. `Resolver`
+implements `TypeResolverAwareInterface`, and the builder hands it its type resolver.
+
+`Type\SchemaType` has a new public method, `nested()`. A subclass that declares a method of that
+name needs the same signature.
+
 ## Preparing for 8.0
 
 In 8.0 classic is removed, and so is `setMode()`. Spec attributes move from `OpenApi\Spec` to
