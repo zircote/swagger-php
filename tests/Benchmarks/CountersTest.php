@@ -69,6 +69,35 @@ final class CountersTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{Shape, bool}>
+     */
+    public static function specBuildsProvider(): iterable
+    {
+        foreach (self::shapesProvider() as $name => [$shape]) {
+            yield "{$name}, scanned" => [$shape, true];
+            yield "{$name}, seeded" => [$shape, false];
+        }
+    }
+
+    /**
+     * A spec build frees what it made when it returns, rather than leaving it to the cycle
+     * collector, which a process building more than once would otherwise hold on to until it runs.
+     *
+     * Classic's analysis keeps cycles of its own, so hybrid is not pinned here.
+     */
+    #[DataProvider('specBuildsProvider')]
+    public function testASpecBuildLeavesNoReferenceCycles(Shape $shape, bool $scan): void
+    {
+        $fixture = (new FixtureWriter())->write($shape, Flavour::Spec);
+        $fixture->build(Mode::SPEC, scan: $scan);
+        gc_collect_cycles();
+
+        $fixture->build(Mode::SPEC, scan: $scan);
+
+        $this->assertSame(0, gc_collect_cycles());
+    }
+
+    /**
      * Seeded with the controllers, a build reads no file: reflection tells each class's own members
      * from inherited ones. The first resolver pass finds every used model, since each has an
      * operation, and the second finds nothing more.
