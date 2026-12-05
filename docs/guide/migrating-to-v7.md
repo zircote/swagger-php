@@ -611,6 +611,11 @@ The warning for a docblock type that cannot be resolved names the member first, 
 src/Pet.php`. A logger given to
 `Type\TypeResolver::setLogger()` directly gets this text too, with the context already rendered.
 
+## Changed in 7.15
+
+`Specification\ComponentKey` takes a list of type arguments as an optional third constructor
+argument, and has them in a new property, `typeArguments`. A key with type arguments is not plain.
+
 ## Preparing for 8.0
 
 In 8.0 classic is removed, and so is `setMode()`. Spec attributes move from `OpenApi\Spec` to
