@@ -84,6 +84,8 @@ jobs:
         run: bin/phpbench run --progress=none --dump-file="$RUNNER_TEMP/head.xml"
 
       - name: Compare
+        # bash with pipefail, so the comparison's exit code survives the tee
+        shell: bash
         run: |
           {
             echo "## Benchmarks: ${{ steps.base.outputs.ref }} against ${{ github.event.pull_request.head.sha || github.sha }}"
