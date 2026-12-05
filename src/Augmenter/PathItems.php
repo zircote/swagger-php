@@ -12,7 +12,8 @@ use OpenApi\Specification\PathItemHierarchy;
 use OpenApi\Utils\PipeInterface;
 
 /**
- * Resolves PathItem prefixes, copies metadata to operations, and sets path-level output.
+ * Resolves PathItem prefixes, copies metadata to operations, sets path-level output, and marks
+ * path parameters required.
  *
  * Composes path prefixes from the PathItems governing each operation's class, prepends them
  * to operation paths, adds tags, security and responses to each operation, and marks
@@ -28,19 +29,38 @@ use OpenApi\Utils\PipeInterface;
  *
  * The ancestor walk and the prefix composition belong to `Specification\PathItemHierarchy`.
  *
+ * OpenAPI requires `required: true` on a parameter `in: path`. `OA\Parameter\Path` defaults to
+ * it, and this gives a plain `OA\Parameter(in: 'path')` the same, whatever its PHP type or
+ * default, the copies made for each path included. An explicit `required` is left
+ * alone, and the compiler warns about one that is not `true`.
+ *
  * @implements PipeInterface<Specification>
  */
 class PathItems implements PipeInterface
 {
     public function __invoke(mixed $payload): mixed
     {
-        $hierarchy = $payload->buildPathItemHierarchy();
+        $this->resolvePathItems($payload);
+        // last, so the copies a path item makes for each of its paths are marked too
+        $this->requirePathParameters($payload);
+
+        return null;
+    }
+
+    public function group(): string|\BackedEnum
+    {
+        return Group::Resolve;
+    }
+
+    protected function resolvePathItems(Specification $specification): void
+    {
+        $hierarchy = $specification->buildPathItemHierarchy();
 
         if ($hierarchy->classes() === []) {
-            return null;
+            return;
         }
 
-        foreach ($payload->operations as $operation) {
+        foreach ($specification->operations as $operation) {
             $chain = $hierarchy->forOperation($operation);
             if ($chain === []) {
                 continue;
@@ -51,14 +71,19 @@ class PathItems implements PipeInterface
             $this->cloneMetadata($chain, $operation);
         }
 
-        $this->resolvePathItemPaths($payload, $hierarchy);
-
-        return null;
+        $this->resolvePathItemPaths($specification, $hierarchy);
     }
 
-    public function group(): string|\BackedEnum
+    /**
+     * Marks every path parameter that does not say otherwise as required.
+     */
+    protected function requirePathParameters(Specification $specification): void
     {
-        return Group::Resolve;
+        $specification->getWalker()->visit(OA\Parameter::class, function (OA\Parameter $parameter): void {
+            if ($parameter->in === OA\ParameterIn::Path->value && $parameter->ref === null) {
+                $parameter->required ??= true;
+            }
+        });
     }
 
     /**

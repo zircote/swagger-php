@@ -6,27 +6,33 @@
 
 namespace OpenApi\Augmenter;
 
-use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use OpenApi\Utils\PipeInterface;
 
 /**
  * Expands the placeholders in an explicit operationId.
  *
- * `{method}` is replaced by the operation's method, as stored, in lowercase. Any other `{...}` is
- * left as written.
+ * @deprecated since 7.14, removed in 8.0 - use {@see OperationIds}, which expands them; set its `generate` to `false` to keep the
+ *             templates without generated ids
  *
  * @implements PipeInterface<Specification>
  */
 class OperationIdTemplates implements PipeInterface
 {
+    public function __construct()
+    {
+        trigger_deprecation('zircote/swagger-php', '7.14', '%s is deprecated and will be removed in 8.0; use %s', self::class, OperationIds::class);
+    }
+
     public function __invoke(mixed $payload): mixed
     {
-        foreach ($payload->operations as $operation) {
-            if ($operation->operationId !== null) {
-                $operation->operationId = $this->expand($operation->operationId, $operation);
+        // a OperationIds that does only this part, kept private so a lookup by OperationIds does not find it
+        (new class () extends OperationIds {
+            public function only(Specification $specification): void
+            {
+                $this->expandTemplates($specification);
             }
-        }
+        })->only($payload);
 
         return null;
     }
@@ -34,14 +40,5 @@ class OperationIdTemplates implements PipeInterface
     public function group(): string|\BackedEnum
     {
         return Group::Augment;
-    }
-
-    protected function expand(string $operationId, OA\Operation $operation): string
-    {
-        $placeholders = array_filter([
-            '{method}' => $operation->method,
-        ], static fn (?string $value): bool => $value !== null);
-
-        return strtr($operationId, $placeholders);
     }
 }

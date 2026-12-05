@@ -83,7 +83,7 @@ final class PipelineTest extends TestCase
         ]);
 
         $this->assertSame([
-            'operationIds' => ['hash' => false],
+            'operationIds' => ['hash' => false, 'generate' => true],
             'tags' => ['whitelist' => ['pets'], 'withDescription' => false],
         ], $pipeline->getConfig());
     }
@@ -100,14 +100,14 @@ final class PipelineTest extends TestCase
     {
         $pipeline = new Pipeline([new OperationIds(hash: true)]);
 
-        $this->assertSame(['operationIds' => ['hash' => true]], $pipeline->getConfig());
+        $this->assertSame(['operationIds' => ['hash' => true, 'generate' => true]], $pipeline->getConfig());
 
         // the keys getConfig() reports must be the keys configure() accepts
         $pipeline->configure($pipeline->getConfig());
-        $this->assertSame(['operationIds' => ['hash' => true]], $pipeline->getConfig());
+        $this->assertSame(['operationIds' => ['hash' => true, 'generate' => true]], $pipeline->getConfig());
 
         $pipeline->configure(['operationIds.hash=false']);
-        $this->assertSame(['operationIds' => ['hash' => false]], $pipeline->getConfig());
+        $this->assertSame(['operationIds' => ['hash' => false, 'generate' => true]], $pipeline->getConfig());
     }
 
     /**
@@ -151,7 +151,7 @@ final class PipelineTest extends TestCase
         $pipeline->configure(['operationIds.hash=false']);
 
         $this->assertSame([], $logger->entries());
-        $this->assertSame(['operationIds' => ['hash' => false]], $pipeline->getConfig());
+        $this->assertSame(['operationIds' => ['hash' => false, 'generate' => true]], $pipeline->getConfig());
     }
 
     // --- Grouping ---

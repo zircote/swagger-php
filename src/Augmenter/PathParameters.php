@@ -6,28 +6,32 @@
 
 namespace OpenApi\Augmenter;
 
-use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use OpenApi\Utils\PipeInterface;
 
 /**
  * Marks every path parameter that does not say otherwise as required.
  *
- * OpenAPI requires `required: true` on a parameter `in: path`. `OA\Parameter\Path` defaults to
- * it, and this gives a plain `OA\Parameter(in: 'path')` the same, whatever its PHP type or
- * default. An explicit `required` is left alone, and the compiler warns about one that is not `true`.
+ * @deprecated since 7.14, removed in 8.0 - use {@see PathItems}, which marks them
  *
  * @implements PipeInterface<Specification>
  */
 class PathParameters implements PipeInterface
 {
+    public function __construct()
+    {
+        trigger_deprecation('zircote/swagger-php', '7.14', '%s is deprecated and will be removed in 8.0; use %s', self::class, PathItems::class);
+    }
+
     public function __invoke(mixed $payload): mixed
     {
-        $payload->getWalker()->visit(OA\Parameter::class, function (OA\Parameter $parameter): void {
-            if ($parameter->in === OA\ParameterIn::Path->value && $parameter->ref === null) {
-                $parameter->required ??= true;
+        // a PathItems that does only this part, kept private so a lookup by PathItems does not find it
+        (new class () extends PathItems {
+            public function only(Specification $specification): void
+            {
+                $this->requirePathParameters($specification);
             }
-        });
+        })->only($payload);
 
         return null;
     }

@@ -504,6 +504,35 @@ cleared at the start of a run and again once they are reported.
 `Spec\AbstractAttribute` has a new public method, `keyFields()`. A subclass that declares a method
 of that name needs the same signature.
 
+## Changed in 7.14
+
+Three augmenters are merged into the one next to them that covers the same part of the document:
+
+- `Augmenter\ComponentKeys` into `Augmenter\Names`, which keys components before it names them.
+- `Augmenter\OperationIdTemplates` into `Augmenter\OperationIds`, which expands an explicit id's
+  placeholders before it generates the missing ones.
+- `Augmenter\PathParameters` into `Augmenter\PathItems`, which marks path parameters required
+  after it resolves the path items.
+
+The default pipeline generates the same document. The three old classes are deprecated, report a
+deprecation when created, and are removed in 8.0. Each still does only its own part, so a pipeline
+built by hand that lists one keeps working.
+
+A pipeline built by hand that lists `Names` without `ComponentKeys`, or `PathItems` without
+`PathParameters`, now gets both parts: components are keyed, and path parameters are marked
+required.
+
+The old classes are no longer in the default pipeline. There, `Pipeline::get()` with one of them
+returns `null`, `insert()` next to one throws, and `remove()` does nothing. Use the class it was
+merged into.
+
+Replacing `Names`, `OperationIds` or `PathItems` with a pipe of your own, or overriding its
+`__invoke()`, now replaces both parts.
+
+Removing `OperationIds` from the pipeline now stops `{method}` in an explicit id from being
+expanded too. To turn generated ids off and keep the templates, set `generate` to `false` instead:
+`-c operationIds.generate=false` on the command line, or `setGenerate(false)` on the augmenter.
+
 ## Preparing for 8.0
 
 In 8.0 classic is removed, and so is `setMode()`. Spec attributes move from `OpenApi\Spec` to

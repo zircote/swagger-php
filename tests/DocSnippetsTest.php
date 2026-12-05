@@ -116,7 +116,11 @@ final class DocSnippetsTest extends OpenApiTestCase
             })
             ->withAugmenters(
                 fn (Pipeline $augmenters): Pipeline => $augmenters
-                ->remove(OperationIds::class)
+                ->walk(static function (object $augmenter): void {
+                    if ($augmenter instanceof OperationIds) {
+                        $augmenter->setGenerate(false);
+                    }
+                })
                 ->remove(Cleanup::class)
             )
             ->build();

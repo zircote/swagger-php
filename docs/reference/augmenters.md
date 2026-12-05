@@ -95,23 +95,19 @@ its cases and `Types` references it. A backed enum's schema takes the backing ty
 the backing values, which is what a backed enum serialises to. A bare `#[OA\Schema]` on the enum
 lists the case names instead.
 
-### [ComponentKeys](https://github.com/zircote/swagger-php/tree/master/src/Augmenter/ComponentKeys.php)
-
-Keys the named components beside a class's own, so the class name means its own one.
-
-A class declaring several components in one bucket, one without a name and the others named, is
-described once as itself and once per name. The one without a name keeps the class as its key,
-so a class-name `$ref` or a property typed with the class reaches it. Each named one is keyed by
-the class and its name, and is reached by name. Where none or several are without a name, the
-class still names several components.
-
-A component declared on a method is keyed by its class where the class declares no component of
-its own and no other on a method.
-
 ### [Names](https://github.com/zircote/swagger-php/tree/master/src/Augmenter/Names.php)
 
-Infers component names from PHP reflectors when not explicitly set.
+Gives each component its identity: the key it is filed under, then the name it is written as.
 
+The keys come first, from the names written by hand. A class declaring several components in one
+bucket, one without a name and the others named, is described once as itself and once per name.
+The one without a name keeps the class as its key, so a class-name `$ref` or a property typed
+with the class reaches it. Each named one is keyed by the class and its name, and is reached by
+name. Where none or several are without a name, the class still names several components. A
+component declared on a method is keyed by its class where the class declares no component of
+its own and no other on a method.
+
+Then the names a component was not given by hand are inferred from its PHP reflector.
 The name is the one the component namer gives, or none, which leaves the component inline.
 `ComponentNamer\ShortName`, the default, names a component declared on a class after the class,
 and a member of an `#[OA\Components]` holder after the member.
@@ -181,7 +177,8 @@ Runs before `PathItems`, which clones path item requirements onto their operatio
 
 ### [PathItems](https://github.com/zircote/swagger-php/tree/master/src/Augmenter/PathItems.php)
 
-Resolves PathItem prefixes, copies metadata to operations, and sets path-level output.
+Resolves PathItem prefixes, copies metadata to operations, sets path-level output, and marks
+path parameters required.
 
 Composes path prefixes from the PathItems governing each operation's class, prepends them
 to operation paths, adds tags, security and responses to each operation, and marks
@@ -197,13 +194,10 @@ made through one operation or path stays there.
 
 The ancestor walk and the prefix composition belong to `Specification\PathItemHierarchy`.
 
-### [PathParameters](https://github.com/zircote/swagger-php/tree/master/src/Augmenter/PathParameters.php)
-
-Marks every path parameter that does not say otherwise as required.
-
 OpenAPI requires `required: true` on a parameter `in: path`. `OA\Parameter\Path` defaults to
 it, and this gives a plain `OA\Parameter(in: 'path')` the same, whatever its PHP type or
-default. An explicit `required` is left alone, and the compiler warns about one that is not `true`.
+default, the copies made for each path included. An explicit `required` is left
+alone, and the compiler warns about one that is not `true`.
 
 ### [Types](https://github.com/zircote/swagger-php/tree/master/src/Augmenter/Types.php)
 
@@ -338,18 +332,15 @@ Walks all attributes in the specification that have summary/description
 properties and populates them from the reflector's docblock when not
 explicitly set.
 
-### [OperationIdTemplates](https://github.com/zircote/swagger-php/tree/master/src/Augmenter/OperationIdTemplates.php)
-
-Expands the placeholders in an explicit operationId.
-
-`{method}` is replaced by the operation's method, as stored, in lowercase. Any other `{...}` is
-left as written.
-
 ### [OperationIds](https://github.com/zircote/swagger-php/tree/master/src/Augmenter/OperationIds.php)
 
-Generates operationId for operations that don't have one explicitly set.
+Expands the placeholders in an explicit operationId, and generates one where none is set.
 
-The id is derived from method, path and the declaring method, function or class. An
+In an explicit id, `{method}` is replaced by the operation's method, as stored, in lowercase. Any
+other `{...}` is left as written. The template is the author's, so it is expanded even where
+generated ids are turned off.
+
+A generated id is derived from method, path and the declaring method, function or class. An
 operation with no reflector is identified by method and path alone, and so is one reflecting
 an anonymous function. From PHP 8.4 on its name holds the file and line it is declared at,
 which differ between checkouts and change with every edit above it.
@@ -357,6 +348,8 @@ which differ between checkouts and change with every edit above it.
 #### Config settings
 - **operationIds.hash** : `bool` · default: `true`  
   If set to <code>true</code> generate ids (md5) instead of clear text operation ids.
+- **operationIds.generate** : `bool` · default: `true`  
+  If set to <code>false</code> operations without an explicit id get none. Placeholders in an explicit id are still expanded.
 
 ### [Tags](https://github.com/zircote/swagger-php/tree/master/src/Augmenter/Tags.php)
 

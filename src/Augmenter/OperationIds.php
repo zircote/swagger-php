@@ -12,9 +12,13 @@ use OpenApi\Utils\Config;
 use OpenApi\Utils\PipeInterface;
 
 /**
- * Generates operationId for operations that don't have one explicitly set.
+ * Expands the placeholders in an explicit operationId, and generates one where none is set.
  *
- * The id is derived from method, path and the declaring method, function or class. An
+ * In an explicit id, `{method}` is replaced by the operation's method, as stored, in lowercase. Any
+ * other `{...}` is left as written. The template is the author's, so it is expanded even where
+ * generated ids are turned off.
+ *
+ * A generated id is derived from method, path and the declaring method, function or class. An
  * operation with no reflector is identified by method and path alone, and so is one reflecting
  * an anonymous function. From PHP 8.4 on its name holds the file and line it is declared at,
  * which differ between checkouts and change with every edit above it.
@@ -26,11 +30,19 @@ class OperationIds implements PipeInterface
     public function __construct(
         #[Config('If set to <code>true</code> generate ids (md5) instead of clear text operation ids.')]
         protected bool $hash = true,
+        #[Config('If set to <code>false</code> operations without an explicit id get none. Placeholders in an explicit id are still expanded.')]
+        protected bool $generate = true,
     ) {
     }
 
     public function __invoke(mixed $payload): mixed
     {
+        $this->expandTemplates($payload);
+
+        if (!$this->generate) {
+            return null;
+        }
+
         foreach ($payload->operations as $operation) {
             if ($operation->operationId !== null) {
                 continue;
@@ -52,9 +64,34 @@ class OperationIds implements PipeInterface
         return $this;
     }
 
+    public function setGenerate(bool $generate): static
+    {
+        $this->generate = $generate;
+
+        return $this;
+    }
+
     public function group(): string|\BackedEnum
     {
         return Group::Augment;
+    }
+
+    protected function expandTemplates(Specification $specification): void
+    {
+        foreach ($specification->operations as $operation) {
+            if ($operation->operationId !== null) {
+                $operation->operationId = $this->expand($operation->operationId, $operation);
+            }
+        }
+    }
+
+    protected function expand(string $operationId, OA\Operation $operation): string
+    {
+        $placeholders = array_filter([
+            '{method}' => $operation->method,
+        ], static fn (?string $value): bool => $value !== null);
+
+        return strtr($operationId, $placeholders);
     }
 
     protected function generateId(OA\Operation $operation): ?string
