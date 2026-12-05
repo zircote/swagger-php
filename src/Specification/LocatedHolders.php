@@ -28,33 +28,11 @@ class LocatedHolders
     public function __construct(Specification $specification)
     {
         $this->holders = new \SplObjectStorage();
+        /** @var \SplObjectStorage<AttributeInterface, mixed> $seen */
         $seen = new \SplObjectStorage();
 
-        $descend = function (mixed $value, ?AttributeInterface $holder) use (&$descend, $seen): void {
-            foreach (is_array($value) ? $value : [$value] as $item) {
-                if (is_array($item)) {
-                    $descend($item, $holder);
-                    continue;
-                }
-
-                if (!$item instanceof AttributeInterface || $seen->offsetExists($item)) {
-                    continue;
-                }
-                $seen->offsetSet($item);
-
-                $located = $item->getReflector() instanceof \Reflector;
-                if (!$located && $holder instanceof AttributeInterface) {
-                    $this->holders->offsetSet($item, $holder);
-                }
-
-                foreach (get_object_vars($item) as $nested) {
-                    $descend($nested, $located ? $item : $holder);
-                }
-            }
-        };
-
         foreach (get_object_vars($specification) as $bucket) {
-            $descend($bucket, null);
+            $this->descend($bucket, null, $seen);
         }
     }
 
@@ -82,5 +60,34 @@ class LocatedHolders
         $located = $this->locatedFor($attribute);
 
         return $located->getReflector() instanceof \Reflector ? ' in ' . $located->getSourceLocation() : '';
+    }
+
+    /**
+     * Records the holder of each attribute without a location in the value, at any depth.
+     *
+     * @param \SplObjectStorage<AttributeInterface, mixed> $seen
+     */
+    protected function descend(mixed $value, ?AttributeInterface $holder, \SplObjectStorage $seen): void
+    {
+        foreach (is_array($value) ? $value : [$value] as $item) {
+            if (is_array($item)) {
+                $this->descend($item, $holder, $seen);
+                continue;
+            }
+
+            if (!$item instanceof AttributeInterface || $seen->offsetExists($item)) {
+                continue;
+            }
+            $seen->offsetSet($item);
+
+            $located = $item->getReflector() instanceof \Reflector;
+            if (!$located && $holder instanceof AttributeInterface) {
+                $this->holders->offsetSet($item, $holder);
+            }
+
+            foreach (get_object_vars($item) as $nested) {
+                $this->descend($nested, $located ? $item : $holder, $seen);
+            }
+        }
     }
 }
