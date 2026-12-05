@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: "0 15 * * *"
   workflow_dispatch:
+    inputs:
+      base:
+        description: 'Tag, branch or commit to compare with; the latest release when empty'
+        required: false
   pull_request:
     branches:
       - master
@@ -31,14 +35,19 @@ jobs:
           path: head
           fetch-depth: 0
 
-      # the nightly and manual runs compare with the latest release, a pull request with its base
+      # a pull request compares with its base, a manual run with the ref it is given,
+      # and otherwise the latest release
       - name: Checkout base
         id: base
         working-directory: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.sha || inputs.base }}
         run: |
-          ref="${{ github.event.pull_request.base.sha }}"
+          ref="$BASE"
           if [ -z "$ref" ]; then
-            ref="$(git describe --tags --abbrev=0)"
+            ref="$(gh release view --json tagName --jq .tagName)"
           fi
           git worktree add --detach ../base "$ref"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
