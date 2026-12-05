@@ -89,7 +89,7 @@ jobs:
             echo "## Benchmarks: ${{ steps.base.outputs.ref }} against ${{ github.event.pull_request.head.sha || github.sha }}"
             echo
           } >> "$GITHUB_STEP_SUMMARY"
-          php head/tests/Benchmarks/compare.php "$RUNNER_TEMP/base.xml" "$RUNNER_TEMP/head.xml" >> "$GITHUB_STEP_SUMMARY"
+          php head/tests/Benchmarks/compare.php "$RUNNER_TEMP/base.xml" "$RUNNER_TEMP/head.xml" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # one open issue at a time; a later failure adds to it
       - name: Open an issue for a failed nightly run
