@@ -507,9 +507,10 @@ of that name needs the same signature.
 ## Changed output in 7.14
 
 A class that only a property's docblock names is now found without being a source of the build.
-For `/** @var list<Customer> */` on a documented property, a build seeded with a controller gains
-the `Customer` component its schemas reference. The same goes for a class in an array shape or a
-union, at any depth, and for a property whose schema sets `items` or `properties` without a type.
+For `/** @var list<Customer> */` on a documented property, a build seeded from a controller's
+reflector gains the `Customer` component its schemas reference. The same goes for a class in an
+array shape or a union, at any depth, and for a property whose schema sets `items` or `properties`
+without a type.
 
 A component the resolver adds that nothing references is removed again, even with
 `cleanup.enabled` set to `false`. That includes two such components that reference only each
