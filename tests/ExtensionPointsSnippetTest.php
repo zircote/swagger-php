@@ -58,6 +58,14 @@ final class ExtensionPointsSnippetTest extends TestCase
         );
     }
 
+    public function testGenericsProduceTheDocumentedOutput(): void
+    {
+        $this->assertSpecEquals(
+            Snippet\buildWithGenerics()->toYaml(),
+            file_get_contents(self::SNIPPETS . '/generics-3.1.0.yaml')
+        );
+    }
+
     public function testSubclassedAttributeDerivesSchemaAndRequired(): void
     {
         $result = (new Builder())

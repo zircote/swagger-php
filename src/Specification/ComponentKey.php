@@ -12,8 +12,8 @@ use Symfony\Component\TypeInfo\Type;
 /**
  * Which component a use means: a class, its type arguments, plus the qualifiers that tell its descriptions apart.
  *
- * A key without qualifiers is plain, and is what a class name written as a `$ref` or a property
- * typed with a class looks up. A class can be described more than once, such as once per
+ * A key without type arguments or qualifiers is plain, and is what a class name written as a
+ * `$ref` or a property typed with a class looks up. A class can be described more than once, such as once per
  * serialization group, and each further description adds qualifiers to tell it apart.
  * The key is not the component's name: two keys can be told apart before either has a name.
  *
@@ -95,10 +95,18 @@ readonly class ComponentKey implements \Stringable
      * name never has a `:`, `/` or `#`, and a document has its extension. A ref into this document
      * that is not a pointer, such as `#Pet`, is still a key, so a mistyped pointer is reported.
      *
+     * Null for a ref with `<`, `>`, `{` or `}` too. A key's string writes its type arguments and
+     * qualifiers with them, so `App\Envelope<App\Customer>` read as a class would equal the key
+     * with that type argument.
+     *
      * @param array<string, mixed> $qualifiers
      */
     public static function fromRef(string $ref, array $qualifiers = []): ?self
     {
+        if (strpbrk($ref, '<>{}') !== false) {
+            return null;
+        }
+
         if (str_starts_with($ref, '#')) {
             return str_starts_with($ref, '#/') ? null : new self($ref, $qualifiers);
         }

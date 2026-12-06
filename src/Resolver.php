@@ -52,11 +52,12 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     protected ?TypeResolver $typeResolver = null;
 
     /**
-     * The classes each property's type names, kept for the run, since every pass asks again.
+     * The keys each property's type asks for, by the key of the component it was read in, kept for
+     * the run, since every pass asks again.
      *
-     * @var \WeakMap<\Reflector, list<class-string>>|null
+     * @var \WeakMap<\Reflector, array<string, list<ComponentKey>>>|null
      */
-    protected ?\WeakMap $classesByReflector = null;
+    protected ?\WeakMap $keysByReflector = null;
 
     /**
      * The classes a reference named during the last run, resolved or not.
@@ -123,7 +124,7 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     public function resolve(Assembler $assembler): void
     {
         $this->referenced = [];
-        $this->classesByReflector = new \WeakMap();
+        $this->keysByReflector = new \WeakMap();
 
         if ($this->resolvers->count() === 0) {
             $this->findUnresolved($assembler->getSpecification(), $assembler->getAttributeFactory());
@@ -315,18 +316,25 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
      * Every class a documented property's type names is collected, whether `Augmenter\Types` will
      * reference it or not; see the class docblock for what happens to one it does not.
      *
+     * A property is read in the component it is described in, so the properties of a generic
+     * class's copy read `T` as the copy's type argument.
+     *
      * @param array<string, ComponentKey> $unresolved
      */
     protected function collectFromReflectors(Specification $specification, ComponentIndex $index, array &$unresolved, AttributeFactory $attributeFactory): void
     {
-        $this->classesByReflector ??= new \WeakMap();
+        $this->keysByReflector ??= new \WeakMap();
         foreach ($specification->schemas as $schema) {
+            $owner = $schema->getComponentKey();
+            $slot = (string) $owner;
             foreach ($this->getPropertyReflectors($schema, $attributeFactory) as $reflector) {
-                $this->classesByReflector[$reflector] ??= array_values(array_unique($this->classesOf($this->getTypeResolver()->resolve($reflector))));
-                foreach ($this->classesByReflector[$reflector] as $class) {
-                    $key = new ComponentKey($class);
+                $keys = $this->keysByReflector[$reflector] ?? [];
+                $keys[$slot] ??= $this->keysOf($this->getTypeResolver()->resolve($reflector, $owner));
+                $this->keysByReflector[$reflector] = $keys;
+
+                foreach ($keys[$slot] as $key) {
                     if (!$index->hasKey($key)) {
-                        $unresolved[$class] = $key;
+                        $unresolved[(string) $key] = $key;
                     }
                 }
             }
@@ -334,28 +342,34 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     }
 
     /**
-     * The classes, interfaces and enums a type names, itself or in a type nested in it.
+     * The keys a type asks for: each class, interface and enum it names, itself or in a type nested in it.
      *
-     * @return list<class-string>
+     * A use of a generic class with type arguments, such as `Envelope<Customer>`, asks for the
+     * key of its copy as well as the plain one: a copy is made only where a resolver can make it.
+     *
+     * @return list<ComponentKey>
      */
-    protected function classesOf(?SchemaType $type): array
+    protected function keysOf(?SchemaType $type): array
     {
         if (!$type instanceof SchemaType) {
             return [];
         }
 
-        $classes = [];
+        $keys = [];
         if ($type->isRef()) {
             $class = ltrim($type->type, '\\');
             if (class_exists($class) || interface_exists($class) || enum_exists($class)) {
-                $classes[] = $class;
+                $keys[] = new ComponentKey($class);
+                if ($type->typeArguments) {
+                    $keys[] = new ComponentKey($class, typeArguments: $type->typeArguments);
+                }
             }
         }
         foreach ($type->nested() as $nested) {
-            $classes = [...$classes, ...$this->classesOf($nested)];
+            $keys = [...$keys, ...$this->keysOf($nested)];
         }
 
-        return $classes;
+        return $keys;
     }
 
     /**

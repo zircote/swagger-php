@@ -1,0 +1,153 @@
+<?php declare(strict_types=1);
+
+/**
+ * @license Apache 2.0
+ */
+
+namespace OpenApi\Tests\Resolver;
+
+use OpenApi\Assembler;
+use OpenApi\Augmenter;
+use OpenApi\Builder;
+use OpenApi\Builder\Mode;
+use OpenApi\Loggers\CollectingLogger;
+use OpenApi\Resolver;
+use OpenApi\Spec as OA;
+use OpenApi\Specification;
+use OpenApi\Specification\ComponentKey;
+use OpenApi\Tests\Concerns\ExpectsLogEntries;
+use OpenApi\Tests\Fixtures\Generics\Bare;
+use OpenApi\Tests\Fixtures\Generics\Customer;
+use OpenApi\Tests\Fixtures\Generics\Envelope;
+use OpenApi\Tests\Fixtures\Generics\Holder;
+use OpenApi\Tests\Fixtures\Generics\Order;
+use OpenApi\Utils\Pipeline;
+use OpenApi\Utils\TypedList;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\TypeInfo\Type;
+
+final class GenericsTest extends TestCase
+{
+    use ExpectsLogEntries;
+
+    public function testAUseWithTypeArgumentsReferencesACopyWithTheTemplatesBound(): void
+    {
+        $logger = new CollectingLogger();
+        $schemas = $this->build(true, $logger)['components']['schemas'];
+
+        $this->assertSame(['Holder', 'Envelope', 'EnvelopeOf.Customer', 'EnvelopeOf.Order', 'Customer', 'Order'], array_keys($schemas));
+
+        $holder = $schemas['Holder']['properties'];
+        $this->assertSame('#/components/schemas/EnvelopeOf.Customer', $holder['customer']['$ref']);
+        $this->assertSame('#/components/schemas/EnvelopeOf.Order', $holder['order']['oneOf'][0]['$ref']);
+        $this->assertSame('#/components/schemas/Envelope', $holder['plain']['$ref']);
+
+        $copy = $schemas['EnvelopeOf.Customer']['properties'];
+        $this->assertSame('#/components/schemas/Customer', $copy['data']['$ref']);
+        $this->assertSame('#/components/schemas/Customer', $copy['history']['items']['$ref']);
+        $this->assertSame('#/components/schemas/EnvelopeOf.Customer', $copy['next']['oneOf'][0]['$ref']);
+        $this->assertSame('#/components/schemas/Envelope', $schemas['Envelope']['properties']['next']['oneOf'][0]['$ref']);
+    }
+
+    public function testAnArgumentThatIsNoClassKeepsThePlainSchema(): void
+    {
+        $logger = new CollectingLogger();
+        $schemas = $this->build(true, $logger)['components']['schemas'];
+
+        $this->assertSame('#/components/schemas/Envelope', $schemas['Holder']['properties']['count']['$ref']);
+        $this->assertContains(
+            'Type "' . Envelope::class . '<int>" has a type argument that is no class, using the plain schema; only classes are supported as type arguments so far',
+            array_column($logger->entries(), 'message'),
+        );
+    }
+
+    public function testWithoutTheResolverEveryUseIsThePlainClass(): void
+    {
+        $logger = new CollectingLogger();
+        $schemas = $this->build(false, $logger)['components']['schemas'];
+
+        $this->assertSame(['Holder', 'Envelope'], array_keys($schemas));
+        $this->assertSame('#/components/schemas/Envelope', $schemas['Holder']['properties']['customer']['$ref']);
+        $this->assertSame([], array_filter(array_column($logger->entries(), 'level'), static fn (string $level): bool => $level !== 'debug' && $level !== 'notice'));
+    }
+
+    /**
+     * @return iterable<string, array{ComponentKey, string|null}>
+     */
+    public static function refusals(): iterable
+    {
+        yield 'no templates' => [
+            new ComponentKey(Customer::class, typeArguments: [Type::object(Order::class)]),
+            'Type "' . Customer::class . '<' . Order::class . '>" names a class without templates, using the plain schema',
+        ];
+        yield 'too many arguments' => [
+            new ComponentKey(Envelope::class, typeArguments: [Type::object(Customer::class), Type::object(Order::class)]),
+            'Type "' . Envelope::class . '<' . Customer::class . ',' . Order::class . '>" does not give one type argument per template of its class, using the plain schema',
+        ];
+        yield 'no schema of its own' => [
+            new ComponentKey(Bare::class, typeArguments: [Type::object(Customer::class)]),
+            'Type "' . Bare::class . '<' . Customer::class . '>" names a class without a schema of its own, using the plain schema; add #[OA\Schema] to Bare',
+        ];
+        yield 'qualifiers' => [
+            new ComponentKey(Envelope::class, ['groups' => 'admin'], [Type::object(Customer::class)]),
+            null,
+        ];
+        yield 'plain' => [new ComponentKey(Envelope::class), null];
+    }
+
+    #[DataProvider('refusals')]
+    public function testARefusedKeyIsLeftToTheNextResolver(ComponentKey $key, ?string $warning): void
+    {
+        $resolver = new Resolver\Generics();
+        $resolver->setLogger($this->trackingLogger());
+        if ($warning !== null) {
+            $this->expectLogEntry($warning, 'warning');
+        }
+        $assembler = new Assembler();
+
+        $this->assertFalse($resolver->resolveKey($key, $assembler));
+        $this->assertSame([], $assembler->getSpecification()->schemas);
+    }
+
+    public function testEachCopyIsAnInstanceOfItsOwn(): void
+    {
+        $assembler = new Assembler();
+        $assembler->collect(new \ReflectionClass(Envelope::class));
+        $resolver = new Resolver\Generics();
+
+        $this->assertTrue($resolver->resolveKey(new ComponentKey(Envelope::class, typeArguments: [Type::object(Customer::class)]), $assembler));
+        $this->assertTrue($resolver->resolveKey(new ComponentKey(Envelope::class, typeArguments: [Type::object(Order::class)]), $assembler));
+
+        [$plain, $customer, $order] = $assembler->getSpecification()->schemas;
+        $this->assertNotSame($plain->properties[0] ?? null, $customer->properties[0] ?? null);
+        $this->assertNotSame($customer->properties[0] ?? null, $order->properties[0] ?? null);
+        $this->assertNull($customer->component);
+        $this->assertSame(Envelope::class . '<' . Customer::class . '>', (string) $customer->getComponentKey());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function build(bool $generics, CollectingLogger $logger): array
+    {
+        $builder = (new Builder())
+            ->setMode(Mode::SPEC)
+            ->setLogger($logger)
+            ->addSource(new \ReflectionClass(Holder::class))
+            ->withSpecification(fn (Specification $specification): Specification => $specification->add(new OA\Info(title: 'Generics', version: '1.0.0')))
+            ->withAugmenters(function (Pipeline $augmenters): Pipeline {
+                // nothing references Holder, so cleanup would remove everything
+                $augmenters->get(Augmenter\Cleanup::class)?->setEnabled(false);
+
+                return $augmenters;
+            });
+        if ($generics) {
+            $builder->withResolver(fn (Resolver $resolver): Resolver => $resolver->withResolvers(
+                fn (TypedList $resolvers): TypedList => $resolvers->add(new Resolver\Generics()),
+            ));
+        }
+
+        return $builder->build()->toArray();
+    }
+}

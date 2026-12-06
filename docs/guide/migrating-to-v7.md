@@ -556,8 +556,8 @@ reflectors rather than their native types, and `extractNamedTypes()` is removed.
 `getPropertyTypes()` is no longer called. `Resolver` implements `TypeResolverAwareInterface`, and
 the builder hands it its type resolver. `isUntyped()` is true for more schemas: only a `ref`, or a
 type, `oneOf`, `allOf` or `anyOf` the author wrote out, makes it false. A subclass that declares
-`setTypeResolver()`, `getTypeResolver()`, `setLogger()`, `classesOf()` or `components()`, or a
-`$typeResolver` or `$classesByReflector` property, needs the signature and type `Resolver` gives
+`setTypeResolver()`, `getTypeResolver()`, `setLogger()`, `keysOf()` or `components()`, or a
+`$typeResolver` or `$keysByReflector` property, needs the signature and type `Resolver` gives
 them.
 
 `Resolver::resolve()` marks each component it adds with `true` under `Resolver::class` in its meta.
@@ -571,6 +571,18 @@ name needs the same signature.
 
 `Specification\ComponentKey` takes a list of type arguments as an optional third constructor
 argument, and has them in a new property, `typeArguments`. A key with type arguments is not plain.
+`ComponentKey::fromRef()` returns `null` for a ref containing `<`, `>`, `{` or `}`.
+
+`Resolver\Generics` is new and not in the default resolver chain; see
+[Generic classes](./extension-points#generic-classes). Without it, a use of a generic class
+references the plain class, as before.
+
+`Type\TypeResolver::resolve()` and `getDocblockType()` take the key of the component a member is
+read in as an optional second argument, and `templatesOf()` is new. `Type\SchemaType` has a new
+public property, `typeArguments`. A subclass that declares any of these needs the signature and
+type they now have.
+
+`radebatz/type-info-extras` is now required at `^1.1`.
 
 ## Preparing for 8.0
 
