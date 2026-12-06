@@ -193,8 +193,8 @@ class Builder
     /**
      * Read PHP types with this resolver.
      *
-     * It is handed to each augmenter, resolver and merger implementing
-     * `TypeResolverAwareInterface` when the build runs, and replaces any type resolver set on it
+     * It is handed to the `Resolver`, and to each augmenter, resolver and merger implementing
+     * `TypeResolverAwareInterface`, when the build runs, and replaces any type resolver set on it
      * directly.
      */
     public function setTypeResolver(Type\TypeResolver $typeResolver): static
@@ -564,7 +564,8 @@ class Builder
     /**
      * The type resolver set with `setTypeResolver()`, or a default.
      *
-     * It is handed to each augmenter, resolver and merger implementing `TypeResolverAwareInterface`.
+     * It is handed to the `Resolver`, and to each augmenter, resolver and merger implementing
+     * `TypeResolverAwareInterface`.
      */
     protected function getTypeResolver(): Type\TypeResolver
     {
@@ -690,6 +691,7 @@ class Builder
         $this->shareServices($this->getMergers(), $attributeFactory);
 
         $this->getResolver()->setLogger($this->getLogger());
+        $this->getResolver()->setTypeResolver($this->getTypeResolver());
         $this->getResolver()->resolve($assembler);
         if ($hybrid) {
             $this->doHybridAssemble($specification);

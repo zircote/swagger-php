@@ -6,13 +6,17 @@
 
 namespace OpenApi;
 
+use OpenApi\Contracts\AttributeInterface;
 use OpenApi\Contracts\KeyResolverInterface;
 use OpenApi\Contracts\RefInterface;
 use OpenApi\Contracts\ResolverInterface;
+use OpenApi\Contracts\TypeResolverAwareInterface;
 use OpenApi\Resolver\Reflection;
 use OpenApi\Spec as OA;
 use OpenApi\Specification\ComponentIndex;
 use OpenApi\Specification\ComponentKey;
+use OpenApi\Type\SchemaType;
+use OpenApi\Type\TypeResolver;
 use OpenApi\Utils\AttributeFactory;
 use OpenApi\Utils\TypedList;
 use Psr\Log\LoggerAwareInterface;
@@ -25,18 +29,34 @@ use Psr\Log\LoggerInterface;
  * Two sources are inspected:
  * 1. Ref values that are raw FQCNs (not yet rewritten to `#/components/...` paths), with the
  *    qualifiers of a `Schema\Ref`
- * 2. The PHP types of a schema's documented properties that set no type of their own, and of the
- *    ones its traits add, which are plain keys
+ * 2. The types of a schema's documented properties, and of the ones its traits add, read the way
+ *    `Augmenter\Types` reads them, docblock first. Each class the type names, at any depth, is a
+ *    plain key: `list<Customer>` gives `Customer`
+ *
+ * The second source can ask for more than the document uses: which of the classes
+ * `Augmenter\Types` references depends on what each schema writes out, such as a type of its own.
+ * Rather than repeat that rule here, each component a run adds is marked under `Resolver::class`
+ * in its meta, and `Augmenter\Cleanup` removes a marked component that nothing references,
+ * without reporting it: nobody asked for it.
  *
  * A `KeyResolverInterface` is asked about every key. A resolver implementing `ResolverInterface`
  * alone is asked about plain keys only: it knows the class alone, and would describe the plain
  * class for a key that means another description of it.
  */
-class Resolver implements LoggerAwareInterface
+class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
 {
     use LoggerAwareTrait;
 
     protected const MAX_ITERATIONS = 50;
+
+    protected ?TypeResolver $typeResolver = null;
+
+    /**
+     * The classes each property's type names, kept for the run, since every pass asks again.
+     *
+     * @var \WeakMap<\Reflector, list<class-string>>|null
+     */
+    protected ?\WeakMap $classesByReflector = null;
 
     /**
      * The classes a reference named during the last run, resolved or not.
@@ -51,6 +71,22 @@ class Resolver implements LoggerAwareInterface
     public function __construct(protected TypedList|null $resolvers = null)
     {
         $this->resolvers ??= new TypedList($this->getDefaultResolvers());
+    }
+
+    public function setTypeResolver(TypeResolver $typeResolver): static
+    {
+        $this->typeResolver = $typeResolver;
+        if ($this->logger instanceof LoggerInterface) {
+            $this->typeResolver->setLogger($this->logger);
+        }
+
+        return $this;
+    }
+
+    public function setLogger(LoggerInterface $logger): void
+    {
+        $this->logger = $logger;
+        $this->typeResolver?->setLogger($logger);
     }
 
     /**
@@ -81,10 +117,13 @@ class Resolver implements LoggerAwareInterface
      * The first resolver to claim success will resolve the key. A resolver implementing
      * `LoggerAwareInterface` is given this resolver's logger first. One implementing
      * `ResolverInterface` alone is reported as deprecated, once per run.
+     *
+     * Each component the run adds is marked under `Resolver::class` in its meta.
      */
     public function resolve(Assembler $assembler): void
     {
         $this->referenced = [];
+        $this->classesByReflector = new \WeakMap();
 
         if ($this->resolvers->count() === 0) {
             $this->findUnresolved($assembler->getSpecification(), $assembler->getAttributeFactory());
@@ -103,6 +142,7 @@ class Resolver implements LoggerAwareInterface
         }
 
         $specification = $assembler->getSpecification();
+        $before = $this->components($specification);
 
         // keys no resolver was able to handle; not worth another attempt in this run
         $attempted = [];
@@ -146,6 +186,12 @@ class Resolver implements LoggerAwareInterface
                 $attempted[$id] = true;
             }
         } while ($resolved);
+
+        foreach ($this->components($specification) as $component => $true) {
+            if (!isset($before[$component])) {
+                $component->setMeta(self::class, true);
+            }
+        }
     }
 
     /**
@@ -186,6 +232,36 @@ class Resolver implements LoggerAwareInterface
                 ]);
             }
         }
+    }
+
+    /**
+     * The type resolver set with `setTypeResolver()`, or a default made on first use.
+     */
+    protected function getTypeResolver(): TypeResolver
+    {
+        if (!$this->typeResolver instanceof TypeResolver) {
+            $this->setTypeResolver(new TypeResolver());
+        }
+
+        return $this->typeResolver ?? throw new \LogicException('No type resolver');
+    }
+
+    /**
+     * The components the specification holds.
+     *
+     * @return \WeakMap<AttributeInterface, true>
+     */
+    protected function components(Specification $specification): \WeakMap
+    {
+        /** @var \WeakMap<AttributeInterface, true> $components */
+        $components = new \WeakMap();
+        foreach (Specification\ComponentName::BUCKETS as $bucket) {
+            foreach ($specification->{$bucket} as $component) {
+                $components[$component] = true;
+            }
+        }
+
+        return $components;
     }
 
     /**
@@ -233,47 +309,69 @@ class Resolver implements LoggerAwareInterface
     }
 
     /**
-     * The classes of the PHP types a ref will be inferred from, collected in advance.
+     * The classes of the PHP types a ref may be inferred from, collected in advance.
      *
      * The resolver runs before the augmenters, so a ref inferred from a PHP type does not exist yet.
+     * Every class a documented property's type names is collected, whether `Augmenter\Types` will
+     * reference it or not; see the class docblock for what happens to one it does not.
      *
      * @param array<string, ComponentKey> $unresolved
      */
     protected function collectFromReflectors(Specification $specification, ComponentIndex $index, array &$unresolved, AttributeFactory $attributeFactory): void
     {
+        $this->classesByReflector ??= new \WeakMap();
         foreach ($specification->schemas as $schema) {
-            foreach ($this->getPropertyTypes($schema, $attributeFactory) as $type) {
-                if ($type->isBuiltin()) {
-                    continue;
-                }
-
-                $fqcn = $type->getName();
-                if (!class_exists($fqcn) && !interface_exists($fqcn) && !enum_exists($fqcn)) {
-                    continue;
-                }
-
-                $key = new ComponentKey($fqcn);
-                if (!$index->hasKey($key)) {
-                    $unresolved[$fqcn] = $key;
+            foreach ($this->getPropertyReflectors($schema, $attributeFactory) as $reflector) {
+                $this->classesByReflector[$reflector] ??= array_values(array_unique($this->classesOf($this->getTypeResolver()->resolve($reflector))));
+                foreach ($this->classesByReflector[$reflector] as $class) {
+                    $key = new ComponentKey($class);
+                    if (!$index->hasKey($key)) {
+                        $unresolved[$class] = $key;
+                    }
                 }
             }
         }
     }
 
     /**
-     * The PHP types of the schema's properties that leave their type to the PHP declaration.
+     * The classes, interfaces and enums a type names, itself or in a type nested in it.
      *
-     * Only a property attribute on a PHP property or promoted parameter counts, and only where its
-     * schema says nothing about the type yet. A public property without one is not documented, and a
-     * schema built elsewhere, by a resolver from another description of the class, has no
-     * reflectors on its properties.
+     * @return list<class-string>
+     */
+    protected function classesOf(?SchemaType $type): array
+    {
+        if (!$type instanceof SchemaType) {
+            return [];
+        }
+
+        $classes = [];
+        if ($type->isRef()) {
+            $class = ltrim($type->type, '\\');
+            if (class_exists($class) || interface_exists($class) || enum_exists($class)) {
+                $classes[] = $class;
+            }
+        }
+        foreach ($type->nested() as $nested) {
+            $classes = [...$classes, ...$this->classesOf($nested)];
+        }
+
+        return $classes;
+    }
+
+    /**
+     * The PHP properties and promoted parameters of the schema's properties that may take their type from the PHP declaration.
+     *
+     * Only a property attribute on a PHP property or promoted parameter counts, and only where
+     * `isUntyped()` says `Augmenter\Types` may type it. A public property without one is not
+     * documented, and a schema built elsewhere, by a resolver from another description of the
+     * class, has no reflectors on its properties.
      *
      * The properties of the class's traits count too: `Augmenter\Inheritance\Schemas` merges them
      * into the schema only after the resolver has run.
      *
-     * @return list<\ReflectionNamedType>
+     * @return list<\ReflectionProperty|\ReflectionParameter>
      */
-    protected function getPropertyTypes(OA\Schema $schema, AttributeFactory $attributeFactory): array
+    protected function getPropertyReflectors(OA\Schema $schema, AttributeFactory $attributeFactory): array
     {
         $reflectors = [];
         foreach ([...$schema->properties ?? [], ...$this->getTraitProperties($schema, $attributeFactory)] as $property) {
@@ -294,14 +392,7 @@ class Resolver implements LoggerAwareInterface
         ));
         usort($reflectors, static fn (\Reflector $left, \Reflector $right): int => ($declared[$left->getName()] ?? PHP_INT_MAX) <=> ($declared[$right->getName()] ?? PHP_INT_MAX));
 
-        $types = [];
-        foreach ($reflectors as $reflector) {
-            foreach ($this->extractNamedTypes($reflector->getType()) as $type) {
-                $types[] = $type;
-            }
-        }
-
-        return $types;
+        return $reflectors;
     }
 
     /**
@@ -330,45 +421,19 @@ class Resolver implements LoggerAwareInterface
     }
 
     /**
-     * Whether the schema leaves its type to the PHP declaration.
+     * Whether `Augmenter\Types` may type the schema, or part of it, from the PHP declaration.
      *
-     * Mirrors the checks `Augmenter\Types` makes before it adds a `$ref`, in `augmentProperty()`,
-     * `mergeIntoSchema()` and `inferSchemaType()`; a change to one belongs in the other.
+     * It types nothing for a schema with a `ref`, or with a type, `oneOf`, `allOf` or `anyOf` its
+     * author wrote out; a `Schema\Items` is an array by its class, not by its author. What it does
+     * with the rest, such as `items` with a `ref` of their own or an `enum`, is not repeated here:
+     * a class it ends up not referencing is removed again, see the class docblock.
      */
     protected function isUntyped(OA\Schema $schema): bool
     {
         return $schema->ref === null
-            && $schema->enum === null
-            && !$schema instanceof OA\Schema\Items
-            && $schema->type === null
+            && ($schema->type === null || $schema instanceof OA\Schema\Items)
             && $schema->oneOf === null
             && $schema->allOf === null
-            && $schema->anyOf === null
-            && $schema->items === null
-            && !$schema->properties
-            && !$schema->patternProperties;
-    }
-
-    /**
-     * @return list<\ReflectionNamedType>
-     */
-    protected function extractNamedTypes(?\ReflectionType $type): array
-    {
-        if ($type instanceof \ReflectionNamedType) {
-            return [$type];
-        }
-
-        if ($type instanceof \ReflectionUnionType || $type instanceof \ReflectionIntersectionType) {
-            $named = [];
-            foreach ($type->getTypes() as $inner) {
-                if ($inner instanceof \ReflectionNamedType) {
-                    $named[] = $inner;
-                }
-            }
-
-            return $named;
-        }
-
-        return [];
+            && $schema->anyOf === null;
     }
 }
