@@ -7,7 +7,7 @@
 namespace OpenApi\Utils;
 
 /**
- * Safely reflects a class/interface/trait/enum name.
+ * Reflects classes by name, and finds the class and promoted members a reflector belongs to.
  *
  * `class_exists()` and friends normally just answer "does this name resolve", but with
  * autoloading enabled a name that resolves to a file which will not link — a parent class
@@ -38,5 +38,61 @@ class ClassReflector
         } catch (\Throwable $throwable) {
             return [null, $throwable->getMessage()];
         }
+    }
+
+    /**
+     * The class itself, the class declaring a member, or null for a parameter of a function.
+     *
+     * @return \ReflectionClass<object>|null
+     */
+    public static function classOf(\Reflector $reflector): ?\ReflectionClass
+    {
+        if ($reflector instanceof \ReflectionClass) {
+            return $reflector;
+        }
+
+        if ($reflector instanceof \ReflectionMethod || $reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionClassConstant) {
+            return $reflector->getDeclaringClass();
+        }
+
+        if ($reflector instanceof \ReflectionParameter) {
+            $function = $reflector->getDeclaringFunction();
+
+            return $function instanceof \ReflectionMethod ? $function->getDeclaringClass() : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * The property a promoted constructor parameter declares, or null for any other parameter.
+     */
+    public static function promotedProperty(\ReflectionParameter $parameter): ?\ReflectionProperty
+    {
+        if (!$parameter->isPromoted()) {
+            return null;
+        }
+
+        $class = self::classOf($parameter);
+
+        return $class?->hasProperty($parameter->getName()) ? $class->getProperty($parameter->getName()) : null;
+    }
+
+    /**
+     * The constructor parameter that declares a promoted property, or null for any other property.
+     */
+    public static function promotedParameter(\ReflectionProperty $property): ?\ReflectionParameter
+    {
+        if (!$property->isPromoted()) {
+            return null;
+        }
+
+        foreach ($property->getDeclaringClass()->getConstructor()?->getParameters() ?? [] as $parameter) {
+            if ($parameter->getName() === $property->getName()) {
+                return $parameter;
+            }
+        }
+
+        return null;
     }
 }

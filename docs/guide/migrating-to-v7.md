@@ -581,6 +581,13 @@ name needs the same signature.
 `Utils\Pipeline::normaliseConfig()` is removed. `configure()` reads its config with the new
 `Utils\Config::normalise()`, so an override of `normaliseConfig()` is no longer called.
 
+`Type\TypeResolver` reads docblocks with a `Utils\DocBlockParser`, held in `$docBlockParser`. Its
+`$docblockLexer` and `$docblockParser` properties and its `parseDocComment()` method are removed.
+
+`Utils\ClassReflector` has three new public static methods, `classOf()`, `promotedProperty()` and
+`promotedParameter()`. A subclass that declares a method of one of those names needs the same
+signature.
+
 ## Preparing for 8.0
 
 In 8.0 classic is removed, and so is `setMode()`. Spec attributes move from `OpenApi\Spec` to
