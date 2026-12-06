@@ -18,10 +18,10 @@ class CountingWalker extends Walker
         parent::__construct($counting);
     }
 
-    public function visit(string|array $visitee, callable $visitor): void
+    protected function walkSpecification(string|array $visitee, callable $visitor, \SplObjectStorage $seen): void
     {
         $this->counting->countWalk();
 
-        parent::visit($visitee, $visitor);
+        parent::walkSpecification($visitee, $visitor, $seen);
     }
 }

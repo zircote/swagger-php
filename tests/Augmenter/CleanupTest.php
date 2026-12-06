@@ -11,6 +11,7 @@ use OpenApi\Resolver;
 use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use OpenApi\Tests\Concerns\ExpectsLogEntries;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CleanupTest extends TestCase
@@ -153,6 +154,72 @@ final class CleanupTest extends TestCase
 
         // what a kept component references is kept with it
         $this->assertSame(['Orphan', 'Found'], array_map(static fn (OA\Schema $schema): ?string => $schema->component, $spec->schemas));
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function enabledSettings(): iterable
+    {
+        yield 'enabled' => [true];
+        yield 'disabled' => [false];
+    }
+
+    /**
+     * What the resolver added is referenced only once something else reaches it, so a cycle among
+     * such components does not keep itself.
+     */
+    #[DataProvider('enabledSettings')]
+    public function testRemovesACycleOnlyTheResolverAdded(bool $enabled): void
+    {
+        $spec = (new Specification())->add(
+            $this->found('Order', 'Customer'),
+            $this->found('Customer', 'Order'),
+            $this->found('Node', 'Node'),
+        );
+
+        (new Augmenter\Cleanup(enabled: $enabled))($spec);
+
+        $this->assertSame([], $spec->schemas);
+    }
+
+    #[DataProvider('enabledSettings')]
+    public function testKeepsWhatTheResolverAddedReachedThroughOthersLikeIt(bool $enabled): void
+    {
+        $root = new OA\Schema(properties: [
+            new OA\Property(property: 'order', schema: new OA\Schema(ref: '#/components/schemas/Order')),
+        ], component: 'Root');
+        $operation = new OA\Operation(path: '/root', method: 'get', responses: [
+            new OA\Response(response: 200, description: 'OK', content: [
+                new OA\MediaType(mediaType: 'application/json', schema: new OA\Schema(ref: '#/components/schemas/Root')),
+            ]),
+        ]);
+        $spec = (new Specification())->add(
+            $root,
+            $this->found('Order', 'Customer'),
+            $this->found('Customer', 'Order'),
+            $this->found('Address', null),
+            $this->found('Node', 'Node'),
+        );
+        $spec->operations[] = $operation;
+
+        (new Augmenter\Cleanup(enabled: $enabled))($spec);
+
+        $this->assertSame(['Root', 'Order', 'Customer'], array_map(static fn (OA\Schema $schema): ?string => $schema->component, $spec->schemas));
+    }
+
+    #[DataProvider('enabledSettings')]
+    public function testACycleTheResolverAddedGoesWithTheComponentReferencingIt(bool $enabled): void
+    {
+        $orphan = new OA\Schema(properties: [
+            new OA\Property(property: 'order', schema: new OA\Schema(ref: '#/components/schemas/Order')),
+        ], component: 'Orphan');
+        $spec = (new Specification())->add($orphan, $this->found('Order', 'Customer'), $this->found('Customer', 'Order'));
+
+        (new Augmenter\Cleanup(enabled: $enabled))($spec);
+
+        // with removal disabled the orphan stays, and so does what it references
+        $this->assertSame($enabled ? [] : ['Orphan', 'Order', 'Customer'], array_map(static fn (OA\Schema $schema): ?string => $schema->component, $spec->schemas));
     }
 
     public function testKeepsWhatTheResolverAddedWhenMarkedToBeKept(): void
@@ -358,5 +425,17 @@ final class CleanupTest extends TestCase
         $cleanup($spec);
 
         $this->assertSame([], $spec->schemas);
+    }
+
+    /**
+     * A schema the resolver added, referencing the component `$references` names, if any.
+     */
+    private function found(string $component, ?string $references): OA\Schema
+    {
+        $properties = $references !== null
+            ? [new OA\Property(property: 'link', schema: new OA\Schema(ref: '#/components/schemas/' . $references))]
+            : null;
+
+        return (new OA\Schema(properties: $properties, component: $component))->setMeta(Resolver::class, true);
     }
 }

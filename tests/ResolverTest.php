@@ -237,16 +237,19 @@ final class ResolverTest extends TestCase
 
     /**
      * The items are written out with a ref of their own, so the class the docblock names is
-     * chased, then removed again, without a word, since nothing references it.
+     * chased, then removed again, without a word, since nothing references it. That holds for
+     * classes that reference each other or themselves, as `Berth`'s do.
+     *
+     * @param class-string $source
      */
     #[DataProvider('cleanupSettings')]
-    public function testAClassTheDocumentDoesNotUseIsRemovedAgain(bool $enabled): void
+    public function testAClassTheDocumentDoesNotUseIsRemovedAgain(string $source, string $component, bool $enabled): void
     {
         $logger = new CollectingLogger();
         $document = (new Builder())
             ->setMode(Mode::SPEC)
             ->setLogger($logger)
-            ->addSource(new \ReflectionClass(Fixtures\Resolver\Quay::class))
+            ->addSource(new \ReflectionClass($source))
             ->withSpecification(fn (Specification $specification): Specification => $specification->add(new OA\Info(title: 'Resolver', version: '1.0.0')))
             ->withAugmenters(function (Pipeline $augmenters) use ($enabled): Pipeline {
                 $augmenters->get(Augmenter\Cleanup::class)?->setEnabled($enabled);
@@ -256,8 +259,8 @@ final class ResolverTest extends TestCase
             ->build()
             ->toArray();
 
-        // Quay is no one's, and only cleanup removes it; Pallet and the Catalogue it names go either way
-        $this->assertSame($enabled ? [] : ['Quay', 'Manufacturer'], array_keys($document['components']['schemas'] ?? []));
+        // the source is no one's, and only cleanup removes it; what the docblock names goes either way
+        $this->assertSame($enabled ? [] : [$component, 'Manufacturer'], array_keys($document['components']['schemas'] ?? []));
         $this->assertSame(
             $enabled ? ['1 unreferenced component removed; set cleanup.enabled to false to keep it'] : [],
             array_values(array_filter(array_column($logger->entries(), 'message'), static fn (string $message): bool => str_contains($message, 'unreferenced component'))),
@@ -265,12 +268,14 @@ final class ResolverTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{bool}>
+     * @return iterable<string, array{class-string, string, bool}>
      */
     public static function cleanupSettings(): iterable
     {
-        yield 'cleanup enabled' => [true];
-        yield 'cleanup disabled' => [false];
+        yield 'cleanup enabled' => [Fixtures\Resolver\Quay::class, 'Quay', true];
+        yield 'cleanup disabled' => [Fixtures\Resolver\Quay::class, 'Quay', false];
+        yield 'a cycle, cleanup enabled' => [Fixtures\Resolver\Berth::class, 'Berth', true];
+        yield 'a cycle, cleanup disabled' => [Fixtures\Resolver\Berth::class, 'Berth', false];
     }
 
     public function testPropertyTypesAreChasedInDeclarationOrder(): void

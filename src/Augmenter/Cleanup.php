@@ -35,8 +35,10 @@ use Psr\Log\LoggerAwareTrait;
  *
  * A component the `Resolver` added, marked `true` under `Resolver::class` in its meta, was not
  * declared by anyone: the resolver asked for it ahead of knowing whether the document would use it.
- * One that nothing references is removed even with removal disabled, and listed at debug level
- * only. Marked `false` under `metaKey`, it is kept like any other.
+ * It counts as referenced only when something else reaches it, directly or through other such
+ * components, so two that reference only each other go too, and so does one that references
+ * itself. One that is not reached is removed even with removal disabled, and listed at debug
+ * level only. Marked `false` under `metaKey`, it is kept like any other.
  *
  * @implements PipeInterface<Specification>
  */
@@ -115,16 +117,49 @@ class Cleanup implements PipeInterface, LoggerAwareInterface
         return Group::Reduce;
     }
 
+    /**
+     * A ref counts when something other than a component the resolver added holds it. A component
+     * the resolver added counts only once it is referenced that way, directly or through others
+     * like it, so two that reference only each other, or one that references itself, still go.
+     */
     protected function cleanup(Specification $specification): bool
     {
-        $usedRefs = [];
+        // what the resolver added, by ref; kept or unnamed ones are references like any other
+        $added = [];
+        foreach (ComponentName::BUCKETS as $bucket) {
+            foreach ($specification->{$bucket} as $item) {
+                $name = ComponentName::of($item);
+                if ($name !== null && $item->getMeta(Resolver::class) === true && $item->getMeta($this->metaKey) !== false) {
+                    $added[JsonPointer::ref('components', $bucket, $name)][] = $item;
+                }
+            }
+        }
 
-        $specification->getWalker()->eachRef(static function (RefInterface $attribute) use (&$usedRefs): void {
+        if (!$this->enabled && $added === []) {
+            return false;
+        }
+
+        $usedRefs = [];
+        $collect = static function (RefInterface $attribute) use (&$usedRefs): void {
             $ref = $attribute->getRefValue();
             if ($ref !== null) {
                 $usedRefs[$ref] = true;
             }
-        });
+        };
+
+        $walker = $specification->getWalker();
+        $walker->eachRefOutside(array_merge(...array_values($added)), $collect);
+
+        $reached = [];
+        do {
+            $next = array_diff_key(array_intersect_key($added, $usedRefs), $reached);
+            foreach ($next as $ref => $items) {
+                $reached[$ref] = true;
+                foreach ($items as $item) {
+                    $walker->eachRefIn($item, $collect);
+                }
+            }
+        } while ($next !== []);
 
         $removed = false;
         foreach (ComponentName::BUCKETS as $bucket) {

@@ -512,7 +512,8 @@ the `Customer` component its schemas reference. The same goes for a class in an 
 union, at any depth, and for a property whose schema sets `items` or `properties` without a type.
 
 A component the resolver adds that nothing references is removed again, even with
-`cleanup.enabled` set to `false`. It is listed at debug level, and not counted in the notice. Mark
+`cleanup.enabled` set to `false`. That includes two such components that reference only each
+other, and one that references itself. It is listed at debug level, and not counted in the notice. Mark
 it with `setMeta(Cleanup::class, false)` to keep it.
 
 An enum in an array shape, such as `array{status: Status}`, gets a schema of its own, as an enum
@@ -560,6 +561,10 @@ type, `oneOf`, `allOf` or `anyOf` the author wrote out, makes it false. A subcla
 them.
 
 `Resolver::resolve()` marks each component it adds with `true` under `Resolver::class` in its meta.
+
+`Specification\Walker` has two new public methods, `eachRefOutside()` and `eachRefIn()`, and two
+new protected ones, `walkSpecification()` and `refVisitor()`. A subclass that declares a method of
+one of those names needs the same signature.
 
 `Type\SchemaType` has a new public method, `nested()`. A subclass that declares a method of that
 name needs the same signature.

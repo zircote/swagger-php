@@ -313,8 +313,10 @@ meant to nest into an operation.
 
 A component the `Resolver` added, marked `true` under `Resolver::class` in its meta, was not
 declared by anyone: the resolver asked for it ahead of knowing whether the document would use it.
-One that nothing references is removed even with removal disabled, and listed at debug level
-only. Marked `false` under `metaKey`, it is kept like any other.
+It counts as referenced only when something else reaches it, directly or through other such
+components, so two that reference only each other go too, and so does one that references
+itself. One that is not reached is removed even with removal disabled, and listed at debug
+level only. Marked `false` under `metaKey`, it is kept like any other.
 
 #### Config settings
 - **cleanup.enabled** : `bool` · default: `true`  
