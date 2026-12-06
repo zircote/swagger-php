@@ -17,10 +17,10 @@ use OpenApi\Specification\ComponentIndex;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Type\SchemaType;
 use OpenApi\Type\TypeResolver;
+use OpenApi\Type\TypeResolverAwareTrait;
 use OpenApi\Utils\AttributeFactory;
 use OpenApi\Utils\TypedList;
 use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -45,7 +45,7 @@ use Psr\Log\LoggerInterface;
  */
 class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
 {
-    use LoggerAwareTrait;
+    use TypeResolverAwareTrait;
 
     protected const MAX_ITERATIONS = 50;
 
@@ -71,22 +71,6 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     public function __construct(protected TypedList|null $resolvers = null)
     {
         $this->resolvers ??= new TypedList($this->getDefaultResolvers());
-    }
-
-    public function setTypeResolver(TypeResolver $typeResolver): static
-    {
-        $this->typeResolver = $typeResolver;
-        if ($this->logger instanceof LoggerInterface) {
-            $this->typeResolver->setLogger($this->logger);
-        }
-
-        return $this;
-    }
-
-    public function setLogger(LoggerInterface $logger): void
-    {
-        $this->logger = $logger;
-        $this->typeResolver?->setLogger($logger);
     }
 
     /**

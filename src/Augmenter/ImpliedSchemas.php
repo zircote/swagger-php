@@ -13,9 +13,9 @@ use OpenApi\Specification\ComponentKey;
 use OpenApi\Type\SchemaType;
 use OpenApi\Type\TypeMapper;
 use OpenApi\Type\TypeResolver;
+use OpenApi\Type\TypeResolverAwareTrait;
 use OpenApi\Utils\PipeInterface;
 use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerInterface;
 
 /**
  * Adds the schemas the document's types imply but nobody declared.
@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
  */
 class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInterface
 {
-    protected ?LoggerInterface $logger = null;
+    use TypeResolverAwareTrait;
 
     /** @var array<class-string<\UnitEnum>, true> */
     protected array $enums = [];
@@ -65,22 +65,6 @@ class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolve
         }
 
         return null;
-    }
-
-    public function setTypeResolver(TypeResolver $typeResolver): static
-    {
-        $this->typeResolver = $typeResolver;
-        if ($this->logger instanceof LoggerInterface) {
-            $this->typeResolver->setLogger($this->logger);
-        }
-
-        return $this;
-    }
-
-    public function setLogger(LoggerInterface $logger): void
-    {
-        $this->logger = $logger;
-        $this->typeResolver->setLogger($logger);
     }
 
     public function group(): string|\BackedEnum

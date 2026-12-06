@@ -15,10 +15,10 @@ use OpenApi\Specification\ComponentKey;
 use OpenApi\Type\SchemaType;
 use OpenApi\Type\TypeMapper;
 use OpenApi\Type\TypeResolver;
+use OpenApi\Type\TypeResolverAwareTrait;
 use OpenApi\Undefined;
 use OpenApi\Utils\PipeInterface;
 use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerInterface;
 
 /**
  * Infers schema type, format, nullable, items, etc. from PHP type declarations and docblocks.
@@ -31,7 +31,7 @@ use Psr\Log\LoggerInterface;
  */
 class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInterface
 {
-    protected ?LoggerInterface $logger = null;
+    use TypeResolverAwareTrait;
 
     /** the components a class type is looked up in, by its plain key, in the bucket its use means */
     protected ?ComponentIndex $index = null;
@@ -66,22 +66,6 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
         });
 
         return null;
-    }
-
-    public function setTypeResolver(TypeResolver $typeResolver): static
-    {
-        $this->typeResolver = $typeResolver;
-        if ($this->logger instanceof LoggerInterface) {
-            $this->typeResolver->setLogger($this->logger);
-        }
-
-        return $this;
-    }
-
-    public function setLogger(LoggerInterface $logger): void
-    {
-        $this->logger = $logger;
-        $this->typeResolver->setLogger($logger);
     }
 
     public function group(): string|\BackedEnum
