@@ -136,7 +136,7 @@ class Pipeline extends TypedList implements LoggerAwareInterface
      */
     public function configure(array $config): void
     {
-        $config = $this->normaliseConfig($config);
+        $config = Config::normalise($config);
         $applied = [];
 
         $walker = function (object $pipe) use ($config, &$applied): void {
@@ -209,49 +209,5 @@ class Pipeline extends TypedList implements LoggerAwareInterface
         return $group instanceof \BackedEnum
             ? (string) $group->value
             : $group;
-    }
-
-    /**
-     * @param array<int|string, mixed> $config
-     *
-     * @return array<int|string, mixed>
-     */
-    protected function normaliseConfig(array $config): array
-    {
-        $normalised = [];
-        foreach ($config as $key => $value) {
-            if (is_numeric($key)) {
-                $assignment = explode('=', (string) $value);
-                if (2 === count($assignment)) {
-                    // 'operationId.hash=false'
-                    [$key, $value] = $assignment;
-                }
-            }
-
-            if (in_array($value, ['true', 'false'])) {
-                $value = 'true' == $value;
-            }
-
-            $isList = str_ends_with((string) $key, '[]');
-            if ($isList) {
-                $key = substr((string) $key, 0, -2);
-            }
-
-            $path = explode('.', (string) $key);
-            if (2 === count($path)) {
-                // 'operationId.hash' => false: pipe and option
-                if ($isList) {
-                    $normalised[$path[0]][$path[1]][] = $value;
-                } else {
-                    $normalised[$path[0]][$path[1]] = $value;
-                }
-            } elseif ($isList) {
-                $normalised[$key][] = $value;
-            } else {
-                $normalised[$key] = $value;
-            }
-        }
-
-        return $normalised;
     }
 }

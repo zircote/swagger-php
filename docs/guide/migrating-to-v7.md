@@ -578,6 +578,9 @@ one of those names needs the same signature.
 `Type\SchemaType` has a new public method, `nested()`. A subclass that declares a method of that
 name needs the same signature.
 
+`Utils\Pipeline::normaliseConfig()` is removed. `configure()` reads its config with the new
+`Utils\Config::normalise()`, so an override of `normaliseConfig()` is no longer called.
+
 ## Preparing for 8.0
 
 In 8.0 classic is removed, and so is `setMode()`. Spec attributes move from `OpenApi\Spec` to

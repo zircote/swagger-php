@@ -13,6 +13,7 @@ use OpenApi\Analysers\ReflectionAnalyser;
 use OpenApi\Annotations\OpenApi;
 use OpenApi\Loggers\DefaultLogger;
 use OpenApi\Type\TypeInfoTypeResolver;
+use OpenApi\Utils\Config;
 use OpenApi\Utils\Pipeline;
 use OpenApi\Utils\SourceScanner;
 use Psr\Log\LoggerInterface;
@@ -418,42 +419,7 @@ class Generator
      */
     protected function normaliseConfig(array $config): array
     {
-        $normalised = [];
-        foreach ($config as $key => $value) {
-            if (is_numeric($key)) {
-                $token = explode('=', (string) $value);
-                if (2 === count($token)) {
-                    // 'operationId.hash=false'
-                    [$key, $value] = $token;
-                }
-            }
-
-            if (in_array($value, ['true', 'false'])) {
-                $value = 'true' == $value;
-            }
-
-            if ($isList = (str_ends_with((string) $key, '[]'))) {
-                $key = substr((string) $key, 0, -2);
-            }
-            $token = explode('.', (string) $key);
-            if (2 === count($token)) {
-                // 'operationId.hash' => false
-                // namespaced / processor
-                if ($isList) {
-                    $normalised[$token[0]][$token[1]][] = $value;
-                } else {
-                    $normalised[$token[0]][$token[1]] = $value;
-                }
-            } else {
-                if ($isList) {
-                    $normalised[$key][] = $value;
-                } else {
-                    $normalised[$key] = $value;
-                }
-            }
-        }
-
-        return $normalised;
+        return Config::normalise($config);
     }
 
     /**
