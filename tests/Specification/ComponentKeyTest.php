@@ -55,6 +55,12 @@ final class ComponentKeyTest extends TestCase
         $this->assertSame('App\Envelope<' . Article::class . '>{"groups":["light"]}', (string) $key);
     }
 
+    public function testARefWrittenLikeAKeyWithTypeArgumentsOrQualifiersIsNoKey(): void
+    {
+        $this->assertNull(ComponentKey::fromRef('App\Envelope<' . Article::class . '>'));
+        $this->assertNull(ComponentKey::fromRef('App\Author{"groups":["light"]}'));
+    }
+
     public function testTypeArgumentsAreTypes(): void
     {
         $this->expectException(OpenApiException::class);

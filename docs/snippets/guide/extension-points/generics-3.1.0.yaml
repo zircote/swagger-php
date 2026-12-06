@@ -1,0 +1,65 @@
+openapi: 3.1.0
+info:
+  title: Shop
+  version: 1.0.0
+paths:
+  /overview:
+    get:
+      operationId: 99731608e9c86a0e8a604e43e68ce0f7
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+components:
+  schemas:
+    Overview:
+      type: object
+      properties:
+        customers:
+          $ref: '#/components/schemas/PageOf.Customer'
+        orders:
+          $ref: '#/components/schemas/PageOf.Order'
+      required:
+        - customers
+        - orders
+    PageOf.Customer:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Customer'
+        total:
+          type: integer
+      required:
+        - items
+        - total
+    PageOf.Order:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        total:
+          type: integer
+      required:
+        - items
+        - total
+    Customer:
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+        - name
+    Order:
+      type: object
+      properties:
+        number:
+          type: integer
+      required:
+        - number

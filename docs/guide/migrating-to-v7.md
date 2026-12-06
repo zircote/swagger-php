@@ -615,6 +615,21 @@ src/Pet.php`. A logger given to
 
 `Specification\ComponentKey` takes a list of type arguments as an optional third constructor
 argument, and has them in a new property, `typeArguments`. A key with type arguments is not plain.
+`ComponentKey::fromRef()` returns `null` for a ref containing `<`, `>`, `{` or `}`.
+
+`Resolver\Generics` is new and not in the default resolver chain; see
+[Generic classes](./extension-points#generic-classes). Without it, a use of a generic class
+references the plain class, as before.
+
+`Type\TypeResolver::resolve()` and `getDocblockType()` take the key of the component a member is
+read in as an optional second argument, and `templatesOf()` is new. `Type\SchemaType` has a new
+public property, `typeArguments`. A subclass that declares any of these needs the signature and
+type they now have.
+
+`Resolver::classesOf()` is renamed `keysOf()`, and its `$classesByReflector` property
+`$keysByReflector`. A subclass that overrides either needs the new name.
+
+`radebatz/type-info-extras` is now required at `^1.1`.
 
 ## Preparing for 8.0
 

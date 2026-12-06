@@ -12,11 +12,13 @@ use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use OpenApi\Specification\ComponentIndex;
 use OpenApi\Specification\ComponentKey;
+use OpenApi\Specification\ComponentName;
 use OpenApi\Type\SchemaType;
 use OpenApi\Type\TypeMapper;
 use OpenApi\Type\TypeResolver;
 use OpenApi\Type\TypeResolverAwareTrait;
 use OpenApi\Undefined;
+use OpenApi\Utils\JsonPointer;
 use OpenApi\Utils\PipeInterface;
 use Psr\Log\LoggerAwareInterface;
 
@@ -42,6 +44,9 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
     /** @var \SplObjectStorage<OA\Schema, null> schemas whose `type` this augmenter inferred, not the author */
     protected \SplObjectStorage $inferredTypes;
 
+    /** @var \SplObjectStorage<OA\Property, ComponentKey> the key of the generic class's copy each of its properties is described in */
+    protected \SplObjectStorage $owners;
+
     public function __construct(
         protected TypeResolver $typeResolver = new TypeResolver(),
     ) {
@@ -51,6 +56,17 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
     {
         $this->index = $payload->buildComponentIndex();
         $this->inferredTypes = new \SplObjectStorage();
+        $this->owners = new \SplObjectStorage();
+
+        // a generic class's copy reads its properties with the templates bound to its type arguments
+        foreach ($payload->schemas as $schema) {
+            $key = $schema->getComponentKey();
+            if ($key instanceof ComponentKey && $key->typeArguments !== []) {
+                foreach ($schema->properties ?? [] as $property) {
+                    $this->owners->offsetSet($property, $key);
+                }
+            }
+        }
 
         $walker = $payload->getWalker();
         $walker->eachSchema($this->inferSchemaType(...));
@@ -197,7 +213,8 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
             return;
         }
 
-        $resolved = $this->typeResolver->resolve($reflector);
+        $owner = $this->owners->offsetExists($property) ? $this->owners->offsetGet($property) : null;
+        $resolved = $this->typeResolver->resolve($reflector, $owner);
         if (!$resolved instanceof SchemaType) {
             return;
         }
@@ -287,6 +304,24 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
     protected function countComponents(string $class, string $bucket = 'schemas'): int
     {
         return count($this->index?->findAllByKey(new ComponentKey(ltrim($class, '\\')), $bucket) ?? []);
+    }
+
+    /**
+     * The ref to the copy of a generic class for the type's arguments, or null without one.
+     *
+     * A copy is a component of its own, named by then, so the ref points at it by name. Without
+     * one, such as with no resolver making copies, the use is the plain class's.
+     */
+    protected function copyRef(SchemaType $schemaType): ?string
+    {
+        if (!$schemaType->typeArguments || !is_string($schemaType->type)) {
+            return null;
+        }
+
+        $copies = $this->index?->findAllByKey(new ComponentKey(ltrim($schemaType->type, '\\'), typeArguments: $schemaType->typeArguments), 'schemas') ?? [];
+        $name = count($copies) === 1 ? ComponentName::of($copies[0]) : null;
+
+        return $name === null ? null : JsonPointer::ref('components', 'schemas', $name);
     }
 
     /**
@@ -434,10 +469,14 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
 
         if ($schemaType->type !== null) {
             if ($schemaType->isRef()) {
-                // a class is referenced only when it is a component, and never in place of an explicit enum
+                // a class is referenced only when it is a component, and never in place of an explicit enum.
+                // A use with type arguments, such as `Envelope<Customer>`, means its copy where there is one
                 if ($schema->enum === null) {
+                    $copy = $this->copyRef($schemaType);
                     $count = $this->countComponents($schemaType->type);
-                    if ($count === 1) {
+                    if ($copy !== null) {
+                        $schema->ref = $copy;
+                    } elseif ($count === 1) {
                         $schema->ref = $schemaType->type;
                     } elseif ($this->fallsBack($schemaType, $count)) {
                         $this->applySchemaType($schema, $schemaType->unmatched);
