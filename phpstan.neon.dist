@@ -34,3 +34,13 @@ parameters:
             # the classic processors assign Generator::UNDEFINED to annotation properties
             message: '#Property OpenApi\\Annotations.*::\$.* does not accept string.#'
             identifier: assign.propertyType
+        -
+            # symfony/type-info 8.2 makes Type generic; 7.x and 8.0/8.1 do not, so no spelling passes both
+            message: '#generic class Symfony\\Component\\TypeInfo\\Type (but )?does not specify its types: T#'
+            identifier: missingType.generics
+            reportUnmatched: false
+        -
+            # symfony/type-info 8.2 bounds ObjectType's template by object rather than class-string
+            message: '#Type class-string in generic type Symfony\\Component\\TypeInfo\\Type\\ObjectType<class-string>#'
+            identifier: generics.notSubtype
+            reportUnmatched: false
