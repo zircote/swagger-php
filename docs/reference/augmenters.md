@@ -311,6 +311,11 @@ off; the components themselves are listed at debug level. A response component n
 status code is also reported on its own, as a warning, because it is a response that was
 meant to nest into an operation.
 
+A component the `Resolver` added, marked `true` under `Resolver::class` in its meta, was not
+declared by anyone: the resolver asked for it ahead of knowing whether the document would use it.
+One that nothing references is removed even with removal disabled, and listed at debug level
+only. Marked `false` under `metaKey`, it is kept like any other.
+
 #### Config settings
 - **cleanup.enabled** : `bool` · default: `true`  
   Enables/disables removal of unreferenced components.

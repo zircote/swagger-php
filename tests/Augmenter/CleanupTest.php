@@ -7,6 +7,7 @@
 namespace OpenApi\Tests\Augmenter;
 
 use OpenApi\Augmenter;
+use OpenApi\Resolver;
 use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use OpenApi\Tests\Concerns\ExpectsLogEntries;
@@ -117,6 +118,53 @@ final class CleanupTest extends TestCase
         $augmenter($spec);
 
         $this->assertCount(1, $spec->schemas);
+    }
+
+    /**
+     * The resolver asks for components ahead of knowing whether the document uses them, so one it
+     * added that nothing references is removed without being counted in the summary.
+     */
+    public function testRemovesWhatOnlyTheResolverAddedWithoutReportingIt(): void
+    {
+        $found = (new OA\Schema(component: 'Found'))->setMeta(Resolver::class, true);
+        $spec = (new Specification())->add(new OA\Schema(component: 'Orphan'), $found);
+
+        $this->expectLogEntry('1 unreferenced component removed; set cleanup.enabled to false to keep it', 'notice');
+        $this->expectLogEntry('OA\Schema(component: "Orphan") is unreferenced, removed', 'debug');
+        $this->expectLogEntry('OA\Schema(component: "Found") is unreferenced, removed; only the resolver asked for it', 'debug');
+
+        $cleanup = new Augmenter\Cleanup();
+        $cleanup->setLogger($this->trackingLogger());
+        $cleanup($spec);
+
+        $this->assertSame([], $spec->schemas);
+    }
+
+    public function testRemovesWhatOnlyTheResolverAddedWhenDisabled(): void
+    {
+        $orphan = new OA\Schema(properties: [
+            new OA\Property(property: 'found', schema: new OA\Schema(ref: '#/components/schemas/Found')),
+        ], component: 'Orphan');
+        $found = (new OA\Schema(component: 'Found'))->setMeta(Resolver::class, true);
+        $lost = (new OA\Schema(component: 'Lost'))->setMeta(Resolver::class, true);
+        $spec = (new Specification())->add($orphan, $found, $lost);
+
+        (new Augmenter\Cleanup(enabled: false))($spec);
+
+        // what a kept component references is kept with it
+        $this->assertSame(['Orphan', 'Found'], array_map(static fn (OA\Schema $schema): ?string => $schema->component, $spec->schemas));
+    }
+
+    public function testKeepsWhatTheResolverAddedWhenMarkedToBeKept(): void
+    {
+        $found = (new OA\Schema(component: 'Found'))
+            ->setMeta(Resolver::class, true)
+            ->setMeta(Augmenter\Cleanup::class, false);
+        $spec = (new Specification())->add($found);
+
+        (new Augmenter\Cleanup())($spec);
+
+        $this->assertSame([$found], $spec->schemas);
     }
 
     public function testKeepsSchemaReferencedViaAllOf(): void

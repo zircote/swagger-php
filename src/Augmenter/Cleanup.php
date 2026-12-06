@@ -8,6 +8,7 @@ namespace OpenApi\Augmenter;
 
 use OpenApi\Contracts\AttributeInterface;
 use OpenApi\Contracts\RefInterface;
+use OpenApi\Resolver;
 use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use OpenApi\Specification\ComponentName;
@@ -32,6 +33,11 @@ use Psr\Log\LoggerAwareTrait;
  * status code is also reported on its own, as a warning, because it is a response that was
  * meant to nest into an operation.
  *
+ * A component the `Resolver` added, marked `true` under `Resolver::class` in its meta, was not
+ * declared by anyone: the resolver asked for it ahead of knowing whether the document would use it.
+ * One that nothing references is removed even with removal disabled, and listed at debug level
+ * only. Marked `false` under `metaKey`, it is kept like any other.
+ *
  * @implements PipeInterface<Specification>
  */
 class Cleanup implements PipeInterface, LoggerAwareInterface
@@ -43,6 +49,9 @@ class Cleanup implements PipeInterface, LoggerAwareInterface
     /** @var list<AttributeInterface> the components removed so far, in removal order */
     protected array $removed = [];
 
+    /** @var list<AttributeInterface> the components the resolver added that were removed so far, in removal order */
+    protected array $dropped = [];
+
     public function __construct(
         #[Config('Enables/disables removal of unreferenced components.')]
         protected bool $enabled = true,
@@ -53,10 +62,6 @@ class Cleanup implements PipeInterface, LoggerAwareInterface
 
     public function __invoke(mixed $payload): mixed
     {
-        if (!$this->enabled) {
-            return null;
-        }
-
         $settled = false;
         try {
             for ($pass = 0; $pass < self::MAX_ITERATIONS && !$settled; ++$pass) {
@@ -64,8 +69,12 @@ class Cleanup implements PipeInterface, LoggerAwareInterface
             }
         } finally {
             // taken and cleared, so the next build starts empty, also after one that threw
-            $removed = $this->removed;
-            $this->removed = [];
+            [$removed, $dropped] = [$this->removed, $this->dropped];
+            [$this->removed, $this->dropped] = [[], []];
+        }
+
+        foreach ($dropped as $item) {
+            $this->logger?->debug('{subject} is unreferenced, removed', ['subject' => $item, 'hint' => 'only the resolver asked for it', 'at' => $item]);
         }
 
         if ($removed !== []) {
@@ -130,7 +139,7 @@ class Cleanup implements PipeInterface, LoggerAwareInterface
     /**
      * A component with no name is left alone: nothing can reference it, so "unreferenced"
      * says nothing about whether it is wanted. The compiler reports it instead. A component
-     * marked to be kept is left alone too.
+     * marked to be kept is left alone too. With removal disabled, only what the resolver added goes.
      *
      * @param array<string, true> $usedRefs
      */
@@ -140,7 +149,15 @@ class Cleanup implements PipeInterface, LoggerAwareInterface
         foreach ($specification->{$bucket} as $index => $item) {
             $name = ComponentName::of($item);
             $ref = $name !== null ? JsonPointer::ref('components', $bucket, $name) : null;
-            if ($ref !== null && !isset($usedRefs[$ref]) && $item->getMeta($this->metaKey) !== false) {
+            if ($ref === null || isset($usedRefs[$ref]) || $item->getMeta($this->metaKey) === false) {
+                continue;
+            }
+
+            if ($item->getMeta(Resolver::class) === true) {
+                $this->dropped[] = $item;
+                unset($specification->{$bucket}[$index]);
+                $removed = true;
+            } elseif ($this->enabled) {
                 if ($item instanceof OA\Response && preg_match(OA\Response::STATUS_CODE_PATTERN, $name) === 1) {
                     // a response that failed to nest; removing it is right, but not silently
                     $this->logger?->warning('{subject} is a component named after a status code, removed', [

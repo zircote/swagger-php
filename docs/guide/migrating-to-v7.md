@@ -511,6 +511,10 @@ For `/** @var list<Customer> */` on a documented property, a build seeded with a
 the `Customer` component its schemas reference. The same goes for a class in an array shape or a
 union, at any depth, and for a property whose schema sets `items` or `properties` without a type.
 
+A component the resolver adds that nothing references is removed again, even with
+`cleanup.enabled` set to `false`. It is listed at debug level, and not counted in the notice. Mark
+it with `setMeta(Cleanup::class, false)` to keep it.
+
 An enum in an array shape, such as `array{status: Status}`, gets a schema of its own, as an enum
 anywhere else does. It was left out before.
 
@@ -549,8 +553,13 @@ expanded too. To turn generated ids off and keep the templates, set `generate` t
 In `Resolver`, `getPropertyTypes()` is renamed to `getPropertyReflectors()` and returns the
 reflectors rather than their native types, and `extractNamedTypes()` is removed. An override of
 `getPropertyTypes()` is no longer called. `Resolver` implements `TypeResolverAwareInterface`, and
-the builder hands it its type resolver. A subclass that declares a `classesOf()` method or a
-`$typeResolver` property needs the signature and type `Resolver` gives them.
+the builder hands it its type resolver. `isUntyped()` is true for more schemas: only a `ref`, or a
+type, `oneOf`, `allOf` or `anyOf` the author wrote out, makes it false. A subclass that declares
+`setTypeResolver()`, `getTypeResolver()`, `setLogger()`, `classesOf()` or `components()`, or a
+`$typeResolver` or `$classesByReflector` property, needs the signature and type `Resolver` gives
+them.
+
+`Resolver::resolve()` marks each component it adds with `true` under `Resolver::class` in its meta.
 
 `Type\SchemaType` has a new public method, `nested()`. A subclass that declares a method of that
 name needs the same signature.

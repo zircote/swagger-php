@@ -192,7 +192,7 @@ final class ResolverTest extends TestCase
         $this->assertSame(['Shelf', 'Manufacturer'], $this->schemaNames($assembler));
     }
 
-    public function testAPromotedParameterIsChasedAndAnEnumIsNot(): void
+    public function testAPromotedParameterIsChased(): void
     {
         $assembler = $this->assembler(Fixtures\Resolver\Crate::class);
         $spy = new Fixtures\Resolver\CountingResolver();
@@ -200,7 +200,77 @@ final class ResolverTest extends TestCase
         $this->resolver(new Resolver\Reflection(), $spy)->resolve($assembler);
 
         $this->assertSame(['Crate', 'Manufacturer'], $this->schemaNames($assembler));
-        $this->assertSame([], $spy->attempts);
+        // the enum list keeps `Types` from referencing Weight, but the resolver does not know that
+        $this->assertSame([Fixtures\Resolver\Weight::class => 1], $spy->attempts);
+    }
+
+    public function testASubclassNotCallingTheConstructorStillResolves(): void
+    {
+        $resolver = new class () extends Resolver {
+            public function __construct()
+            {
+                /** @var TypedList<ResolverInterface> $resolvers */
+                $resolvers = new TypedList([new Resolver\Reflection()]);
+                $this->resolvers = $resolvers;
+            }
+        };
+        $resolver->setLogger(new CollectingLogger());
+        $assembler = $this->assembler(Fixtures\Resolver\Rack::class);
+
+        $resolver->resolve($assembler);
+
+        $this->assertSame(['Rack', 'Manufacturer', 'Catalogue', 'Crate', 'Pallet'], $this->schemaNames($assembler));
+    }
+
+    public function testEachComponentTheRunAddsIsMarked(): void
+    {
+        $assembler = $this->assembler(Fixtures\Resolver\Rack::class);
+
+        $this->resolver(new Resolver\Reflection())->resolve($assembler);
+
+        $marked = [];
+        foreach ($assembler->getSpecification()->schemas as $schema) {
+            $marked[$schema->component] = $schema->getMeta(Resolver::class);
+        }
+        $this->assertSame(['Rack' => null, 'Manufacturer' => true, 'Catalogue' => true, 'Crate' => true, 'Pallet' => true], $marked);
+    }
+
+    /**
+     * The items are written out with a ref of their own, so the class the docblock names is
+     * chased, then removed again, without a word, since nothing references it.
+     */
+    #[DataProvider('cleanupSettings')]
+    public function testAClassTheDocumentDoesNotUseIsRemovedAgain(bool $enabled): void
+    {
+        $logger = new CollectingLogger();
+        $document = (new Builder())
+            ->setMode(Mode::SPEC)
+            ->setLogger($logger)
+            ->addSource(new \ReflectionClass(Fixtures\Resolver\Quay::class))
+            ->withSpecification(fn (Specification $specification): Specification => $specification->add(new OA\Info(title: 'Resolver', version: '1.0.0')))
+            ->withAugmenters(function (Pipeline $augmenters) use ($enabled): Pipeline {
+                $augmenters->get(Augmenter\Cleanup::class)?->setEnabled($enabled);
+
+                return $augmenters;
+            })
+            ->build()
+            ->toArray();
+
+        // Quay is no one's, and only cleanup removes it; Pallet and the Catalogue it names go either way
+        $this->assertSame($enabled ? [] : ['Quay', 'Manufacturer'], array_keys($document['components']['schemas'] ?? []));
+        $this->assertSame(
+            $enabled ? ['1 unreferenced component removed; set cleanup.enabled to false to keep it'] : [],
+            array_values(array_filter(array_column($logger->entries(), 'message'), static fn (string $message): bool => str_contains($message, 'unreferenced component'))),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function cleanupSettings(): iterable
+    {
+        yield 'cleanup enabled' => [true];
+        yield 'cleanup disabled' => [false];
     }
 
     public function testPropertyTypesAreChasedInDeclarationOrder(): void
