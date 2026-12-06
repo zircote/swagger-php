@@ -9,6 +9,7 @@ namespace OpenApi;
 use OpenApi\Contracts\AttributeInterface;
 use OpenApi\Spec as OA;
 use OpenApi\Specification\ComponentIndex;
+use OpenApi\Specification\ComponentName;
 use OpenApi\Specification\PathItemHierarchy;
 use OpenApi\Specification\Walker;
 
@@ -86,18 +87,8 @@ class Specification
                 $attribute instanceof OA\Server => $this->servers[] = $attribute,
                 $attribute instanceof OA\Tag => $this->tags[] = $attribute,
                 $attribute instanceof OA\ExternalDocumentation => $this->externalDocs[] = $attribute,
-                $attribute instanceof OA\PathItem => $this->pathItems[] = $attribute,
                 $attribute instanceof OA\Operation => $this->operations[] = $attribute,
-                $attribute instanceof OA\Schema => $this->schemas[] = $attribute,
-                $attribute instanceof OA\Response => $this->responses[] = $attribute,
-                $attribute instanceof OA\Parameter => $this->parameters[] = $attribute,
-                $attribute instanceof OA\RequestBody => $this->requestBodies[] = $attribute,
-                $attribute instanceof OA\Header => $this->headers[] = $attribute,
-                $attribute instanceof OA\Security\Scheme => $this->securitySchemes[] = $attribute,
-                $attribute instanceof OA\Link => $this->links[] = $attribute,
-                $attribute instanceof OA\Example => $this->examples[] = $attribute,
-                $attribute instanceof OA\MediaType => $this->mediaTypes[] = $attribute,
-                $attribute instanceof OA\Callback => $this->callbacks[] = $attribute,
+                ($bucket = ComponentName::bucketOf($attribute)) !== null => $this->{$bucket}[] = $attribute,
                 $attribute instanceof OA\Attachable => $this->attachables[] = $attribute,
                 $attribute instanceof OA\Components => $this->addComponentsChildren($attribute),
                 default => throw OpenApiException::fromSource(

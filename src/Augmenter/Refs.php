@@ -165,18 +165,11 @@ class Refs implements PipeInterface, LoggerAwareInterface
      */
     protected function bucketFor(AttributeInterface $attribute): string
     {
-        return match (true) {
-            $attribute instanceof OA\Response => 'responses',
-            $attribute instanceof OA\Parameter => 'parameters',
-            $attribute instanceof OA\RequestBody => 'requestBodies',
-            $attribute instanceof OA\Header => 'headers',
-            $attribute instanceof OA\Link => 'links',
-            $attribute instanceof OA\Example => 'examples',
-            $attribute instanceof OA\PathItem => 'pathItems',
-            $attribute instanceof OA\Callback => 'callbacks',
-            $attribute instanceof OA\Security\Scheme => 'securitySchemes',
-            default => 'schemas',
-        };
+        if ($attribute instanceof OA\MediaType) {
+            return 'schemas';
+        }
+
+        return ComponentName::bucketOf($attribute) ?? 'schemas';
     }
 
     /**

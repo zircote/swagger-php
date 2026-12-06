@@ -229,4 +229,50 @@ final class ComponentNameTest extends TestCase
     {
         $this->assertSame($root, $attribute->isRoot());
     }
+
+    public function testTheTypeTableListsTheBucketsInOrder(): void
+    {
+        $this->assertSame(ComponentName::BUCKETS, array_values(ComponentName::TYPES));
+    }
+
+    public function testEachTypeIsFiledInASpecificationPropertyAndMatchesOnlyItself(): void
+    {
+        foreach (ComponentName::TYPES as $class => $bucket) {
+            $this->assertTrue(property_exists(Specification::class, $bucket), "{$bucket} is a property");
+
+            foreach (array_keys(ComponentName::TYPES) as $other) {
+                $this->assertFalse($other !== $class && is_a($class, $other, true), "{$class} is not a {$other}, so the order of the table does not matter");
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{OA\AbstractAttribute, string|null}>
+     */
+    public static function buckets(): iterable
+    {
+        yield 'schema' => [new OA\Schema(), 'schemas'];
+        yield 'schema subclass' => [new OA\Schema\Items(), 'schemas'];
+        yield 'parameter subclass' => [new OA\Parameter\Query(name: 'page'), 'parameters'];
+        yield 'header parameter is a parameter' => [new OA\Parameter\Header(name: 'X-Id'), 'parameters'];
+        yield 'header' => [new OA\Header(), 'headers'];
+        yield 'security scheme' => [new OA\Security\Scheme(type: 'apiKey'), 'securitySchemes'];
+        yield 'path item' => [new OA\PathItem(), 'pathItems'];
+        yield 'media type shortcut' => [new OA\MediaType\Json(), 'mediaTypes'];
+        yield 'callback' => [new OA\Callback(), 'callbacks'];
+        yield 'operation' => [new OA\Operation\Get(path: '/'), null];
+        yield 'tag' => [new OA\Tag(name: 'pets'), null];
+    }
+
+    #[DataProvider('buckets')]
+    public function testBucketOfFilesEachTypeWhereSpecificationAddPutsIt(OA\AbstractAttribute $attribute, ?string $bucket): void
+    {
+        $this->assertSame($bucket, ComponentName::bucketOf($attribute));
+        $this->assertSame($bucket !== null, ComponentName::isComponentType($attribute));
+
+        if ($bucket !== null) {
+            $spec = (new Specification())->add($attribute);
+            $this->assertSame([$attribute], $spec->{$bucket});
+        }
+    }
 }
