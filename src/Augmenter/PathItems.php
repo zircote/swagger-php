@@ -8,6 +8,7 @@ namespace OpenApi\Augmenter;
 
 use OpenApi\Spec as OA;
 use OpenApi\Specification;
+use OpenApi\Specification\ComponentIndex;
 use OpenApi\Specification\PathItemHierarchy;
 use OpenApi\Utils\PipeInterface;
 
@@ -177,13 +178,14 @@ class PathItems implements PipeInterface
     protected function resolvePathItemPaths(Specification $specification, PathItemHierarchy $hierarchy): void
     {
         $pathsByPathItem = $this->collectOperationPaths($specification, $hierarchy);
+        $index = $specification->buildComponentIndex();
 
         foreach ($specification->pathItems as $pathItem) {
             if ($pathItem->component !== null) {
                 continue;
             }
 
-            $this->mergeAncestorParameters($pathItem, $hierarchy);
+            $this->mergeAncestorParameters($pathItem, $hierarchy, $index);
 
             if (!$this->hasSpecProperties($pathItem)) {
                 continue;
@@ -229,7 +231,14 @@ class PathItems implements PipeInterface
         return $paths;
     }
 
-    protected function mergeAncestorParameters(OA\PathItem $pathItem, PathItemHierarchy $hierarchy): void
+    /**
+     * Adds the parameters of a PathItem's ancestors that it does not declare itself, the nearest
+     * ancestor's first.
+     *
+     * Parameters match by location and name. A parameter that is only a `ref` takes both from its
+     * component, and one with neither cannot match anything, so it is added.
+     */
+    protected function mergeAncestorParameters(OA\PathItem $pathItem, PathItemHierarchy $hierarchy, ComponentIndex $index): void
     {
         $reflector = $pathItem->getClassReflector();
         if (!$reflector instanceof \ReflectionClass) {
@@ -246,24 +255,20 @@ class PathItems implements PipeInterface
 
             $existingKeys = [];
             foreach ($pathItem->parameters ?? [] as $parameter) {
-                $existingKeys[$this->parameterKey($parameter)] = true;
+                $key = $index->parameterKey($parameter);
+                if ($key !== null) {
+                    $existingKeys[$key] = true;
+                }
             }
 
             foreach ($ancestorPathItem->parameters as $parameter) {
-                if (!isset($existingKeys[$this->parameterKey($parameter)])) {
+                $key = $index->parameterKey($parameter);
+                if ($key === null || !isset($existingKeys[$key])) {
                     $pathItem->parameters ??= [];
                     $pathItem->parameters[] = $parameter;
                 }
             }
         }
-    }
-
-    /**
-     * What tells two parameters apart: their name and location.
-     */
-    protected function parameterKey(OA\Parameter $parameter): string
-    {
-        return $parameter->name . ':' . ($parameter->in ?? '');
     }
 
     protected function hasSpecProperties(OA\PathItem $pathItem): bool
