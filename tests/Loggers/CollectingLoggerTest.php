@@ -113,7 +113,10 @@ final class CollectingLoggerTest extends TestCase
             /** @var list<array{level: string, message: string}> */
             public array $entries = [];
 
-            public function log($level, \Stringable|string $message, array $context = []): void
+            /**
+             * @param string|\Stringable $message
+             */
+            public function log($level, $message, array $context = []): void
             {
                 $this->entries[] = ['level' => (string) $level, 'message' => (string) $message];
             }
