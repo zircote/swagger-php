@@ -579,6 +579,9 @@ them.
 new protected ones, `walkSpecification()` and `refVisitor()`. A subclass that declares a method of
 one of those names needs the same signature.
 
+`Specification\ComponentName` has a new public method, `bucketOf()`. A subclass that declares a
+method of that name needs the same signature.
+
 `Type\SchemaType` has a new public method, `nested()`. A subclass that declares a method of that
 name needs the same signature.
 
