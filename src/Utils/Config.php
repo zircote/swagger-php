@@ -44,4 +44,54 @@ class Config
 
         return $found;
     }
+
+    /**
+     * Config as written on the command line or in a config array, nested by pipe and option.
+     *
+     * Accepts `'pipe.option' => value` and `'pipe.option=value'` entries, reads `'true'` and
+     * `'false'` as booleans, and appends to a list for a key ending in `[]`. A key without a dot
+     * is kept at the top level.
+     *
+     * @param array<int|string, mixed> $config
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function normalise(array $config): array
+    {
+        $normalised = [];
+        foreach ($config as $key => $value) {
+            if (is_numeric($key)) {
+                $assignment = explode('=', (string) $value);
+                if (2 === count($assignment)) {
+                    // 'operationId.hash=false'
+                    [$key, $value] = $assignment;
+                }
+            }
+
+            if (in_array($value, ['true', 'false'])) {
+                $value = 'true' == $value;
+            }
+
+            $isList = str_ends_with((string) $key, '[]');
+            if ($isList) {
+                $key = substr((string) $key, 0, -2);
+            }
+
+            $path = explode('.', (string) $key);
+            if (2 === count($path)) {
+                // 'operationId.hash' => false: pipe and option
+                if ($isList) {
+                    $normalised[$path[0]][$path[1]][] = $value;
+                } else {
+                    $normalised[$path[0]][$path[1]] = $value;
+                }
+            } elseif ($isList) {
+                $normalised[$key][] = $value;
+            } else {
+                $normalised[$key] = $value;
+            }
+        }
+
+        return $normalised;
+    }
 }

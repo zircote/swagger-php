@@ -7,6 +7,7 @@
 namespace OpenApi\Tests\Utils;
 
 use OpenApi\Utils\Config;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigTest extends TestCase
@@ -31,6 +32,32 @@ final class ConfigTest extends TestCase
         }
 
         $this->assertEmpty($failures, implode("\n", $failures));
+    }
+
+    /**
+     * @return iterable<string, array{array<int|string, mixed>, array<int|string, mixed>}>
+     */
+    public static function configs(): iterable
+    {
+        yield 'pipe and option' => [['operationIds.hash' => false], ['operationIds' => ['hash' => false]]];
+        yield 'assignment string' => [['operationIds.hash=false'], ['operationIds' => ['hash' => false]]];
+        yield 'boolean strings' => [['cleanup.enabled' => 'true', 'tags.withDescription' => 'false'], ['cleanup' => ['enabled' => true], 'tags' => ['withDescription' => false]]];
+        yield 'other strings kept' => [['enums.enumNames=x-enum-varnames'], ['enums' => ['enumNames' => 'x-enum-varnames']]];
+        yield 'list option' => [['pathFilter.tags[]=pets', 'pathFilter.tags[]=users'], ['pathFilter' => ['tags' => ['pets', 'users']]]];
+        yield 'top-level key' => [['version' => '3.1.0'], ['version' => '3.1.0']];
+        yield 'top-level list' => [['paths[]' => 'src'], ['paths' => ['src']]];
+        yield 'more than two segments kept at the top level' => [['a.b.c' => 1], ['a.b.c' => 1]];
+        yield 'already nested' => [['tags' => ['whitelist' => ['a']]], ['tags' => ['whitelist' => ['a']]]];
+    }
+
+    /**
+     * @param array<int|string, mixed> $config
+     * @param array<int|string, mixed> $expected
+     */
+    #[DataProvider('configs')]
+    public function testNormaliseNestsByPipeAndOption(array $config, array $expected): void
+    {
+        $this->assertSame($expected, Config::normalise($config));
     }
 
     /**
