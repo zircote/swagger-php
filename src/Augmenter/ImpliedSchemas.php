@@ -114,10 +114,8 @@ class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolve
             $this->enums[$class] = true;
         }
 
-        $this->collectFromType($type->items);
-        $this->collectFromType($type->additionalProperties instanceof SchemaType ? $type->additionalProperties : null);
-        foreach ([...$type->oneOf ?? [], ...$type->allOf ?? [], ...$type->anyOf ?? []] as $member) {
-            $this->collectFromType($member);
+        foreach ($type->nested() as $nested) {
+            $this->collectFromType($nested);
         }
     }
 }

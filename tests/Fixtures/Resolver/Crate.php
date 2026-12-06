@@ -15,7 +15,7 @@ class Crate
         // a promoted parameter, chased by its parameter's type
         #[OA\Property(property: 'maker')]
         public Manufacturer $maker,
-        // an enum list, which the PHP type does not reference
+        // an enum list, which keeps the PHP type from being referenced; chased all the same
         #[OA\Property(property: 'supplier', schema: new OA\Schema(enum: ['acme']))]
         public Weight $supplier,
     ) {

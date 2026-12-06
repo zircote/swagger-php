@@ -75,25 +75,36 @@ class Walker
      */
     public function eachRef(callable $visitor): void
     {
-        $this->visit(AttributeInterface::class, function (AttributeInterface $attribute) use ($visitor): void {
-            if ($attribute instanceof RefInterface && $attribute->getRefValue() !== null) {
-                $visitor($attribute, $attribute);
-            }
+        $this->visit(AttributeInterface::class, $this->refVisitor($visitor));
+    }
 
-            // special case
-            if ($attribute instanceof OA\Schema && $attribute->discriminator instanceof OA\Discriminator) {
-                foreach ($attribute->discriminator->mapping ?? [] as $ref) {
-                    $visitor(new OA\Schema(ref: $ref), $attribute);
-                }
-            }
+    /**
+     * Walk every attribute that has a ref, as `eachRef()` does, but not into the given attributes.
+     *
+     * An excluded attribute and everything it holds are left out, wherever they sit in the
+     * specification.
+     *
+     * @param list<AttributeInterface>                         $excluded
+     * @param callable(RefInterface, AttributeInterface): void $visitor
+     */
+    public function eachRefOutside(array $excluded, callable $visitor): void
+    {
+        $seen = new \SplObjectStorage();
+        foreach ($excluded as $attribute) {
+            $seen->offsetSet($attribute);
+        }
 
-            // special case
-            if ($attribute instanceof OA\Security\Requirement) {
-                foreach (array_keys($attribute->toArray()) as $schemeName) {
-                    $visitor(new OA\Security\Scheme(ref: JsonPointer::ref('components', 'securitySchemes', $schemeName)), $attribute);
-                }
-            }
-        });
+        $this->walkSpecification(AttributeInterface::class, $this->refVisitor($visitor), $seen);
+    }
+
+    /**
+     * Walk every attribute that has a ref, as `eachRef()` does, in the given attribute and what it holds only.
+     *
+     * @param callable(RefInterface, AttributeInterface): void $visitor
+     */
+    public function eachRefIn(AttributeInterface $attribute, callable $visitor): void
+    {
+        $this->walk(AttributeInterface::class, $this->refVisitor($visitor), [$attribute]);
     }
 
     /**
@@ -109,13 +120,7 @@ class Walker
      */
     public function visit(string|array $visitee, callable $visitor): void
     {
-        // one `$seen` for every bucket: an attribute reachable from two of them — an
-        // operation held both directly and inside a path item — is still one attribute
-        $seen = new \SplObjectStorage();
-
-        foreach (get_object_vars($this->specification) as $buckets) {
-            $this->walk($visitee, $visitor, $buckets instanceof AttributeInterface ? [$buckets] : (array) $buckets, $seen);
-        }
+        $this->walkSpecification($visitee, $visitor, new \SplObjectStorage());
     }
 
     /**
@@ -161,6 +166,55 @@ class Walker
                 }
             }
         });
+    }
+
+    /**
+     * Walk the whole specification, skipping what `$seen` already holds.
+     *
+     * One `$seen` serves every bucket: an attribute reachable from two of them, such as an
+     * operation held both directly and inside a path item, is still one attribute.
+     *
+     * @template T of AttributeInterface
+     *
+     * @param class-string<T>|list<class-string<T>> $visitee
+     * @param callable(T): void                     $visitor
+     * @param \SplObjectStorage<object, mixed>      $seen
+     */
+    protected function walkSpecification(string|array $visitee, callable $visitor, \SplObjectStorage $seen): void
+    {
+        foreach (get_object_vars($this->specification) as $buckets) {
+            $this->walk($visitee, $visitor, $buckets instanceof AttributeInterface ? [$buckets] : (array) $buckets, $seen);
+        }
+    }
+
+    /**
+     * The visitor that hands each ref in an attribute, and the attribute it is written on, to `$visitor`.
+     *
+     * @param callable(RefInterface, AttributeInterface): void $visitor
+     *
+     * @return callable(AttributeInterface): void
+     */
+    protected function refVisitor(callable $visitor): callable
+    {
+        return static function (AttributeInterface $attribute) use ($visitor): void {
+            if ($attribute instanceof RefInterface && $attribute->getRefValue() !== null) {
+                $visitor($attribute, $attribute);
+            }
+
+            // special case
+            if ($attribute instanceof OA\Schema && $attribute->discriminator instanceof OA\Discriminator) {
+                foreach ($attribute->discriminator->mapping ?? [] as $ref) {
+                    $visitor(new OA\Schema(ref: $ref), $attribute);
+                }
+            }
+
+            // special case
+            if ($attribute instanceof OA\Security\Requirement) {
+                foreach (array_keys($attribute->toArray()) as $schemeName) {
+                    $visitor(new OA\Security\Scheme(ref: JsonPointer::ref('components', 'securitySchemes', $schemeName)), $attribute);
+                }
+            }
+        };
     }
 
     /**

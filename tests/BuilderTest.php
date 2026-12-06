@@ -602,6 +602,7 @@ final class BuilderTest extends OpenApiTestCase
         $resolver = $this->typeResolverOf($builder->getAugmenters()->get(Types::class));
         $this->assertInstanceOf(TypeResolver::class, $resolver);
         $this->assertSame($resolver, $this->typeResolverOf($builder->getAugmenters()->get(ImpliedSchemas::class)));
+        $this->assertSame($resolver, $this->typeResolverOf($builder->getResolver()));
     }
 
     public function testATypeResolverSetOnTheBuilderReachesTheAugmentersReadingTypes(): void
@@ -617,6 +618,25 @@ final class BuilderTest extends OpenApiTestCase
 
         $this->assertSame($resolver, $this->typeResolverOf($builder->getAugmenters()->get(Types::class)));
         $this->assertSame($resolver, $this->typeResolverOf($builder->getAugmenters()->get(ImpliedSchemas::class)));
+        $this->assertSame($resolver, $this->typeResolverOf($builder->getResolver()));
+    }
+
+    public function testAnEnumInAnArrayShapeIsASchema(): void
+    {
+        $this->allowLogEntry('Document is missing info', 'Document needs at least one of paths, webhooks or components', 'unreferenced');
+        $spec = (new Builder())
+            ->setMode(Mode::SPEC)
+            ->addSource(new \ReflectionClass(Fixtures\Augmenter\EnumInShape::class))
+            ->withAugmenters(fn (Pipeline $augmenters): Pipeline => $augmenters->remove(Augmenter\Cleanup::class))
+            ->setLogger($this->trackingLogger())
+            ->build()
+            ->toArray();
+
+        $this->assertSame(
+            '#/components/schemas/BackedStringEnum',
+            $spec['components']['schemas']['EnumInShape']['properties']['state']['properties']['status']['$ref'] ?? null,
+        );
+        $this->assertArrayHasKey('BackedStringEnum', $spec['components']['schemas']);
     }
 
     /**
