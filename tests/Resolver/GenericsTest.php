@@ -17,6 +17,7 @@ use OpenApi\Specification;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Tests\Concerns\ExpectsLogEntries;
 use OpenApi\Tests\Fixtures\Generics\Bare;
+use OpenApi\Tests\Fixtures\Generics\Courier;
 use OpenApi\Tests\Fixtures\Generics\Customer;
 use OpenApi\Tests\Fixtures\Generics\Envelope;
 use OpenApi\Tests\Fixtures\Generics\Holder;
@@ -48,6 +49,17 @@ final class GenericsTest extends TestCase
         $this->assertSame('#/components/schemas/Customer', $copy['history']['items']['$ref']);
         $this->assertSame('#/components/schemas/EnvelopeOf.Customer', $copy['next']['oneOf'][0]['$ref']);
         $this->assertSame('#/components/schemas/Envelope', $schemas['Envelope']['properties']['next']['oneOf'][0]['$ref']);
+    }
+
+    /**
+     * The plain class is asked for too, and it references itself through `next`, so only the
+     * reference from outside the components the resolver added keeps it.
+     */
+    public function testThePlainClassGoesWhereOnlyCopiesAreUsed(): void
+    {
+        $schemas = $this->build(true, new CollectingLogger(), Courier::class)['components']['schemas'];
+
+        $this->assertSame(['Courier', 'EnvelopeOf.Customer', 'Customer'], array_keys($schemas));
     }
 
     public function testAnArgumentThatIsNoClassKeepsThePlainSchema(): void
@@ -127,14 +139,16 @@ final class GenericsTest extends TestCase
     }
 
     /**
+     * @param class-string $source
+     *
      * @return array<string, mixed>
      */
-    private function build(bool $generics, CollectingLogger $logger): array
+    private function build(bool $generics, CollectingLogger $logger, string $source = Holder::class): array
     {
         $builder = (new Builder())
             ->setMode(Mode::SPEC)
             ->setLogger($logger)
-            ->addSource(new \ReflectionClass(Holder::class))
+            ->addSource(new \ReflectionClass($source))
             ->withSpecification(fn (Specification $specification): Specification => $specification->add(new OA\Info(title: 'Generics', version: '1.0.0')))
             ->withAugmenters(function (Pipeline $augmenters): Pipeline {
                 // nothing references Holder, so cleanup would remove everything

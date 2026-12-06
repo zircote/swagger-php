@@ -582,6 +582,15 @@ read in as an optional second argument, and `templatesOf()` is new. `Type\Schema
 public property, `typeArguments`. A subclass that declares any of these needs the signature and
 type they now have.
 
+New protected members a subclass could clash with:
+
+- `Type\TypeResolver`: `bindings()`, `readDocblockType()`, `plainType()`, `hasTemplate()`, and
+  the properties `$reported` and `$templates`
+- `Augmenter\Types`: `copyRef()`, and the property `$owners`
+- `ComponentNamer\ShortName`: `typeArguments()` and `typeArgumentName()`
+
+A subclass that declares one of them needs the signature and type given here.
+
 `radebatz/type-info-extras` is now required at `^1.1`.
 
 ## Preparing for 8.0
