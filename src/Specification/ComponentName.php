@@ -33,6 +33,27 @@ class ComponentName
     public const BUCKETS = ['schemas', 'responses', 'parameters', 'requestBodies', 'headers', 'securitySchemes', 'links', 'examples', 'pathItems', 'mediaTypes', 'callbacks'];
 
     /**
+     * Every component type, and the bucket it is filed under.
+     *
+     * In the order of `BUCKETS`, which lists the same buckets for callers that only want the names.
+     *
+     * @var array<class-string<AttributeInterface>, string>
+     */
+    public const TYPES = [
+        OA\Schema::class => 'schemas',
+        OA\Response::class => 'responses',
+        OA\Parameter::class => 'parameters',
+        OA\RequestBody::class => 'requestBodies',
+        OA\Header::class => 'headers',
+        OA\Security\Scheme::class => 'securitySchemes',
+        OA\Link::class => 'links',
+        OA\Example::class => 'examples',
+        OA\PathItem::class => 'pathItems',
+        OA\MediaType::class => 'mediaTypes',
+        OA\Callback::class => 'callbacks',
+    ];
+
+    /**
      * The name, or null when the component has none and cannot be referenced.
      *
      * One field on every type, `component`. The historic per-type spellings — `schema`,
@@ -62,21 +83,25 @@ class ComponentName
     }
 
     /**
+     * The bucket a component of this type is filed under, or null when the type is not a component.
+     */
+    public static function bucketOf(AttributeInterface $item): ?string
+    {
+        foreach (self::TYPES as $class => $bucket) {
+            if ($item instanceof $class) {
+                return $bucket;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Whether the type can carry a component name at all.
      */
     public static function isComponentType(AttributeInterface $item): bool
     {
-        return $item instanceof OA\Schema
-            || $item instanceof OA\Response
-            || $item instanceof OA\Parameter
-            || $item instanceof OA\RequestBody
-            || $item instanceof OA\Header
-            || $item instanceof OA\Security\Scheme
-            || $item instanceof OA\Link
-            || $item instanceof OA\Example
-            || $item instanceof OA\PathItem
-            || $item instanceof OA\MediaType
-            || $item instanceof OA\Callback;
+        return self::bucketOf($item) !== null;
     }
 
     /**
