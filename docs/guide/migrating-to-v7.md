@@ -528,6 +528,10 @@ matched by its component's name and location. Before, a path item with a `ref` p
 own left out every `ref` parameter of its ancestors, and a `ref` parameter to the same name and
 location as an ancestor's inline one kept both.
 
+A message logged again in one build, at the same level and with the same text, is logged once.
+The text ends in its location, so the repeat said nothing new. This covers a mistake in a parent
+controller or schema that each child reads again.
+
 ## Changed in 7.14
 
 `Augmenter\PathItems::parameterKey()` is removed. `mergeAncestorParameters()` takes the
@@ -577,6 +581,9 @@ one of those names needs the same signature.
 
 `Type\SchemaType` has a new public method, `nested()`. A subclass that declares a method of that
 name needs the same signature.
+
+`CompilerInterface::validate()` on the built-in compilers returns the messages of that call only.
+Before, a compiler used for more than one document returned the messages of every earlier call too.
 
 `Utils\Pipeline::normaliseConfig()` is removed. `configure()` reads its config with the new
 `Utils\Config::normalise()`, so an override of `normaliseConfig()` is no longer called.

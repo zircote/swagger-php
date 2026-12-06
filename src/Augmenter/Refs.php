@@ -128,16 +128,9 @@ class Refs implements PipeInterface, LoggerAwareInterface
             return;
         }
 
-        // a ref copied with its holder is reported once per place it was written
         $holders = new LocatedHolders($specification);
-        $reported = [];
         foreach ($reports as [$writtenOn, $message, $context]) {
-            $at = $holders->locatedFor($writtenOn);
-            $key = $message . json_encode($context) . $holders->location($writtenOn);
-            if (!isset($reported[$key])) {
-                $reported[$key] = true;
-                $this->logger?->error($message, [...$context, 'at' => $at]);
-            }
+            $this->logger?->error($message, [...$context, 'at' => $holders->locatedFor($writtenOn)]);
         }
     }
 

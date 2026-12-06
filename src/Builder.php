@@ -502,10 +502,17 @@ class Builder
      */
     public function build(): Result
     {
-        return match ($this->mode) {
-            Mode::CLASSIC => $this->doBuildClassic(),
-            default => $this->doBuildSpec($this->mode === Mode::HYBRID),
-        };
+        try {
+            return match ($this->mode) {
+                Mode::CLASSIC => $this->doBuildClassic(),
+                default => $this->doBuildSpec($this->mode === Mode::HYBRID),
+            };
+        } catch (\Throwable $throwable) {
+            // a failed build's messages, already passed on, are neither returned nor repeated by the next
+            $this->getLogger()->drain();
+
+            throw $throwable;
+        }
     }
 
     /**
