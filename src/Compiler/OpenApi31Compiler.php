@@ -9,7 +9,6 @@ namespace OpenApi\Compiler;
 use OpenApi\Contracts\AttributeInterface;
 use OpenApi\Contracts\CompilerInterface;
 use OpenApi\Loggers\CollectingLogger;
-use OpenApi\Loggers\Label;
 use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use OpenApi\Specification\ComponentIndex;
@@ -156,6 +155,7 @@ class OpenApi31Compiler implements CompilerInterface
      */
     public function validate(Specification $specification): array
     {
+        $this->logger->drain();
         $this->walker = $specification->getWalker();
         $this->validating = $specification;
 
@@ -1078,8 +1078,7 @@ class OpenApi31Compiler implements CompilerInterface
     /**
      * Warns about each set property in `$unsupported`, which the compile methods leave out.
      *
-     * Copies of one declaration produce the same message, which is logged once. A schema without a
-     * location of its own is reported at its owner's.
+     * A schema without a location of its own is reported at its owner's.
      *
      * @param array<class-string<OA\AbstractAttribute|Specification>, array<int|string, string>> $unsupported class => property names, or property name => hint
      */
@@ -1090,10 +1089,9 @@ class OpenApi31Compiler implements CompilerInterface
         }
 
         $version = $this->minorVersion();
-        $reported = [];
         $owners = null;
 
-        $check = function (OA\AbstractAttribute|Specification $attribute) use ($specification, $unsupported, $version, &$reported, &$owners): void {
+        $check = function (OA\AbstractAttribute|Specification $attribute) use ($specification, $unsupported, $version, &$owners): void {
             foreach ($unsupported as $class => $properties) {
                 if (!$attribute instanceof $class) {
                     continue;
@@ -1113,18 +1111,13 @@ class OpenApi31Compiler implements CompilerInterface
                         $attribute instanceof OA\AbstractAttribute => $this->located($attribute),
                         default => null,
                     };
-                    // copies of one declaration are reported once
-                    $key = Label::of($attribute) . '|' . $property . '|' . ($at?->getReflector() instanceof \Reflector ? $at->getSourceLocation() : '');
-                    if (!isset($reported[$key])) {
-                        $reported[$key] = true;
-                        $this->logger->warning('{subject} uses {property}, not supported in OpenAPI {version}, omitted', [
-                            'subject' => $attribute,
-                            'property' => $property,
-                            'version' => $version,
-                            'hint' => $hint,
-                            'at' => $at,
-                        ]);
-                    }
+                    $this->logger->warning('{subject} uses {property}, not supported in OpenAPI {version}, omitted', [
+                        'subject' => $attribute,
+                        'property' => $property,
+                        'version' => $version,
+                        'hint' => $hint,
+                        'at' => $at,
+                    ]);
                 }
             }
         };
@@ -1376,19 +1369,13 @@ class OpenApi31Compiler implements CompilerInterface
      * `$ref`.
      *
      * A nested attribute has no source location of its own, so the operation, path
-     * item or component holding it is reported, and the key names the attribute. Copies of
-     * one declaration produce the same message, which is logged once.
+     * item or component holding it is reported, and the key names the attribute.
      */
     protected function validateReferenceSummaries(Specification $specification): void
     {
-        $reported = [];
-        $report = function (OA\AbstractAttribute $holder, array $attributes) use (&$reported): void {
+        $report = function (OA\AbstractAttribute $holder, array $attributes): void {
             foreach ($this->summariesWithoutRef($attributes) as $attribute) {
-                $key = Label::of($attribute) . '|' . $holder->getSourceLocation();
-                if (!isset($reported[$key])) {
-                    $reported[$key] = true;
-                    $this->logger->error('{subject} summary is written only beside $ref, omitted', ['subject' => $attribute, 'at' => $holder]);
-                }
+                $this->logger->error('{subject} summary is written only beside $ref, omitted', ['subject' => $attribute, 'at' => $holder]);
             }
         };
 

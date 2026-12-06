@@ -38,10 +38,11 @@ final class SecurityRequirementsTest extends TestCase
         // not `[]`, which would declare the operation public
         $this->assertNull($only->security);
 
-        $this->assertCount(4, $logger->entries());
+        // built without source locations, the three `bearer` messages read the same and are logged once
+        $this->assertCount(2, $logger->entries());
         $this->assertStringStartsWith(
             'Security requirement "api_key" is a bare scheme name, omitted; use new Security\Requirement(scheme: \'api_key\')',
-            $logger->entries()[2]['message'],
+            $logger->entries()[1]['message'],
         );
     }
 
