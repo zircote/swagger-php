@@ -523,7 +523,15 @@ anywhere else does. It was left out before.
 The members of a union property, such as `Zebra|Apple`, are added as components in the order of
 the union's `oneOf`, which is sorted, rather than in the order they are declared.
 
+In spec and hybrid, a path item takes in its ancestors' parameters with each `ref` parameter
+matched by its component's name and location. Before, a path item with a `ref` parameter of its
+own left out every `ref` parameter of its ancestors, and a `ref` parameter to the same name and
+location as an ancestor's inline one kept both.
+
 ## Changed in 7.14
+
+`Augmenter\PathItems::parameterKey()` is removed. `mergeAncestorParameters()` takes the
+`ComponentIndex` as a third argument and matches parameters with `ComponentIndex::parameterKey()`.
 
 Three augmenters are merged into the one next to them that covers the same part of the document:
 

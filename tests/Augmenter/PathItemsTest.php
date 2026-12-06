@@ -284,6 +284,40 @@ final class PathItemsTest extends TestCase
         $this->assertNotSame($pathItems[0]->parameters[0]->schema ?? null, $pathItems[1]->parameters[0]->schema ?? null);
     }
 
+    public static function refParametersProvider(): \Generator
+    {
+        yield "a ref of its own keeps the ancestors' refs" => [
+            Fixtures\Augmenter\PathItemRefParameterChildController::class,
+            ['Trace', 'Tenant', 'Locale'],
+        ];
+
+        yield "a ref to the same name and location replaces the ancestor's" => [
+            Fixtures\Augmenter\PathItemRefParameterOverrideController::class,
+            ['TenantV2', 'Locale'],
+        ];
+    }
+
+    /**
+     * @param class-string $controller
+     * @param list<string> $expected
+     */
+    #[DataProvider('refParametersProvider')]
+    public function testRefParametersMergeByTheirComponent(string $controller, array $expected): void
+    {
+        $spec = $this->resolve($this->assemble(
+            Fixtures\Augmenter\PathItemRefParameterComponents::class,
+            Fixtures\Augmenter\PathItemRefParameterBaseController::class,
+            $controller,
+        ));
+
+        $pathItem = $this->findPathItemByClass($spec, $controller);
+        $this->assertInstanceOf(OA\PathItem::class, $pathItem);
+        $this->assertSame(
+            array_map(static fn (string $name): string => '#/components/parameters/' . $name, $expected),
+            array_map(static fn (OA\Parameter $parameter): ?string => $parameter->getRefValue(), $pathItem->parameters ?? []),
+        );
+    }
+
     public function testSharedResponseNotOverriddenWhenCodeExists(): void
     {
         $spec = $this->resolve($this->assemble(Fixtures\Augmenter\PathItemSharedResponseController::class));
