@@ -8,6 +8,7 @@ namespace OpenApi\Augmenter;
 
 use OpenApi\Specification;
 use OpenApi\Utils\PipeInterface;
+use OpenApi\Utils\SourceLocation;
 
 /**
  * Adds each tag declared on a method or a class to the operations declared there.
@@ -68,6 +69,6 @@ class OperationTags implements PipeInterface
 
     protected function methodKey(\ReflectionMethod $method): string
     {
-        return $method->getDeclaringClass()->getName() . '::' . $method->getName();
+        return (string) SourceLocation::fromReflector($method)->qualifiedMethod();
     }
 }

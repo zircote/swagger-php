@@ -11,6 +11,7 @@ use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use OpenApi\Type\TypeMapper;
 use OpenApi\Undefined;
+use OpenApi\Utils\ClassReflector;
 use OpenApi\Utils\PipeInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
@@ -144,13 +145,8 @@ class Properties implements PipeInterface, LoggerAwareInterface
      */
     protected function defaultOf(\ReflectionProperty|\ReflectionParameter $reflector): mixed
     {
-        if ($reflector instanceof \ReflectionProperty && $reflector->isPromoted()) {
-            foreach ($reflector->getDeclaringClass()->getConstructor()?->getParameters() ?? [] as $parameter) {
-                if ($parameter->getName() === $reflector->getName()) {
-                    $reflector = $parameter;
-                    break;
-                }
-            }
+        if ($reflector instanceof \ReflectionProperty) {
+            $reflector = ClassReflector::promotedParameter($reflector) ?? $reflector;
         }
 
         if ($reflector instanceof \ReflectionParameter) {

@@ -6,16 +6,11 @@
 
 namespace OpenApi\Type;
 
+use OpenApi\Utils\ClassReflector;
+use OpenApi\Utils\DocBlockParser;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ParamTagValueNode;
-use PHPStan\PhpDocParser\Ast\PhpDoc\PhpDocNode;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ReturnTagValueNode;
 use PHPStan\PhpDocParser\Ast\PhpDoc\VarTagValueNode;
-use PHPStan\PhpDocParser\Lexer\Lexer;
-use PHPStan\PhpDocParser\Parser\ConstExprParser;
-use PHPStan\PhpDocParser\Parser\PhpDocParser;
-use PHPStan\PhpDocParser\Parser\TokenIterator;
-use PHPStan\PhpDocParser\Parser\TypeParser;
-use PHPStan\PhpDocParser\ParserConfig;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Radebatz\TypeInfoExtras\Type\ExplicitType;
@@ -63,17 +58,11 @@ class TypeResolver implements LoggerAwareInterface
 
     protected TypeResolverInterface $declaredTypeResolver;
 
-    protected Lexer $docblockLexer;
-
-    protected PhpDocParser $docblockParser;
+    protected DocBlockParser $docBlockParser;
 
     public function __construct()
     {
-        $config = new ParserConfig([]);
-        $constExprParser = new ConstExprParser($config);
-        $this->docblockLexer = new Lexer($config);
-        $this->docblockParser = new PhpDocParser($config, new TypeParser($config, $constExprParser), $constExprParser);
-
+        $this->docBlockParser = new DocBlockParser();
         $this->typeMapper = new TypeMapper();
         $this->docblockResolver = new StringTypeResolver();
         $this->declaredTypeResolver = new ReflectionTypeResolver();
@@ -101,27 +90,17 @@ class TypeResolver implements LoggerAwareInterface
 
     public function getDocblockType(\Reflector $reflector): ?Type
     {
-        $tagName = match (true) {
-            $reflector instanceof \ReflectionProperty => $reflector->isPromoted()
-                ? '@param'
-                : '@var',
-            $reflector instanceof \ReflectionParameter => '@param',
-            $reflector instanceof \ReflectionFunctionAbstract => '@return',
-            default => null,
-        };
-
-        if ($tagName === null) {
+        if (!$reflector instanceof \ReflectionProperty && !$reflector instanceof \ReflectionParameter && !$reflector instanceof \ReflectionFunctionAbstract) {
             return null;
         }
 
-        $docComment = match (true) {
-            $reflector instanceof \ReflectionProperty => $reflector->isPromoted()
-                && $reflector->getDeclaringClass()->getConstructor() instanceof \ReflectionMethod
-                    ? $reflector->getDeclaringClass()->getConstructor()->getDocComment()
-                    : $reflector->getDocComment(),
-            $reflector instanceof \ReflectionParameter => $reflector->getDeclaringFunction()->getDocComment(),
-            $reflector instanceof \ReflectionFunctionAbstract => $reflector->getDocComment(),
-            default => null,
+        // a promoted property is typed by its constructor's `@param`
+        $owner = $reflector instanceof \ReflectionProperty ? ClassReflector::promotedParameter($reflector) ?? $reflector : $reflector;
+
+        [$tagName, $docComment] = match (true) {
+            $owner instanceof \ReflectionProperty => ['@var', $owner->getDocComment()],
+            $owner instanceof \ReflectionParameter => ['@param', $owner->getDeclaringFunction()->getDocComment()],
+            default => ['@return', $owner->getDocComment()],
         };
 
         if (!$docComment) {
@@ -129,7 +108,7 @@ class TypeResolver implements LoggerAwareInterface
         }
 
         $typeContext = null;
-        foreach ($this->parseDocComment($docComment)->getTagsByName($tagName) as $tag) {
+        foreach ($this->docBlockParser->parsePhpDoc($docComment)?->getTagsByName($tagName) ?? [] as $tag) {
             $tagValue = $tag->value;
 
             if (
@@ -163,11 +142,6 @@ class TypeResolver implements LoggerAwareInterface
             $reflector instanceof \ReflectionFunctionAbstract => $reflector->name . '()',
             default => $reflector::class,
         };
-    }
-
-    protected function parseDocComment(string $docComment): PhpDocNode
-    {
-        return $this->docblockParser->parse(new TokenIterator($this->docblockLexer->tokenize($docComment)));
     }
 
     /**

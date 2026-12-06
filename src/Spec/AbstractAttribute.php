@@ -9,6 +9,7 @@ namespace OpenApi\Spec;
 use OpenApi\Contracts\AttributeInterface;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Undefined;
+use OpenApi\Utils\ClassReflector;
 use OpenApi\Utils\SourceLocation;
 
 abstract class AbstractAttribute implements AttributeInterface
@@ -89,23 +90,7 @@ abstract class AbstractAttribute implements AttributeInterface
      */
     public function getClassReflector(): ?\ReflectionClass
     {
-        $reflector = $this->reflector;
-
-        if ($reflector instanceof \ReflectionClass) {
-            return $reflector;
-        }
-
-        if ($reflector instanceof \ReflectionMethod || $reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionClassConstant) {
-            return $reflector->getDeclaringClass();
-        }
-
-        if ($reflector instanceof \ReflectionParameter) {
-            $function = $reflector->getDeclaringFunction();
-
-            return $function instanceof \ReflectionMethod ? $function->getDeclaringClass() : null;
-        }
-
-        return null;
+        return $this->reflector instanceof \Reflector ? ClassReflector::classOf($this->reflector) : null;
     }
 
     /**

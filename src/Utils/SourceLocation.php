@@ -73,55 +73,37 @@ readonly class SourceLocation implements \Stringable
 
     public static function fromReflector(\Reflector $reflector): self
     {
-        $class = null;
+        $class = ClassReflector::classOf($reflector);
         $method = null;
         $property = null;
         $parameter = null;
         $constant = null;
-        $filename = null;
+        $filename = $class?->getFileName() ?: null;
         $line = null;
-        $namespace = null;
 
         if ($reflector instanceof \ReflectionClass) {
-            $class = $reflector->getName();
-            $namespace = $reflector->getNamespaceName() ?: null;
-            $filename = $reflector->getFileName() ?: null;
             $line = $reflector->getStartLine() ?: null;
         } elseif ($reflector instanceof \ReflectionMethod) {
-            $class = $reflector->getDeclaringClass()->getName();
             $method = $reflector->getName();
-            $namespace = $reflector->getDeclaringClass()->getNamespaceName() ?: null;
             $filename = $reflector->getFileName() ?: null;
             $line = $reflector->getStartLine() ?: null;
         } elseif ($reflector instanceof \ReflectionProperty) {
-            $class = $reflector->getDeclaringClass()->getName();
             $property = $reflector->getName();
-            $namespace = $reflector->getDeclaringClass()->getNamespaceName() ?: null;
-            $filename = $reflector->getDeclaringClass()->getFileName() ?: null;
-            $line = null;
         } elseif ($reflector instanceof \ReflectionParameter) {
             $function = $reflector->getDeclaringFunction();
             $parameter = $reflector->getName();
-            if ($function instanceof \ReflectionMethod) {
-                $class = $function->getDeclaringClass()->getName();
-                $method = $function->getName();
-                $namespace = $function->getDeclaringClass()->getNamespaceName() ?: null;
-            }
+            $method = $function instanceof \ReflectionMethod ? $function->getName() : null;
             $filename = $function->getFileName() ?: null;
             $line = $function->getStartLine() ?: null;
         } elseif ($reflector instanceof \ReflectionClassConstant) {
-            $class = $reflector->getDeclaringClass()->getName();
             $constant = $reflector->getName();
-            $namespace = $reflector->getDeclaringClass()->getNamespaceName() ?: null;
-            $filename = $reflector->getDeclaringClass()->getFileName() ?: null;
-            $line = null;
         }
 
         return new self(
             filename: $filename,
             line: $line,
-            namespace: $namespace,
-            class: $class,
+            namespace: $class?->getNamespaceName() ?: null,
+            class: $class?->getName(),
             method: $method,
             property: $property,
             parameter: $parameter,
