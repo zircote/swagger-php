@@ -99,7 +99,7 @@ class TypeResolver implements LoggerAwareInterface
      * A reflector is resolved once. Asking again gives a copy of the first answer, which the
      * caller can change freely.
      *
-      * The owner is the key of the component the member is described in. A generic class's copy,
+     * The owner is the key of the component the member is described in. A generic class's copy,
      * such as `Envelope<Customer>`, binds the templates of its class to its type arguments, so its
      * members resolve with `T` as `Customer`, and are kept apart from the class's own. See
      * `bindings()` for which members are bound.

@@ -629,6 +629,15 @@ type they now have.
 `Resolver::classesOf()` is renamed `keysOf()`, and its `$classesByReflector` property
 `$keysByReflector`. A subclass that overrides either needs the new name.
 
+New protected members a subclass could clash with:
+
+- `Type\TypeResolver`: `bindings()`, `readDocblockType()`, `plainType()`, `hasTemplate()`, and
+  the properties `$reported` and `$templates`
+- `Augmenter\Types`: `copyRef()`, and the property `$owners`
+- `ComponentNamer\ShortName`: `typeArguments()` and `typeArgumentName()`
+
+A subclass that declares one of them needs the signature and type given here.
+
 `radebatz/type-info-extras` is now required at `^1.1`.
 
 ## Preparing for 8.0
