@@ -20,7 +20,7 @@ final class TypeResolverCacheTest extends TestCase
     {
         $resolver = new TypeResolver();
         $resolver->setLogger($this->trackingLogger());
-        $this->expectLogEntry('Unsupported docblock type "NoSuchClass" on ' . KeywordCase::class . '::$unknown', 'warning');
+        $this->expectLogEntry('Property ' . KeywordCase::class . '::$unknown has an unsupported docblock type "NoSuchClass", ignored', 'warning');
 
         $reflector = new \ReflectionProperty(KeywordCase::class, 'unknown');
         $resolver->resolve($reflector);

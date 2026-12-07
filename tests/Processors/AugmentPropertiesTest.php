@@ -22,7 +22,7 @@ final class AugmentPropertiesTest extends OpenApiTestCase
 {
     public function testAugmentProperties(): void
     {
-        $this->expectLogEntry('Unsupported docblock type "(unknown | null)" on ' . Customer::class . '::$fourthname');
+        $this->expectLogEntry('Property ' . Customer::class . '::$fourthname has an unsupported docblock type "(unknown | null)", ignored');
         $analysis = $this->analysisFromFixtures([
             'Customer.php',
         ], $this->processorPipeline([
@@ -421,8 +421,8 @@ final class AugmentPropertiesTest extends OpenApiTestCase
 
     public function testComplexVarTypeDescription(): void
     {
-        $this->expectLogEntry('Unsupported docblock type "array<int, User>" on ' . ComplexVarTypes::class . '::$userMap');
-        $this->expectLogEntry('Unsupported docblock type "(array<int, User> | User[])" on ' . ComplexVarTypes::class . '::$mixedUserList');
+        $this->expectLogEntry('Property ' . ComplexVarTypes::class . '::$userMap has an unsupported docblock type "array<int, User>", ignored');
+        $this->expectLogEntry('Property ' . ComplexVarTypes::class . '::$mixedUserList has an unsupported docblock type "(array<int, User> | User[])", ignored');
         $analysis = $this->analysisFromFixtures([
             'ComplexVarTypes.php',
         ], $this->processorPipeline([

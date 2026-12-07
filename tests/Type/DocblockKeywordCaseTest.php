@@ -53,7 +53,7 @@ final class DocblockKeywordCaseTest extends TestCase
     {
         $resolver = new TypeResolver();
         $resolver->setLogger($this->trackingLogger());
-        $this->expectLogEntry('Unsupported docblock type "NoSuchClass" on ' . KeywordCase::class . '::$unknown', 'warning');
+        $this->expectLogEntry('Property ' . KeywordCase::class . '::$unknown has an unsupported docblock type "NoSuchClass", ignored', 'warning');
 
         $this->assertNull($resolver->resolve(new \ReflectionProperty(KeywordCase::class, 'unknown')));
     }
@@ -64,7 +64,7 @@ final class DocblockKeywordCaseTest extends TestCase
         $types->setLogger($this->trackingLogger());
         $resolver = new TypeResolver();
         $types->setTypeResolver($resolver);
-        $this->expectLogEntry('Unsupported docblock type "NoSuchClass" on ' . KeywordCase::class . '::$unknown', 'warning');
+        $this->expectLogEntry('Property ' . KeywordCase::class . '::$unknown has an unsupported docblock type "NoSuchClass", ignored', 'warning');
 
         $resolver->resolve(new \ReflectionProperty(KeywordCase::class, 'unknown'));
     }
