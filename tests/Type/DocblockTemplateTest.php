@@ -62,7 +62,10 @@ final class DocblockTemplateTest extends TestCase
             /** @var list<string> */
             public array $messages = [];
 
-            public function log($level, \Stringable|string $message, array $context = []): void
+            /**
+             * @param string|\Stringable $message
+             */
+            public function log($level, $message, array $context = []): void
             {
                 $this->messages[] = (string) $message;
             }
