@@ -2,8 +2,8 @@
 
 How the spec pipeline words its warnings, errors and exceptions, and which level each one takes.
 This covers `Builder`, `Resolver`, the `Assembler`, the augmenters, the merge strategies, the
-compilers, plugins and the `Spec` attributes. Classic keeps its own messages until it is removed
-in 8.0.
+compilers, plugins, the `TypeResolver` and the `Spec` attributes. Classic keeps its own messages
+until it is removed in 8.0, except those from the `TypeResolver`, which it shares.
 
 ## Form
 

@@ -8,6 +8,7 @@ namespace OpenApi\Tests\Type;
 
 use OpenApi\Augmenter;
 use OpenApi\Contracts\TypeResolverAwareInterface;
+use OpenApi\Loggers\RenderingLogger;
 use OpenApi\Resolver;
 use OpenApi\Type\TypeResolver;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -92,7 +93,9 @@ final class TypeResolverAwareTraitTest extends TestCase
 
         $typeResolver = $resolver->typeResolver();
 
-        $this->assertSame($logger, (new \ReflectionProperty($typeResolver, 'logger'))->getValue($typeResolver));
+        $given = (new \ReflectionProperty($typeResolver, 'logger'))->getValue($typeResolver);
+        $this->assertInstanceOf(RenderingLogger::class, $given);
+        $this->assertSame($logger, $given->getDelegate());
     }
 
     public function testALoggerWithoutATypeResolverMakesNone(): void

@@ -6,6 +6,7 @@
 
 namespace OpenApi\Type;
 
+use OpenApi\Loggers\RenderingLogger;
 use OpenApi\Utils\ClassReflector;
 use OpenApi\Utils\DocBlockParser;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ParamTagValueNode;
@@ -13,6 +14,7 @@ use PHPStan\PhpDocParser\Ast\PhpDoc\ReturnTagValueNode;
 use PHPStan\PhpDocParser\Ast\PhpDoc\VarTagValueNode;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Radebatz\TypeInfoExtras\Type\ExplicitType;
 use Radebatz\TypeInfoExtras\Type\IntRangeType;
 use Radebatz\TypeInfoExtras\TypeResolver\StringTypeResolver;
@@ -72,6 +74,16 @@ class TypeResolver implements LoggerAwareInterface
     }
 
     /**
+     * Log to the given logger, rendering the context into each message first.
+     *
+     * A logger that renders already is used as it is.
+     */
+    public function setLogger(LoggerInterface $logger): void
+    {
+        $this->logger = $logger instanceof RenderingLogger ? $logger : new RenderingLogger($logger);
+    }
+
+    /**
      * Resolve the PHP type of a reflector into a SchemaType.
      *
      * A reflector is resolved once. Asking again gives a copy of the first answer, which the
@@ -122,7 +134,11 @@ class TypeResolver implements LoggerAwareInterface
                     return $this->docblockResolver->resolve((string) $tagValue, $typeContext);
                 } catch (\Throwable) {
                     // not only the exceptions the resolver declares: a docblock it fails on must not end the build
-                    $this->logger?->warning(sprintf('Unsupported docblock type "%s" on %s', $tagValue->type, $this->describe($reflector)));
+                    $this->logger?->warning('{subject} has an unsupported docblock type "{type}", ignored', [
+                        'subject' => $reflector,
+                        'type' => (string) $tagValue->type,
+                        'at' => $reflector,
+                    ]);
                 }
             }
         }

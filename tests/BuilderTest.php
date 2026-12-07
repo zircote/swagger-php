@@ -644,7 +644,7 @@ final class BuilderTest extends OpenApiTestCase
      */
     public function testAnUnreadableDocblockTypeIsReportedOnceInABuild(): void
     {
-        $this->expectLogEntry('Unsupported docblock type "NoSuchClass" on ' . Fixtures\Augmenter\UnreadableDocblockType::class . '::$unknown', 'warning');
+        $this->expectLogEntry('Property ' . Fixtures\Augmenter\UnreadableDocblockType::class . '::$unknown has an unsupported docblock type "NoSuchClass", ignored', 'warning');
         $this->allowLogEntry('Document is missing info', 'Document needs at least one of paths, webhooks or components', 'unreferenced');
 
         (new Builder())
