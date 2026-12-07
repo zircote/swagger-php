@@ -89,10 +89,11 @@ and carries spec attributes, so it is collected by reflection and the reference 
 returns `false` when the class yielded no component, and an unresolved reference is reported
 rather than silently dropped.
 
-A resolver is asked about a key, the class plus any qualifiers. It implements
+A resolver is asked about a key, the class plus any type arguments and qualifiers. It implements
 `KeyResolverInterface`, and `Resolver\Concerns\KeyResolverTrait` supplies the method for a class
 name alone. [Describing a class more than once](#describing-a-class-more-than-once) has what a
-key with qualifiers is for.
+key with qualifiers is for, and [Generic classes](#generic-classes) what one with type arguments
+is for.
 
 `Builder::withResolver()` hands the resolver list to a callable. Resolvers are tried in
 order and the first success wins, so one added after the default is
@@ -205,8 +206,9 @@ with `component:`.
 
 Qualifiers map a name to a scalar or a list of scalars, one level deep. Their order does not
 matter, and a list is compared as a set, so `['groups' => ['summary', 'admin']]` and
-`['groups' => ['admin', 'summary']]` are one key. A value whose order matters, such as type
-arguments, goes in as one string.
+`['groups' => ['admin', 'summary']]` are one key. A value whose order matters goes in as one
+string. Type arguments are not qualifiers: a key has them in a list of their own, see
+[Generic classes](#generic-classes).
 
 A key names one component per bucket. Where two components share a key, a `$ref` given as that
 key resolves to neither and logs a warning naming both. A property typed with the class is left
@@ -228,6 +230,33 @@ qualifiers to the next resolver.
 
 ::: info Mode difference
 Keys are read in spec and hybrid mode. Classic mode does not use them.
+:::
+
+## Generic classes
+
+A class with a `@template` docblock tag can be used with type arguments, for example
+`/** @var Page<Customer> */`. By default such a use references the plain class, and `T` inside
+it stays unknown.
+
+`Resolver\Generics` makes a copy of the class for each set of type arguments. It is not
+registered by default, so add it with `withResolver()`:
+
+<<< @/snippets/guide/extension-points/generics.php
+
+That produces:
+
+<<< @/snippets/guide/extension-points/generics-3.1.0.yaml
+
+Each copy has the key of the class with its type arguments, and its properties read `T` as the
+argument. It is named after its key: `Page` with `Customer` is `PageOf.Customer`, and several
+arguments are joined with `-`. Nothing references the plain `Page` here, so it is removed.
+
+For now a copy is made only for a class with an `#[OA\Schema]` of its own, given one class per
+template. Any other use, such as `Page<int>`, references the plain class and logs a warning.
+`T` is bound in the properties the class declares, not in those it inherits.
+
+::: info Mode difference
+Generic classes are read in spec and hybrid mode. Classic mode does not use them.
 :::
 
 ## Mergers

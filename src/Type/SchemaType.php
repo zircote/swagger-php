@@ -6,6 +6,8 @@
 
 namespace OpenApi\Type;
 
+use Symfony\Component\TypeInfo\Type;
+
 /**
  * Value object describing the resolved OpenAPI schema type for a PHP reflector.
  *
@@ -30,6 +32,7 @@ class SchemaType
      * @param list<string>|null        $required             Required property names (from array shapes)
      * @param int|null                 $minLength            String minimum length
      * @param self|null                $unmatched            For a class ref: the type to use where the class matches no component
+     * @param list<Type>|null          $typeArguments        For a class ref to a generic class, such as `Envelope<Customer>`: its type arguments, in order
      */
     public function __construct(
         public string|array|null $type = null,
@@ -47,6 +50,7 @@ class SchemaType
         public ?array $required = null,
         public ?int $minLength = null,
         public ?self $unmatched = null,
+        public ?array $typeArguments = null,
     ) {
     }
 

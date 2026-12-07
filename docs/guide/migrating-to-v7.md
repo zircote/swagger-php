@@ -89,6 +89,7 @@ Everything below still works in v7 and is removed in 8.0.
 | `AttributeFactory::getTokenScanner()` | `AttributeFactory::getSourceInspector()` |
 | `TokenScanner` | `SourceInspector`, the `AttributeFactory` default |
 | `x` on `Security\Requirement` | Nothing. A Security Requirement Object cannot carry extensions, so it is left out with a warning. |
+| `TypeResolver::describe()` | `Loggers\Label::of()`, or the reflector passed in a message's context |
 
 The [Classic Attribute](/reference/attributes), [Docblock Annotation](/reference/annotations) and
 [Processor](/reference/processors) references mark each deprecated class.
@@ -610,6 +611,38 @@ The warning for a docblock type that cannot be resolved names the member first, 
 `Property App\Pet::$name has an unsupported docblock type "Foo", ignored in App\Pet::$name in
 src/Pet.php`. A logger given to
 `Type\TypeResolver::setLogger()` directly gets this text too, with the context already rendered.
+
+## Changed in 7.15
+
+`Specification\ComponentKey` takes a list of type arguments as an optional third constructor
+argument, and has them in a new property, `typeArguments`. A key with type arguments is not plain.
+`ComponentKey::fromRef()` returns `null` for a ref containing `<`, `>`, `{` or `}`.
+
+`Resolver\Generics` is new and not in the default resolver chain; see
+[Generic classes](./extension-points#generic-classes). Without it, a use of a generic class
+references the plain class, as before.
+
+`Type\TypeResolver::resolve()` and `getDocblockType()` take the key of the component a member is
+read in as an optional second argument, and `templatesOf()` is new. `Type\SchemaType` has a new
+public property, `typeArguments`. A subclass that declares any of these needs the signature and
+type they now have.
+
+`Resolver::classesOf()` is renamed `keysOf()`, and its `$classesByReflector` property
+`$keysByReflector`. A subclass that overrides either needs the new name.
+
+New protected members a subclass could clash with:
+
+- `Type\TypeResolver`: `bindings()`, `readDocblockType()`, `plainType()`, `hasTemplate()`, and
+  the properties `$reported`, `$templates` and `$sourceInspector`
+- `Augmenter\Types`: `copyRef()`, and the property `$owners`
+- `ComponentNamer\ShortName`: `typeArguments()` and `typeArgumentName()`
+
+A subclass that declares one of them needs the signature and type given here.
+
+`Type\TypeResolver::describe()` is deprecated, to be removed in 8.0. `Loggers\Label::of()` names a
+member the same way a message does.
+
+`radebatz/type-info-extras` is now required at `^1.1`.
 
 ## Preparing for 8.0
 

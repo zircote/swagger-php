@@ -10,6 +10,11 @@ use OpenApi\Contracts\AttributeInterface;
 use OpenApi\Contracts\ComponentNamerInterface;
 use OpenApi\Spec as OA;
 use OpenApi\Specification\ComponentKey;
+use Symfony\Component\TypeInfo\Type;
+use Symfony\Component\TypeInfo\Type\BuiltinType;
+use Symfony\Component\TypeInfo\Type\CollectionType;
+use Symfony\Component\TypeInfo\Type\GenericType;
+use Symfony\Component\TypeInfo\Type\ObjectType;
 
 /**
  * Names a component after the class or holder member it is declared on.
@@ -23,6 +28,12 @@ use OpenApi\Specification\ComponentKey;
  * A component whose key has qualifiers adds them, so each description of a class gets a name of
  * its own: `-` before each qualifier, `.` between its name and its values, `_` between values.
  * `Author` with groups `admin` and `summary` is `Author-groups.admin_summary`.
+ *
+ * Type arguments come first and read as a phrase: `Envelope` with `Customer` is
+ * `EnvelopeOf.Customer`, several arguments are joined with `-`, and a nested generic reads the
+ * same way, so `Envelope<Page<Customer>>` is `EnvelopeOf.PageOf.Customer`. A list is `ListOf.`,
+ * an array with a key type `MapOf.`, and a builtin is capitalised: `BoxOf.Int`. A class name
+ * never has `.` or `-`, so the name of a copy cannot be a class's.
  */
 class ShortName implements ComponentNamerInterface
 {
@@ -32,8 +43,47 @@ class ShortName implements ComponentNamerInterface
         $key = $component->getComponentKey();
 
         return $name !== null && $key instanceof ComponentKey && !$key->isPlain()
-            ? $name . $this->qualifiers($key)
+            ? $name . $this->typeArguments($key) . $this->qualifiers($key)
             : $name;
+    }
+
+    /**
+     * The type arguments as a phrase, `Of.` and their names joined with `-`, or nothing.
+     */
+    protected function typeArguments(ComponentKey $key): string
+    {
+        return $key->typeArguments === []
+            ? ''
+            : 'Of.' . implode('-', array_map($this->typeArgumentName(...), $key->typeArguments));
+    }
+
+    /**
+     * A class is named like its own component, a builtin capitalised; anything else as cleaned up.
+     */
+    protected function typeArgumentName(Type $type): string
+    {
+        if ($type instanceof GenericType && $type->getWrappedType() instanceof ObjectType) {
+            return $this->typeArgumentName($type->getWrappedType()) . 'Of.' . implode('-', array_map($this->typeArgumentName(...), $type->getVariableTypes()));
+        }
+
+        $wrapped = $type instanceof CollectionType ? $type->getWrappedType() : null;
+        $wrapped = $wrapped instanceof GenericType ? $wrapped->getWrappedType() : $wrapped;
+        // a collection class, such as an iterable `Page<Customer>`, is named as the class it is below
+        if ($type instanceof CollectionType && !$wrapped instanceof ObjectType) {
+            return $type->isList()
+                ? 'ListOf.' . $this->typeArgumentName($type->getCollectionValueType())
+                : 'MapOf.' . $this->typeArgumentName($type->getCollectionKeyType()) . '-' . $this->typeArgumentName($type->getCollectionValueType());
+        }
+
+        if ($type instanceof ObjectType && (class_exists($type->getClassName()) || interface_exists($type->getClassName()))) {
+            return $this->className(new \ReflectionClass($type->getClassName()));
+        }
+
+        if ($type instanceof BuiltinType) {
+            return ucfirst($this->clean($type->getTypeIdentifier()->value));
+        }
+
+        return ucfirst($this->clean((string) $type));
     }
 
     protected function baseName(AttributeInterface $component): ?string
