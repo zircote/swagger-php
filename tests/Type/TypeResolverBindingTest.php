@@ -14,6 +14,7 @@ use OpenApi\Tests\Fixtures\Generics\Envelope;
 use OpenApi\Tests\Fixtures\Generics\Holder;
 use OpenApi\Tests\Fixtures\Generics\Narrowed;
 use OpenApi\Tests\Fixtures\Generics\Order;
+use OpenApi\Tests\Fixtures\Generics\Parcel;
 use OpenApi\Type\TypeResolver;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\TypeInfo\Type;
@@ -48,6 +49,16 @@ final class TypeResolverBindingTest extends TestCase
         $customer = new \ReflectionProperty(Holder::class, 'customer');
 
         $this->assertEquals($resolver->resolve($customer), $resolver->resolve($customer, $this->copy(Order::class)));
+    }
+
+    public function testAMemberATraitAddsIsNotBound(): void
+    {
+        $resolver = new TypeResolver();
+        $owner = new ComponentKey(Parcel::class, typeArguments: [Type::object(Customer::class)]);
+        $tracked = new \ReflectionProperty(Parcel::class, 'tracked');
+
+        $this->assertSame(Customer::class, $resolver->resolve(new \ReflectionProperty(Parcel::class, 'content'), $owner)?->type);
+        $this->assertEquals($resolver->resolve($tracked), $resolver->resolve($tracked, $owner));
     }
 
     public function testAUseOfAGenericClassKeepsItsTypeArguments(): void

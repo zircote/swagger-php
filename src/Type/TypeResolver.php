@@ -6,11 +6,13 @@
 
 namespace OpenApi\Type;
 
+use OpenApi\Contracts\SourceInspectorInterface;
 use OpenApi\Loggers\Label;
 use OpenApi\Loggers\RenderingLogger;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Utils\ClassReflector;
 use OpenApi\Utils\DocBlockParser;
+use OpenApi\Utils\SourceInspector;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ParamTagValueNode;
 use PHPStan\PhpDocParser\Ast\PhpDoc\ReturnTagValueNode;
 use PHPStan\PhpDocParser\Ast\PhpDoc\VarTagValueNode;
@@ -72,9 +74,13 @@ class TypeResolver implements LoggerAwareInterface
 
     protected DocBlockParser $docBlockParser;
 
+    /** Tells a member a class declares itself from one it inherits or takes from a trait. */
+    protected SourceInspectorInterface $sourceInspector;
+
     public function __construct()
     {
         $this->docBlockParser = new DocBlockParser();
+        $this->sourceInspector = new SourceInspector();
         $this->typeMapper = new TypeMapper();
         $this->docblockResolver = new StringTypeResolver();
         $this->declaredTypeResolver = new ReflectionTypeResolver();
@@ -170,8 +176,9 @@ class TypeResolver implements LoggerAwareInterface
      * The types an owner binds the templates of a member's class to.
      *
      * Only an owner with type arguments binds, one per template of its class, and only for a
-     * property or a promoted constructor parameter its class declares itself. An inherited member
-     * and one a trait adds keep their templates.
+     * property or a promoted constructor parameter written in its class's body. An inherited member
+     * and one a trait adds keep their templates: a parent or a trait may declare templates of its
+     * own, which `@extends` or `@use` would bind.
      *
      * @return array<string, Type>
      */
@@ -181,13 +188,18 @@ class TypeResolver implements LoggerAwareInterface
             return [];
         }
 
-        $declaring = match (true) {
-            $reflector instanceof \ReflectionProperty => $reflector->getDeclaringClass()->getName(),
-            $reflector instanceof \ReflectionParameter => ClassReflector::promotedProperty($reflector)?->getDeclaringClass()->getName(),
+        $property = match (true) {
+            $reflector instanceof \ReflectionProperty => $reflector,
+            $reflector instanceof \ReflectionParameter => ClassReflector::promotedProperty($reflector),
             default => null,
         };
         $templates = $this->templatesOf($owner->class);
-        if ($declaring !== $owner->class || count($templates) !== count($owner->typeArguments)) {
+        if (
+            !$property instanceof \ReflectionProperty
+            || count($templates) !== count($owner->typeArguments)
+            || !class_exists($owner->class)
+            || !$this->sourceInspector->declares(new \ReflectionClass($owner->class), $property)
+        ) {
             return [];
         }
 

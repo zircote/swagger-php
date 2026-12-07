@@ -633,7 +633,7 @@ type they now have.
 New protected members a subclass could clash with:
 
 - `Type\TypeResolver`: `bindings()`, `readDocblockType()`, `plainType()`, `hasTemplate()`, and
-  the properties `$reported` and `$templates`
+  the properties `$reported`, `$templates` and `$sourceInspector`
 - `Augmenter\Types`: `copyRef()`, and the property `$owners`
 - `ComponentNamer\ShortName`: `typeArguments()` and `typeArgumentName()`
 
