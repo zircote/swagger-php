@@ -48,9 +48,9 @@ class Config
     /**
      * Config as written on the command line or in a config array, nested by pipe and option.
      *
-     * Accepts `'pipe.option' => value` and `'pipe.option=value'` entries, reads `'true'` and
-     * `'false'` as booleans, and appends to a list for a key ending in `[]`. A key without a dot
-     * is kept at the top level.
+     * Accepts `'pipe.option' => value` and `'pipe.option=value'` entries, the value being everything
+     * after the first `=`, reads `'true'` and `'false'` as booleans, and appends to a list for a key
+     * ending in `[]`. A key without a dot is kept at the top level.
      *
      * @param array<int|string, mixed> $config
      *
@@ -61,7 +61,7 @@ class Config
         $normalised = [];
         foreach ($config as $key => $value) {
             if (is_numeric($key)) {
-                $assignment = explode('=', (string) $value);
+                $assignment = explode('=', (string) $value, 2);
                 if (2 === count($assignment)) {
                     // 'operationId.hash=false'
                     [$key, $value] = $assignment;

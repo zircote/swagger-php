@@ -598,6 +598,13 @@ Before, a compiler used for more than one document returned the messages of ever
 `promotedParameter()`. A subclass that declares a method of one of those names needs the same
 signature.
 
+## Changed output in 7.15
+
+A config option written as `pipe.option=value` whose value contains `=`, such as a `pathFilter`
+pattern with a lookahead, `-c 'pathFilter.paths[]=/(?=v1)/'`, takes effect. Before, it was
+dropped. Spec and hybrid logged `Config key "0" matches no pipe in this pipeline, ignored`, and
+classic logged nothing.
+
 ## Preparing for 8.0
 
 In 8.0 classic is removed, and so is `setMode()`. Spec attributes move from `OpenApi\Spec` to

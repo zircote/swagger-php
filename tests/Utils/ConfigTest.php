@@ -43,6 +43,7 @@ final class ConfigTest extends TestCase
         yield 'assignment string' => [['operationIds.hash=false'], ['operationIds' => ['hash' => false]]];
         yield 'boolean strings' => [['cleanup.enabled' => 'true', 'tags.withDescription' => 'false'], ['cleanup' => ['enabled' => true], 'tags' => ['withDescription' => false]]];
         yield 'other strings kept' => [['enums.enumNames=x-enum-varnames'], ['enums' => ['enumNames' => 'x-enum-varnames']]];
+        yield 'value containing =' => [['pathFilter.paths[]=/(?=v1)/', 'operationIds.hash=false'], ['pathFilter' => ['paths' => ['/(?=v1)/']], 'operationIds' => ['hash' => false]]];
         yield 'list option' => [['pathFilter.tags[]=pets', 'pathFilter.tags[]=users'], ['pathFilter' => ['tags' => ['pets', 'users']]]];
         yield 'top-level key' => [['version' => '3.1.0'], ['version' => '3.1.0']];
         yield 'top-level list' => [['paths[]' => 'src'], ['paths' => ['src']]];
