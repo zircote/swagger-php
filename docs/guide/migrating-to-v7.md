@@ -89,6 +89,7 @@ Everything below still works in v7 and is removed in 8.0.
 | `AttributeFactory::getTokenScanner()` | `AttributeFactory::getSourceInspector()` |
 | `TokenScanner` | `SourceInspector`, the `AttributeFactory` default |
 | `x` on `Security\Requirement` | Nothing. A Security Requirement Object cannot carry extensions, so it is left out with a warning. |
+| `TypeResolver::describe()` | `Loggers\Label::of()`, or the reflector passed in a message's context |
 
 The [Classic Attribute](/reference/attributes), [Docblock Annotation](/reference/annotations) and
 [Processor](/reference/processors) references mark each deprecated class.
@@ -637,6 +638,9 @@ New protected members a subclass could clash with:
 - `ComponentNamer\ShortName`: `typeArguments()` and `typeArgumentName()`
 
 A subclass that declares one of them needs the signature and type given here.
+
+`Type\TypeResolver::describe()` is deprecated, to be removed in 8.0. `Loggers\Label::of()` names a
+member the same way a message does.
 
 `radebatz/type-info-extras` is now required at `^1.1`.
 

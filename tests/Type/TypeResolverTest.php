@@ -11,6 +11,7 @@ use OpenApi\Annotations as OA;
 use OpenApi\Builder;
 use OpenApi\Context;
 use OpenApi\Generator;
+use OpenApi\Loggers\Label;
 use OpenApi\Processors\AugmentSchemas;
 use OpenApi\Processors\MergeIntoOpenApi;
 use OpenApi\Tests\Fixtures\Augmenter\CollectionClasses;
@@ -261,5 +262,29 @@ final class TypeResolverTest extends OpenApiTestCase
         $this->assertSame('object', $typed?->type);
         $this->assertNull($typed->unmatched);
         $this->assertSame(CollectionItem::class, $typed->additionalProperties instanceof SchemaType ? $typed->additionalProperties->type : null);
+    }
+
+    public function testDescribeIsDeprecatedAndStillNamesAMember(): void
+    {
+        $deprecations = [];
+        set_error_handler(static function (int $errno, string $message) use (&$deprecations): bool {
+            if ($errno === E_USER_DEPRECATED) {
+                $deprecations[] = $message;
+            }
+
+            return true;
+        });
+
+        try {
+            $method = new \ReflectionMethod(TypeResolver::class, 'resolve');
+            $described = (new TypeResolver())->describe($method->getParameters()[0]);
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame('$reflector of ' . TypeResolver::class . '::resolve()', $described);
+        $this->assertSame([
+            'Since zircote/swagger-php 7.15: ' . TypeResolver::class . '::describe() is deprecated and will be removed in 8.0; use ' . Label::class . '::of()',
+        ], $deprecations);
     }
 }

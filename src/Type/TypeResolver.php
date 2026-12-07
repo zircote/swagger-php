@@ -6,6 +6,7 @@
 
 namespace OpenApi\Type;
 
+use OpenApi\Loggers\Label;
 use OpenApi\Loggers\RenderingLogger;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Utils\ClassReflector;
@@ -146,14 +147,21 @@ class TypeResolver implements LoggerAwareInterface
 
     /**
      * Name a member for a log message: `Pet::$name`, `Pet::name()`, `$id of Pet::get()`.
+     *
+     * @deprecated since 7.15, removed in 8.0 - use {@see Label::of()}, or pass the reflector in a message's context
      */
     public function describe(\Reflector $reflector): string
     {
+        trigger_deprecation('zircote/swagger-php', '7.15', '%s() is deprecated and will be removed in 8.0; use %s::of()', __METHOD__, Label::class);
+
+        $function = static fn (\ReflectionFunctionAbstract $function): string => $function instanceof \ReflectionMethod
+            ? $function->class . '::' . $function->name . '()'
+            : $function->name . '()';
+
         return match (true) {
             $reflector instanceof \ReflectionProperty => $reflector->class . '::$' . $reflector->name,
-            $reflector instanceof \ReflectionParameter => '$' . $reflector->name . ' of ' . $this->describe($reflector->getDeclaringFunction()),
-            $reflector instanceof \ReflectionMethod => $reflector->class . '::' . $reflector->name . '()',
-            $reflector instanceof \ReflectionFunctionAbstract => $reflector->name . '()',
+            $reflector instanceof \ReflectionParameter => '$' . $reflector->name . ' of ' . $function($reflector->getDeclaringFunction()),
+            $reflector instanceof \ReflectionFunctionAbstract => $function($reflector),
             default => $reflector::class,
         };
     }
