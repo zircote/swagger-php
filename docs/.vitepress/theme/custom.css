@@ -41,3 +41,14 @@
     padding: 2px 12px 2px 0;
     background: none;
 }
+
+/*
+ * The default theme keeps the text at 688px on every page with an outline, even where the
+ * outline is hidden (below 1280px) or the window has room to spare. 784px is the width it
+ * gives a page without a sidebar on a wide screen.
+ */
+@media (min-width: 960px) {
+    .VPDoc.has-aside .container .content .content-container {
+        max-width: 784px;
+    }
+}
