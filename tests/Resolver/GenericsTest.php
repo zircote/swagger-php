@@ -26,7 +26,6 @@ use OpenApi\Utils\Pipeline;
 use OpenApi\Utils\TypedList;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\TypeInfo\Type;
 
 final class GenericsTest extends TestCase
 {
@@ -90,19 +89,19 @@ final class GenericsTest extends TestCase
     public static function refusals(): iterable
     {
         yield 'no templates' => [
-            new ComponentKey(Customer::class, typeArguments: [Type::object(Order::class)]),
+            new ComponentKey(Customer::class, typeArguments: [Order::class]),
             'Type "' . Customer::class . '<' . Order::class . '>" names a class without templates, using the plain schema',
         ];
         yield 'too many arguments' => [
-            new ComponentKey(Envelope::class, typeArguments: [Type::object(Customer::class), Type::object(Order::class)]),
+            new ComponentKey(Envelope::class, typeArguments: [Customer::class, Order::class]),
             'Type "' . Envelope::class . '<' . Customer::class . ',' . Order::class . '>" does not give one type argument per template of its class, using the plain schema',
         ];
         yield 'no schema of its own' => [
-            new ComponentKey(Bare::class, typeArguments: [Type::object(Customer::class)]),
+            new ComponentKey(Bare::class, typeArguments: [Customer::class]),
             'Type "' . Bare::class . '<' . Customer::class . '>" names a class without a schema of its own, using the plain schema; add #[OA\Schema] to Bare',
         ];
         yield 'qualifiers' => [
-            new ComponentKey(Envelope::class, ['groups' => 'admin'], [Type::object(Customer::class)]),
+            new ComponentKey(Envelope::class, ['groups' => 'admin'], [Customer::class]),
             null,
         ];
         yield 'plain' => [new ComponentKey(Envelope::class), null];
@@ -128,8 +127,8 @@ final class GenericsTest extends TestCase
         $assembler->collect(new \ReflectionClass(Envelope::class));
         $resolver = new Resolver\Generics();
 
-        $this->assertTrue($resolver->resolveKey(new ComponentKey(Envelope::class, typeArguments: [Type::object(Customer::class)]), $assembler));
-        $this->assertTrue($resolver->resolveKey(new ComponentKey(Envelope::class, typeArguments: [Type::object(Order::class)]), $assembler));
+        $this->assertTrue($resolver->resolveKey(new ComponentKey(Envelope::class, typeArguments: [Customer::class]), $assembler));
+        $this->assertTrue($resolver->resolveKey(new ComponentKey(Envelope::class, typeArguments: [Order::class]), $assembler));
 
         [$plain, $customer, $order] = $assembler->getSpecification()->schemas;
         $this->assertNotSame($plain->properties[0] ?? null, $customer->properties[0] ?? null);

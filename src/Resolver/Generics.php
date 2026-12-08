@@ -14,6 +14,7 @@ use OpenApi\Spec as OA;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Type\TypeResolver;
 use OpenApi\Type\TypeResolverAwareTrait;
+use OpenApi\Type\TypeStringsTrait;
 use Psr\Log\LoggerAwareInterface;
 use Symfony\Component\TypeInfo\Type;
 use Symfony\Component\TypeInfo\Type\EnumType;
@@ -38,6 +39,7 @@ class Generics implements KeyResolverInterface, TypeResolverAwareInterface, Logg
 {
     use KeyResolverTrait;
     use TypeResolverAwareTrait;
+    use TypeStringsTrait;
 
     public function __construct(protected TypeResolver $typeResolver = new TypeResolver())
     {
@@ -53,7 +55,7 @@ class Generics implements KeyResolverInterface, TypeResolverAwareInterface, Logg
         $refusal = match (true) {
             $templates === [] => ['Type "{type}" names a class without templates, using the plain schema', null],
             count($templates) !== count($key->typeArguments) => ['Type "{type}" does not give one type argument per template of its class, using the plain schema', null],
-            !$this->allClasses($key->typeArguments) => ['Type "{type}" has a type argument that is no class, using the plain schema', 'only classes are supported as type arguments so far'],
+            !$this->allClasses(array_map(self::typeOf(...), $key->typeArguments)) => ['Type "{type}" has a type argument that is no class, using the plain schema', 'only classes are supported as type arguments so far'],
             default => null,
         };
         if ($refusal !== null) {

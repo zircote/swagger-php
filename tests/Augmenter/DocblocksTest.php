@@ -43,6 +43,20 @@ final class DocblocksTest extends TestCase
         $this->assertTrue($spec->operations[0]->deprecated);
     }
 
+    public function testAPropertyBuiltInCodeForAClassTakesNothingFromTheClassDocblock(): void
+    {
+        $property = (new OA\Property(property: 'label'))
+            ->setDocblockType('string')
+            ->setReflector(new \ReflectionClass(Fixtures\Augmenter\DocblockTypes\Member::class));
+        $spec = $this->assemble();
+        $spec->add(new OA\Schema(properties: [$property], component: 'Tagged'));
+
+        (new Augmenter\Docblocks())($spec);
+
+        $this->assertTrue(Undefined::isDefault($property->schema?->description));
+        $this->assertNull($property->schema?->deprecated);
+    }
+
     public function testAugmentsSchemaDescription(): void
     {
         $spec = $this->assemble(Fixtures\Augmenter\DocblockSchema::class);

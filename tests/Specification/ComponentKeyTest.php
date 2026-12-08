@@ -11,6 +11,7 @@ use OpenApi\Spec as OA;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Tests\Fixtures\ClassDescriptions\Article;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\TypeInfo\Type;
 
@@ -34,23 +35,41 @@ final class ComponentKeyTest extends TestCase
 
     public function testTypeArgumentsAreKeptInOrder(): void
     {
-        $key = new ComponentKey('App\Pair', typeArguments: [Type::int(), Type::list(Type::object(Article::class))]);
+        $key = new ComponentKey('App\Pair', typeArguments: ['int', 'list<' . Article::class . '>']);
 
         $this->assertFalse($key->isPlain());
+        $this->assertSame(['int', 'list<' . Article::class . '>'], $key->typeArguments);
         $this->assertSame('App\Pair<int,list<' . Article::class . '>>', (string) $key);
-        $this->assertFalse($key->equals(new ComponentKey('App\Pair', typeArguments: [Type::list(Type::object(Article::class)), Type::int()])));
+        $this->assertFalse($key->equals(new ComponentKey('App\Pair', typeArguments: ['list<' . Article::class . '>', 'int'])));
     }
 
     public function testATypeArgumentIsTheSameWithOrWithoutALeadingBackslash(): void
     {
-        $key = new ComponentKey('App\Envelope', typeArguments: [Type::object(Article::class)]);
+        $key = new ComponentKey('App\Envelope', typeArguments: [Article::class]);
 
-        $this->assertTrue($key->equals(new ComponentKey('App\Envelope', typeArguments: [Type::object('\\' . Article::class)])));
+        $this->assertTrue($key->equals(new ComponentKey('App\Envelope', typeArguments: ['\\' . Article::class])));
+    }
+
+    public function testATypeArgumentIsWrittenOneWay(): void
+    {
+        $key = new ComponentKey('App\Pair', typeArguments: ['array<string,int>', '?int']);
+
+        $this->assertTrue($key->equals(new ComponentKey('App\Pair', typeArguments: ['array<string, int>', 'int|null'])));
+    }
+
+    #[IgnoreDeprecations]
+    public function testATypeArgumentGivenAsATypeIsKeptAsItsString(): void
+    {
+        $this->expectUserDeprecationMessageMatches('/type argument of .*ComponentKey is deprecated/');
+
+        $key = new ComponentKey('App\Envelope', typeArguments: [Type::object('\\' . Article::class)]);
+
+        $this->assertSame([Article::class], $key->typeArguments);
     }
 
     public function testTypeArgumentsComeBeforeTheQualifiers(): void
     {
-        $key = new ComponentKey('App\Envelope', ['groups' => ['light']], [Type::object(Article::class)]);
+        $key = new ComponentKey('App\Envelope', ['groups' => ['light']], [Article::class]);
 
         $this->assertSame('App\Envelope<' . Article::class . '>{"groups":["light"]}', (string) $key);
     }
@@ -66,7 +85,25 @@ final class ComponentKeyTest extends TestCase
         $this->expectException(OpenApiException::class);
         $this->expectExceptionMessage('Component key type arguments of App\Envelope must be a list of types');
 
-        new ComponentKey('App\Envelope', typeArguments: [Article::class]);
+        new ComponentKey('App\Envelope', typeArguments: [42]);
+    }
+
+    #[IgnoreDeprecations]
+    public function testATypeArgumentGivenAsATypeIsCheckedAsItsString(): void
+    {
+        $this->expectException(OpenApiException::class);
+        $this->expectExceptionMessage('Component key type argument "Nope\\Missing" of App\\Envelope is no type');
+
+        // @phpstan-ignore argument.type (a class that does not exist is what is checked)
+        new ComponentKey('App\\Envelope', typeArguments: [Type::object('Nope\\Missing')]);
+    }
+
+    public function testATypeArgumentThatIsNoTypeIsRefused(): void
+    {
+        $this->expectException(OpenApiException::class);
+        $this->expectExceptionMessage('Component key type argument "array<" of App\Envelope is no type');
+
+        new ComponentKey('App\Envelope', typeArguments: ['array<']);
     }
 
     public function testAKeyWithoutQualifiersIsTheClass(): void

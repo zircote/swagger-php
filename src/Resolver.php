@@ -322,6 +322,19 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
                     }
                 }
             }
+
+            foreach ($schema->properties ?? [] as $property) {
+                $docblockType = $property->getDocblockType();
+                if ($docblockType === null || ($property->schema instanceof OA\Schema && !$this->isUntyped($property->schema))) {
+                    continue;
+                }
+
+                foreach ($this->keysOf($this->getTypeResolver()->resolveDocblockType($docblockType, $property->getReflector())) as $key) {
+                    if (!$index->hasKey($key)) {
+                        $unresolved[(string) $key] = $key;
+                    }
+                }
+            }
         }
     }
 
@@ -375,6 +388,7 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
         foreach ([...$schema->properties ?? [], ...$this->getTraitProperties($schema, $attributeFactory)] as $property) {
             $reflector = $property->getReflector();
             if ((!$reflector instanceof \ReflectionProperty && !$reflector instanceof \ReflectionParameter)
+                || $property->getDocblockType() !== null
                 || ($property->schema instanceof OA\Schema && !$this->isUntyped($property->schema))
             ) {
                 continue;

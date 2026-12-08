@@ -149,7 +149,9 @@ class Docblocks implements PipeInterface
             return;
         }
 
-        $docblock = $this->getDocComment($property->schema) ?? $this->getDocComment($property);
+        // a property built in code for a class has the class as its reflector, and the docblock there is the class's own
+        $docblock = $this->getDocComment($property->schema)
+            ?? ($property->getReflector() instanceof \ReflectionClass ? null : $this->getDocComment($property));
         if ($docblock !== null) {
             $this->augmentPropertyDocumentation($property->schema, $docblock);
         }

@@ -50,11 +50,15 @@ use Symfony\Component\TypeInfo\TypeResolver\TypeResolverInterface;
 class TypeResolver implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
+    use TypeStringsTrait;
 
     protected TypeMapper $typeMapper;
 
     /** @var \WeakMap<\Reflector, array<string, ?SchemaType>> what each reflector resolved to, by the key of the owner binding its templates, `''` for none */
     protected \WeakMap $resolved;
+
+    /** @var \WeakMap<\Reflector, array<string, ?SchemaType>> what each docblock type resolved to, by the reflector it was read for */
+    protected \WeakMap $resolvedDocblockTypes;
 
     /** @var \WeakMap<\Reflector, true> the reflectors whose docblock type was reported, so it is reported once */
     protected \WeakMap $reported;
@@ -86,6 +90,7 @@ class TypeResolver implements LoggerAwareInterface
         $this->declaredTypeResolver = new ReflectionTypeResolver();
         $this->resolved = new \WeakMap();
         $this->reported = new \WeakMap();
+        $this->resolvedDocblockTypes = new \WeakMap();
         $this->docblockContexts = new TypeContextFactory(new SymfonyStringTypeResolver());
         $this->declaredTypeContexts = new TypeContextFactory();
     }
@@ -125,6 +130,41 @@ class TypeResolver implements LoggerAwareInterface
         }
 
         $resolved = $answers[$slot];
+
+        return $resolved instanceof SchemaType ? clone $resolved : null;
+    }
+
+    /**
+     * Resolve a PHP type, written as a docblock writes it, into a SchemaType.
+     *
+     * Names in the type resolve in the class of `$context`, against its `use` statements, as they
+     * would in a docblock there. A type is resolved once for each reflector. A type the resolver
+     * fails on is reported, with `$context` as its subject, and resolves to `null`. Each answer is a
+     * copy, which the caller can change freely.
+     */
+    public function resolveDocblockType(string $type, ?\Reflector $context = null): ?SchemaType
+    {
+        $answers = $context instanceof \Reflector ? $this->resolvedDocblockTypes[$context] ?? [] : [];
+        if (!array_key_exists($type, $answers)) {
+            try {
+                $typeContext = $context instanceof \Reflector ? $this->docblockContexts->createFromReflection($context) : null;
+                $answers[$type] = $this->toSchemaType($this->docblockResolver->resolve($type, $typeContext), null);
+            } catch (\Throwable) {
+                // not only the exceptions the resolver declares: a type it fails on must not end the build
+                $answers[$type] = null;
+                $this->logger?->warning('{subject} has an unsupported type "{type}", ignored', [
+                    'subject' => $context,
+                    'type' => $type,
+                    'at' => $context,
+                ]);
+            }
+
+            if ($context instanceof \Reflector) {
+                $this->resolvedDocblockTypes[$context] = $answers;
+            }
+        }
+
+        $resolved = $answers[$type];
 
         return $resolved instanceof SchemaType ? clone $resolved : null;
     }
@@ -203,7 +243,7 @@ class TypeResolver implements LoggerAwareInterface
             return [];
         }
 
-        return array_combine($templates, $owner->typeArguments);
+        return array_combine($templates, array_map(self::typeOf(...), $owner->typeArguments));
     }
 
     /**
@@ -374,7 +414,7 @@ class TypeResolver implements LoggerAwareInterface
             $schemaType = $this->mapType($type->getWrappedType());
             $typeArguments = $type->getVariableTypes();
             if ($schemaType->isRef() && !$this->hasTemplate($typeArguments)) {
-                $schemaType->typeArguments = array_map($this->plainType(...), $typeArguments);
+                $schemaType->typeArguments = array_map(fn (Type $typeArgument): string => self::typeString($this->plainType($typeArgument)), $typeArguments);
             }
 
             return $schemaType;

@@ -7,6 +7,7 @@
 namespace OpenApi\Specification;
 
 use OpenApi\OpenApiException;
+use OpenApi\Type\TypeStringsTrait;
 use Symfony\Component\TypeInfo\Type;
 
 /**
@@ -22,34 +23,50 @@ use Symfony\Component\TypeInfo\Type;
  * a set. A value whose order matters goes in as one string.
  *
  * Type arguments make a use of a generic class, such as `Envelope<Customer>`, a type of its own,
- * whatever qualifiers it has besides. They are kept in order, as types.
+ * whatever qualifiers it has besides. They are kept in order, each as its type written as a
+ * string with its names resolved, such as `App\Customer` or `list<int>`.
  */
 readonly class ComponentKey implements \Stringable
 {
+    use TypeStringsTrait;
+
     /**
      * @var array<string, scalar|list<scalar>>
      */
     public array $qualifiers;
 
     /**
-     * @var list<Type>
+     * @var list<string>
      */
     public array $typeArguments;
 
     /**
      * @param array<string, mixed> $qualifiers    a scalar or a list of scalars each, checked here
-     * @param list<mixed>          $typeArguments a type each, checked here
+     * @param list<mixed>          $typeArguments a type each, as a string with its names resolved, checked here; a `Type` is deprecated
      */
     public function __construct(
         public string $class,
         array $qualifiers = [],
         array $typeArguments = [],
     ) {
-        if (array_filter($typeArguments, fn (mixed $typeArgument): bool => !$typeArgument instanceof Type) !== []) {
-            throw new OpenApiException("Component key type arguments of {$class} must be a list of types");
+        $strings = [];
+        foreach ($typeArguments as $typeArgument) {
+            if ($typeArgument instanceof Type) {
+                trigger_deprecation('zircote/swagger-php', '7.16', 'Passing a %s as a type argument of %s is deprecated, pass its string', Type::class, self::class);
+            } elseif (!is_string($typeArgument)) {
+                throw new OpenApiException("Component key type arguments of {$class} must be a list of types");
+            }
+
+            // a type goes through its string, so it is checked as a string is
+            $string = (string) $typeArgument;
+            try {
+                $strings[] = self::typeString($string);
+            } catch (\Throwable) {
+                throw new OpenApiException("Component key type argument \"{$string}\" of {$class} is no type");
+            }
         }
 
-        $this->typeArguments = array_values($typeArguments);
+        $this->typeArguments = $strings;
 
         foreach ($qualifiers as $name => $value) {
             if (is_array($value)) {
@@ -77,14 +94,8 @@ readonly class ComponentKey implements \Stringable
      */
     public function __toString(): string
     {
-        $typeArguments = array_map(
-            // the type's own string, which writes a class name with a leading backslash or without
-            static fn (Type $typeArgument): string => (string) preg_replace('/(^|[^\w\\\\])\\\\/', '$1', (string) $typeArgument),
-            $this->typeArguments,
-        );
-
         return $this->class
-            . ($typeArguments === [] ? '' : '<' . implode(',', $typeArguments) . '>')
+            . ($this->typeArguments === [] ? '' : '<' . implode(',', $this->typeArguments) . '>')
             . ($this->qualifiers === [] ? '' : json_encode($this->qualifiers, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 

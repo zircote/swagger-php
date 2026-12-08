@@ -256,6 +256,70 @@ final class TypesTest extends TestCase
         $this->assertSame(['object', 'null'], $spec->schemas[0]->properties[1]->schema->type);
     }
 
+    public function testAPropertyTypedInCodeIsTypedAsAMemberIs(): void
+    {
+        $holder = Fixtures\Augmenter\UndescribedClasses::class;
+        $money = Fixtures\Augmenter\Money::class;
+        $this->expectLogEntry("Type \"{$money}\" matches no schema, omitted in {$holder}", 'error');
+
+        $property = static fn (string $name, string $type, ?OA\Schema $schema = null): OA\Property => (new OA\Property(property: $name, schema: $schema))
+            ->setDocblockType($type)
+            ->setReflector(new \ReflectionClass($holder));
+
+        $schemas = (new Builder())
+            ->setMode(Builder\Mode::SPEC)
+            ->setLogger($this->trackingLogger())
+            ->withAugmenters(static fn ($augmenters) => $augmenters->configure(['cleanup.enabled=false']))
+            ->withSpecification(fn (Specification $specification): Specification => $specification
+                ->add(new OA\Info(title: 'Typed', version: '1.0.0'))
+                ->add(new OA\Schema(
+                    properties: [
+                    $property('id', 'int|null'),
+                    $property('tags', 'list<string>'),
+                    // short names resolve in the namespace of the reflector's class
+                    $property('target', 'RefTarget'),
+                    $property('status', 'BackedStringEnum'),
+                    $property('price', 'Money'),
+                    $property('declared', 'int', new OA\Schema(ref: '#/components/schemas/Tagged')),
+                ],
+                    component: 'Tagged'
+                )))
+            ->build()
+            ->toArray()['components']['schemas'];
+
+        $properties = $schemas['Tagged']['properties'];
+        $this->assertSame(['type' => ['integer', 'null']], $properties['id']);
+        $this->assertSame(['type' => 'array', 'items' => ['type' => 'string']], $properties['tags']);
+        // a class the type names is resolved, and an enum is made a component, as for a member
+        $this->assertSame('#/components/schemas/RefTarget', $properties['target']['$ref']);
+        $this->assertSame('#/components/schemas/BackedStringEnum', $properties['status']['$ref']);
+        $this->assertArrayHasKey('BackedStringEnum', $schemas);
+        $this->assertSame('#/components/schemas/Tagged', $properties['declared']['$ref'], 'a reference is kept');
+    }
+
+    public function testAPropertyTypedInCodeWithATypeTheResolverFailsOnIsReported(): void
+    {
+        $holder = Fixtures\Augmenter\UndescribedClasses::class;
+        $this->expectLogEntry("{$holder} has an unsupported type \"array<\", ignored", 'warning');
+
+        $properties = (new Builder())
+            ->setMode(Builder\Mode::SPEC)
+            ->setLogger($this->trackingLogger())
+            ->withAugmenters(static fn ($augmenters) => $augmenters->configure(['cleanup.enabled=false']))
+            ->withSpecification(fn (Specification $specification): Specification => $specification
+                ->add(new OA\Info(title: 'Typed', version: '1.0.0'))
+                ->add(new OA\Schema(
+                    properties: [
+                    (new OA\Property(property: 'broken'))->setDocblockType('array<')->setReflector(new \ReflectionClass($holder)),
+                ],
+                    component: 'Tagged'
+                )))
+            ->build()
+            ->toArray()['components']['schemas']['Tagged']['properties'];
+
+        $this->assertEquals(new \stdClass(), $properties['broken']);
+    }
+
     public function testInfersParameterSchema(): void
     {
         $spec = $this->assemble(Fixtures\Augmenter\TypeController::class);

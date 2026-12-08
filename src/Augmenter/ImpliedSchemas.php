@@ -49,6 +49,12 @@ class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolve
         $this->enums = [];
 
         $payload->getWalker()->eachTypedAttribute(function (OA\Property|OA\Parameter|OA\RequestBody $attribute): void {
+            if ($attribute instanceof OA\Property && $attribute->getDocblockType() !== null) {
+                $this->collectDocblockType($attribute);
+
+                return;
+            }
+
             $this->collect($attribute->getReflector(), $attribute instanceof OA\RequestBody ? null : $attribute->schema);
         });
 
@@ -85,6 +91,20 @@ class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolve
         if ($reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionParameter || $reflector instanceof \ReflectionMethod) {
             $this->collectFromType($this->typeResolver->resolve($reflector));
         }
+    }
+
+    /**
+     * The enums in the docblock type a property is given in code, unless its schema references
+     * something or lists its own `enum`.
+     */
+    protected function collectDocblockType(OA\Property $property): void
+    {
+        $docblockType = $property->getDocblockType();
+        if ($docblockType === null || ($property->schema instanceof OA\Schema && ($property->schema->ref !== null || $property->schema->enum !== null))) {
+            return;
+        }
+
+        $this->collectFromType($this->typeResolver->resolveDocblockType($docblockType, $property->getReflector()));
     }
 
     protected function collectFromType(?SchemaType $type): void

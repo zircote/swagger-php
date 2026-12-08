@@ -32,7 +32,7 @@ class SchemaType
      * @param list<string>|null        $required             Required property names (from array shapes)
      * @param int|null                 $minLength            String minimum length
      * @param self|null                $unmatched            For a class ref: the type to use where the class matches no component
-     * @param list<Type>|null          $typeArguments        For a class ref to a generic class, such as `Envelope<Customer>`: its type arguments, in order
+     * @param list<string>|null        $typeArguments        For a class ref to a generic class, such as `Envelope<Customer>`: its type arguments, in order, as strings with their names resolved
      */
     public function __construct(
         public string|array|null $type = null,

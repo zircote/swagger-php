@@ -644,6 +644,26 @@ member the same way a message does.
 
 `radebatz/type-info-extras` is now required at `^1.1`.
 
+## Changed in 7.16
+
+`Specification\ComponentKey::$typeArguments` and `Type\SchemaType::$typeArguments` hold each type
+argument as a string with its names resolved, such as `App\Customer` or `list<int>`, in place of
+a `symfony/type-info` `Type`. Code that reads either property gets strings. `ComponentKey` takes
+strings; a `Type` is still accepted and converted to its string, and is deprecated, to be removed
+in 8.0.
+
+`Spec\Property::setDocblockType()` and `getDocblockType()` are new. A property built in code for a
+member PHP cannot reflect takes its PHP type there, as a docblock writes it.
+`Type\TypeResolver::resolveDocblockType()` resolves such a type.
+
+New protected members a subclass could clash with:
+
+- `Type\TypeResolver`, `Specification\ComponentKey`, `Resolver\Generics` and
+  `ComponentNamer\ShortName`: `typeOf()` and `typeString()`, from the new `Type\TypeStringsTrait`
+- `Type\TypeResolver`: the property `$resolvedDocblockTypes`
+- `Augmenter\ImpliedSchemas`: `collectDocblockType()`
+- `Spec\Property`: the property `$docblockType`
+
 ## Preparing for 8.0
 
 In 8.0 classic is removed, and so is `setMode()`. Spec attributes move from `OpenApi\Spec` to

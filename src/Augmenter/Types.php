@@ -166,6 +166,17 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
     protected function augmentProperty(OA\Property $property): void
     {
         $reflector = $property->getReflector();
+        $docblockType = $property->getDocblockType();
+        if ($docblockType !== null) {
+            $resolved = $property->schema instanceof OA\Schema && $property->schema->ref !== null ? null : $this->typeResolver->resolveDocblockType($docblockType, $reflector);
+            if ($resolved instanceof SchemaType) {
+                $this->subject = $reflector;
+                $property->schema = $this->typedSchema($property->schema, $resolved);
+            }
+
+            return;
+        }
+
         if ($reflector instanceof \ReflectionMethod) {
             $this->augmentTypedProperty($property, $reflector);
 
