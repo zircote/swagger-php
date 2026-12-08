@@ -78,7 +78,7 @@
         "phpbench/phpbench": "^1.7",
         "phpstan/phpstan": "2.4.0",
         "phpunit/phpunit": "^11.5 || >=12.5.22",
-        "rector/rector": "2.9.2"
+        "rector/rector": "2.9.4"
     },
     "conflict": {
         "symfony/console": "<5.4.35",
