@@ -9,11 +9,16 @@ namespace OpenApi\Tests\Type;
 use OpenApi\Tests\Fixtures\Augmenter\DocblockTypes;
 use OpenApi\Type\TypeResolver;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\TypeInfo\TypeContext\TypeContextFactory;
 
 final class TypeResolverDocblockTypeTest extends TestCase
 {
     public function testANameResolvesInTheScopeOfTheReflector(): void
     {
+        if (!(new \ReflectionClass(TypeContextFactory::class))->hasMethod('getDeclaringTrait')) {
+            $this->markTestSkipped('This version of symfony/type-info reads a trait member in the scope of the class using the trait.');
+        }
+
         $resolver = new TypeResolver();
         $inTrait = new \ReflectionProperty(DocblockTypes\Member::class, 'label');
         $inClass = new \ReflectionClass(DocblockTypes\Member::class);
