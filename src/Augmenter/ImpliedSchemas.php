@@ -49,8 +49,8 @@ class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolve
         $this->enums = [];
 
         $payload->getWalker()->eachTypedAttribute(function (OA\Property|OA\Parameter|OA\RequestBody $attribute): void {
-            if ($attribute instanceof OA\Property && $attribute->getDocblockType() !== null) {
-                $this->collectDocblockType($attribute);
+            if ($attribute instanceof OA\Property) {
+                $this->collectProperty($attribute);
 
                 return;
             }
@@ -84,7 +84,7 @@ class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolve
      */
     protected function collect(?\Reflector $reflector, ?OA\Schema $schema = null): void
     {
-        if ($schema instanceof OA\Schema && ($schema->ref !== null || $schema->enum !== null)) {
+        if (!$this->mayReference($schema)) {
             return;
         }
 
@@ -94,17 +94,22 @@ class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolve
     }
 
     /**
-     * The enums in the docblock type a property is given in code, unless its schema references
-     * something or lists its own `enum`.
+     * The enums in a property's type, the docblock type it was given in code or its member's, unless
+     * its schema references something or lists its own `enum`.
      */
-    protected function collectDocblockType(OA\Property $property): void
+    protected function collectProperty(OA\Property $property): void
     {
-        $docblockType = $property->getDocblockType();
-        if ($docblockType === null || ($property->schema instanceof OA\Schema && ($property->schema->ref !== null || $property->schema->enum !== null))) {
-            return;
+        if ($this->mayReference($property->schema)) {
+            $this->collectFromType($this->typeResolver->resolveProperty($property));
         }
+    }
 
-        $this->collectFromType($this->typeResolver->resolveDocblockType($docblockType, $property->getReflector()));
+    /**
+     * Whether `Types` may reference an enum in the type: not where the schema references something or lists its own `enum`.
+     */
+    protected function mayReference(?OA\Schema $schema): bool
+    {
+        return !$schema instanceof OA\Schema || ($schema->ref === null && $schema->enum === null);
     }
 
     protected function collectFromType(?SchemaType $type): void

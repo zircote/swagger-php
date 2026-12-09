@@ -648,20 +648,28 @@ member the same way a message does.
 
 `Specification\ComponentKey::$typeArguments` and `Type\SchemaType::$typeArguments` hold each type
 argument as a string with its names resolved, such as `App\Customer` or `list<int>`, in place of
-a `symfony/type-info` `Type`. Code that reads either property gets strings. `ComponentKey` takes
-strings; a `Type` is still accepted and converted to its string, and is deprecated, to be removed
-in 8.0.
+a `symfony/type-info` `Type`. Code that reads either property gets strings, and that includes a
+key resolver or component namer of your own. `ComponentKey` takes strings; a `Type` is still
+accepted and converted to its string, and is deprecated, to be removed in 8.0.
 
 `Spec\Property::setDocblockType()` and `getDocblockType()` are new. A property built in code for a
-member PHP cannot reflect takes its PHP type there, as a docblock writes it.
-`Type\TypeResolver::resolveDocblockType()` resolves such a type.
+member PHP cannot reflect takes its PHP type there, as a docblock writes it: its names resolve in
+the class of the property's reflector, unlike a type argument's, which are resolved already.
+`Type\TypeResolver::resolveProperty()` resolves a property's type from either source, and
+`resolveDocblockType()` resolves a docblock type alone.
+
+In `Resolver`, `getPropertyReflectors()` is renamed `getTypedProperties()` and returns the
+property attributes rather than their reflectors. `Augmenter\Types::augmentTypedProperty()` takes
+the property alone. A subclass that overrides either needs the new name and signature.
 
 New protected members a subclass could clash with:
 
 - `Type\TypeResolver`, `Specification\ComponentKey`, `Resolver\Generics` and
   `ComponentNamer\ShortName`: `typeOf()` and `typeString()`, from the new `Type\TypeStringsTrait`
-- `Type\TypeResolver`: the property `$resolvedDocblockTypes`
-- `Augmenter\ImpliedSchemas`: `collectDocblockType()`
+- `Type\TypeResolver`: `bindingResolver()`, and the properties `$resolvedDocblockTypes`,
+  `$resolvedUnscopedDocblockTypes` and `$reportedProperties`
+- `Resolver`: `keysOfProperty()`
+- `Augmenter\ImpliedSchemas`: `collectProperty()` and `mayReference()`
 - `Spec\Property`: the property `$docblockType`
 
 ## Preparing for 8.0

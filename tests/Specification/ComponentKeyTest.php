@@ -83,7 +83,7 @@ final class ComponentKeyTest extends TestCase
     public function testTypeArgumentsAreTypes(): void
     {
         $this->expectException(OpenApiException::class);
-        $this->expectExceptionMessage('Component key type arguments of App\Envelope must be a list of types');
+        $this->expectExceptionMessage('Component key type arguments of App\Envelope must be a list of type strings');
 
         new ComponentKey('App\Envelope', typeArguments: [42]);
     }

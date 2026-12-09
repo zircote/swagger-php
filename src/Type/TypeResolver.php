@@ -9,6 +9,8 @@ namespace OpenApi\Type;
 use OpenApi\Contracts\SourceInspectorInterface;
 use OpenApi\Loggers\Label;
 use OpenApi\Loggers\RenderingLogger;
+use OpenApi\OpenApiException;
+use OpenApi\Spec as OA;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Utils\ClassReflector;
 use OpenApi\Utils\DocBlockParser;
@@ -57,8 +59,14 @@ class TypeResolver implements LoggerAwareInterface
     /** @var \WeakMap<\Reflector, array<string, ?SchemaType>> what each reflector resolved to, by the key of the owner binding its templates, `''` for none */
     protected \WeakMap $resolved;
 
-    /** @var \WeakMap<\Reflector, array<string, ?SchemaType>> what each docblock type resolved to, by the reflector it was read for */
+    /** @var \WeakMap<\Reflector, array<string, array<string, SchemaType|\Throwable|null>>> what each docblock type resolved to, by the reflector it was read in, the owner's slot and the type */
     protected \WeakMap $resolvedDocblockTypes;
+
+    /** @var array<string, array<string, SchemaType|\Throwable|null>> what each docblock type read in no class resolved to, by the owner's slot and the type */
+    protected array $resolvedUnscopedDocblockTypes = [];
+
+    /** @var \WeakMap<OA\Property, true> the properties whose docblock type was reported, so it is reported once */
+    protected \WeakMap $reportedProperties;
 
     /** @var \WeakMap<\Reflector, true> the reflectors whose docblock type was reported, so it is reported once */
     protected \WeakMap $reported;
@@ -91,6 +99,7 @@ class TypeResolver implements LoggerAwareInterface
         $this->resolved = new \WeakMap();
         $this->reported = new \WeakMap();
         $this->resolvedDocblockTypes = new \WeakMap();
+        $this->reportedProperties = new \WeakMap();
         $this->docblockContexts = new TypeContextFactory(new SymfonyStringTypeResolver());
         $this->declaredTypeContexts = new TypeContextFactory();
     }
@@ -135,36 +144,80 @@ class TypeResolver implements LoggerAwareInterface
     }
 
     /**
+     * Resolve the PHP type of a property attribute into a SchemaType.
+     *
+     * The type is the docblock type the property was given in code, where it has one, and else the
+     * type of the member behind it: a property, a promoted parameter or a getter. A property with
+     * neither resolves to `null`. The owner binds templates as it does for `resolve()`.
+     *
+     * A docblock type the resolver fails on is reported once for each property, which names it, and
+     * resolves to `null`.
+     */
+    public function resolveProperty(OA\Property $property, ?ComponentKey $owner = null): ?SchemaType
+    {
+        $reflector = $property->getReflector();
+        $docblockType = $property->getDocblockType();
+        if ($docblockType === null) {
+            return $reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionParameter || $reflector instanceof \ReflectionMethod
+                ? $this->resolve($reflector, $owner)
+                : null;
+        }
+
+        try {
+            return $this->resolveDocblockType($docblockType, $reflector, $owner);
+        } catch (OpenApiException) {
+            if (!isset($this->reportedProperties[$property])) {
+                $this->reportedProperties[$property] = true;
+                $this->logger?->warning('{subject} has an unsupported type "{type}", ignored', [
+                    'subject' => $property,
+                    'type' => $docblockType,
+                    'at' => $property,
+                ]);
+            }
+
+            return null;
+        }
+    }
+
+    /**
      * Resolve a PHP type, written as a docblock writes it, into a SchemaType.
      *
      * Names in the type resolve in the class of `$context`, against its `use` statements, as they
-     * would in a docblock there. A type is resolved once for each reflector. A type the resolver
-     * fails on is reported, with `$context` as its subject, and resolves to `null`. Each answer is a
-     * copy, which the caller can change freely.
+     * would in a docblock there. Without a context they resolve in no class, so each needs to be
+     * fully qualified. The owner binds the templates of a class `$context` stands for, see
+     * `bindings()`.
+     *
+     * A type is resolved once for each context and owner. Each answer is a copy, which the caller
+     * can change freely.
+     *
+     * @throws OpenApiException for a type the resolver fails on
      */
-    public function resolveDocblockType(string $type, ?\Reflector $context = null): ?SchemaType
+    public function resolveDocblockType(string $type, ?\Reflector $context = null, ?ComponentKey $owner = null): ?SchemaType
     {
-        $answers = $context instanceof \Reflector ? $this->resolvedDocblockTypes[$context] ?? [] : [];
-        if (!array_key_exists($type, $answers)) {
+        $bindings = $context instanceof \Reflector ? $this->bindings($context, $owner) : [];
+        $slot = $bindings === [] ? '' : (string) $owner;
+
+        $answers = $context instanceof \Reflector ? $this->resolvedDocblockTypes[$context] ?? [] : $this->resolvedUnscopedDocblockTypes;
+        if (!array_key_exists($type, $answers[$slot] ?? [])) {
             try {
                 $typeContext = $context instanceof \Reflector ? $this->docblockContexts->createFromReflection($context) : null;
-                $answers[$type] = $this->toSchemaType($this->docblockResolver->resolve($type, $typeContext), null);
-            } catch (\Throwable) {
-                // not only the exceptions the resolver declares: a type it fails on must not end the build
-                $answers[$type] = null;
-                $this->logger?->warning('{subject} has an unsupported type "{type}", ignored', [
-                    'subject' => $context,
-                    'type' => $type,
-                    'at' => $context,
-                ]);
+                $answers[$slot][$type] = $this->toSchemaType($this->bindingResolver($bindings)->resolve($type, $typeContext), null);
+            } catch (\Throwable $throwable) {
+                // not only the exceptions the resolver declares: the caller decides what a failure costs
+                $answers[$slot][$type] = $throwable;
             }
 
             if ($context instanceof \Reflector) {
                 $this->resolvedDocblockTypes[$context] = $answers;
+            } else {
+                $this->resolvedUnscopedDocblockTypes = $answers;
             }
         }
 
-        $resolved = $answers[$type];
+        $resolved = $answers[$slot][$type];
+        if ($resolved instanceof \Throwable) {
+            throw new OpenApiException("\"{$type}\" is no type the resolver supports", 0, $resolved);
+        }
 
         return $resolved instanceof SchemaType ? clone $resolved : null;
     }
@@ -218,7 +271,8 @@ class TypeResolver implements LoggerAwareInterface
      * Only an owner with type arguments binds, one per template of its class, and only for a
      * property or a promoted constructor parameter written in its class's body. An inherited member
      * and one a trait adds keep their templates: a parent or a trait may declare templates of its
-     * own, which `@extends` or `@use` would bind.
+     * own, which `@extends` or `@use` would bind. A class binds its own templates, for a docblock
+     * type read in it.
      *
      * @return array<string, Type>
      */
@@ -228,22 +282,35 @@ class TypeResolver implements LoggerAwareInterface
             return [];
         }
 
+        $templates = $this->templatesOf($owner->class);
+        if (count($templates) !== count($owner->typeArguments) || !class_exists($owner->class)) {
+            return [];
+        }
+
         $property = match (true) {
             $reflector instanceof \ReflectionProperty => $reflector,
             $reflector instanceof \ReflectionParameter => ClassReflector::promotedProperty($reflector),
             default => null,
         };
-        $templates = $this->templatesOf($owner->class);
-        if (
-            !$property instanceof \ReflectionProperty
-            || count($templates) !== count($owner->typeArguments)
-            || !class_exists($owner->class)
-            || !$this->sourceInspector->declares(new \ReflectionClass($owner->class), $property)
-        ) {
-            return [];
-        }
+        $bound = $reflector instanceof \ReflectionClass
+            ? $reflector->name === $owner->class
+            : $property instanceof \ReflectionProperty && $this->sourceInspector->declares(new \ReflectionClass($owner->class), $property);
 
-        return array_combine($templates, array_map(self::typeOf(...), $owner->typeArguments));
+        return $bound ? array_combine($templates, array_map(self::typeOf(...), $owner->typeArguments)) : [];
+    }
+
+    /**
+     * The docblock resolver, with the templates in `$bindings` bound.
+     *
+     * Binding needs type-info-extras' resolver, so one a subclass swaps in leaves the templates unbound.
+     *
+     * @param array<string, Type> $bindings
+     */
+    protected function bindingResolver(array $bindings): TypeResolverInterface
+    {
+        return $bindings !== [] && $this->docblockResolver instanceof StringTypeResolver
+            ? $this->docblockResolver->withTemplateTypes($bindings)
+            : $this->docblockResolver;
     }
 
     /**
@@ -272,10 +339,7 @@ class TypeResolver implements LoggerAwareInterface
             return null;
         }
 
-        // binding needs type-info-extras' resolver, so one a subclass swaps in leaves the templates unbound
-        $resolver = $bindings !== [] && $this->docblockResolver instanceof StringTypeResolver
-            ? $this->docblockResolver->withTemplateTypes($bindings)
-            : $this->docblockResolver;
+        $resolver = $this->bindingResolver($bindings);
 
         $typeContext = null;
         foreach ($this->docBlockParser->parsePhpDoc($docComment)?->getTagsByName($tagName) ?? [] as $tag) {

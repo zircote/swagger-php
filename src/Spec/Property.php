@@ -52,7 +52,8 @@ class Property extends AbstractAttribute
      *
      * The type is read as a docblock in the reflector's class would be, so its names resolve
      * against that class's `use` statements, and a fully qualified name needs its leading
-     * backslash. The reflector also names where the property comes from in messages.
+     * backslash. Without a reflector, the type is read in no class and each name needs to be fully
+     * qualified. The reflector also names where the property comes from in messages.
      */
     public function setDocblockType(?string $docblockType): static
     {

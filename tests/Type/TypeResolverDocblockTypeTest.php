@@ -6,7 +6,12 @@
 
 namespace OpenApi\Tests\Type;
 
+use OpenApi\OpenApiException;
+use OpenApi\Specification\ComponentKey;
 use OpenApi\Tests\Fixtures\Augmenter\DocblockTypes;
+use OpenApi\Tests\Fixtures\Generics\Customer;
+use OpenApi\Tests\Fixtures\Generics\Envelope;
+use OpenApi\Tests\Fixtures\Generics\Parcel;
 use OpenApi\Type\TypeResolver;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\TypeInfo\TypeContext\TypeContextFactory;
@@ -39,5 +44,33 @@ final class TypeResolverDocblockTypeTest extends TestCase
         $context = new \ReflectionClass(DocblockTypes\Member::class);
 
         $this->assertSame(DocblockTypes\Traits\Label::class, $resolver->resolveDocblockType('\\' . DocblockTypes\Traits\Label::class, $context)?->type);
+    }
+
+    public function testAnOwnerBindsTheTemplatesOfTheClassTheTypeIsReadIn(): void
+    {
+        $resolver = new TypeResolver();
+        $envelope = new \ReflectionClass(Envelope::class);
+
+        $bound = $resolver->resolveDocblockType('T', $envelope, new ComponentKey(Envelope::class, typeArguments: [Customer::class]));
+        // another class's copy binds nothing here
+        $unbound = $resolver->resolveDocblockType('T', $envelope, new ComponentKey(Parcel::class, typeArguments: [Customer::class]));
+
+        $this->assertSame(Customer::class, $bound?->type);
+        $this->assertNotSame(Customer::class, $unbound?->type);
+    }
+
+    public function testATypeTheResolverFailsOnIsAnExceptionEachTimeItIsAsked(): void
+    {
+        $resolver = new TypeResolver();
+
+        foreach ([1, 2] as $attempt) {
+            try {
+                $resolver->resolveDocblockType('array<');
+                $this->fail("attempt {$attempt} resolved");
+            } catch (OpenApiException $exception) {
+                $this->assertSame('"array<" is no type the resolver supports', $exception->getMessage());
+                $this->assertInstanceOf(\Throwable::class, $exception->getPrevious());
+            }
+        }
     }
 }

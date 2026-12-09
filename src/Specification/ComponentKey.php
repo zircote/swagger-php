@@ -54,15 +54,15 @@ readonly class ComponentKey implements \Stringable
             if ($typeArgument instanceof Type) {
                 trigger_deprecation('zircote/swagger-php', '7.16', 'Passing a %s as a type argument of %s is deprecated, pass its string', Type::class, self::class);
             } elseif (!is_string($typeArgument)) {
-                throw new OpenApiException("Component key type arguments of {$class} must be a list of types");
+                throw new OpenApiException("Component key type arguments of {$class} must be a list of type strings");
             }
 
             // a type goes through its string, so it is checked as a string is
             $string = (string) $typeArgument;
             try {
                 $strings[] = self::typeString($string);
-            } catch (\Throwable) {
-                throw new OpenApiException("Component key type argument \"{$string}\" of {$class} is no type");
+            } catch (\Throwable $throwable) {
+                throw new OpenApiException("Component key type argument \"{$string}\" of {$class} is no type", 0, $throwable);
             }
         }
 

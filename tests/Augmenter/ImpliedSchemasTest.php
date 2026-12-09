@@ -23,8 +23,8 @@ final class ImpliedSchemasTest extends TestCase
         $spec = $this->assemble();
         $spec->add(new OA\Schema(
             properties: [
-            (new OA\Property(property: 'status'))->setDocblockType('?' . $enum),
-        ],
+                (new OA\Property(property: 'status'))->setDocblockType('?\\' . $enum)->setReflector(new \ReflectionClass(Fixtures\Augmenter\UndescribedClasses::class)),
+            ],
             component: 'Tagged'
         ));
 

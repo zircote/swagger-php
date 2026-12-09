@@ -57,7 +57,7 @@ class ShortName implements ComponentNamerInterface
     {
         return $key->typeArguments === []
             ? ''
-            : 'Of.' . implode('-', array_map(fn (string $typeArgument): string => $this->typeArgumentName(self::typeOf($typeArgument)), $key->typeArguments));
+            : 'Of.' . implode('-', array_map($this->typeArgumentName(...), array_map(self::typeOf(...), $key->typeArguments)));
     }
 
     /**
