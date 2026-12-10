@@ -49,7 +49,10 @@ class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolve
         $this->enums = [];
 
         $payload->getWalker()->eachTypedAttribute(function (OA\Property|OA\Parameter|OA\RequestBody $attribute): void {
-            $this->collect($attribute->getReflector(), $attribute instanceof OA\RequestBody ? null : $attribute->schema);
+            match (true) {
+                $attribute instanceof OA\Property => $this->collectProperty($attribute),
+                default => $this->collect($attribute->getReflector(), $attribute instanceof OA\RequestBody ? null : $attribute->schema),
+            };
         });
 
         $index = $payload->buildComponentIndex();
@@ -78,13 +81,32 @@ class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolve
      */
     protected function collect(?\Reflector $reflector, ?OA\Schema $schema = null): void
     {
-        if ($schema instanceof OA\Schema && ($schema->ref !== null || $schema->enum !== null)) {
+        if (!$this->mayReference($schema)) {
             return;
         }
 
         if ($reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionParameter || $reflector instanceof \ReflectionMethod) {
             $this->collectFromType($this->typeResolver->resolve($reflector));
         }
+    }
+
+    /**
+     * The enums in the type of the member behind a property, unless its schema references something
+     * or lists its own `enum`.
+     */
+    protected function collectProperty(OA\Property $property): void
+    {
+        if ($this->mayReference($property->schema)) {
+            $this->collectFromType($this->typeResolver->resolveProperty($property));
+        }
+    }
+
+    /**
+     * Whether `Types` may reference an enum in the type: not where the schema references something or lists its own `enum`.
+     */
+    protected function mayReference(?OA\Schema $schema): bool
+    {
+        return !$schema instanceof OA\Schema || ($schema->ref === null && $schema->enum === null);
     }
 
     protected function collectFromType(?SchemaType $type): void

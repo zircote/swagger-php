@@ -656,10 +656,17 @@ accepted and converted to its string, but it is deprecated, to be removed in 8.0
 symfony/type-info's own types only. A subclass that overrides `plainType()` overrides
 `typeString()` instead.
 
+`Type\TypeResolver::resolveProperty()` is new and resolves the type of the member behind a property
+attribute. In `Resolver`, `getPropertyReflectors()` is renamed `getTypedProperties()` and returns
+the property attributes rather than their reflectors. `Augmenter\Types::augmentTypedProperty()`
+takes the property alone. A subclass that overrides either needs the new name and signature.
+
 New protected members a subclass could clash with:
 
 - `Type\TypeResolver`, `Specification\ComponentKey`, `Resolver\Generics` and
   `ComponentNamer\ShortName`: `typesOf()` and `typeString()`, from the new `Type\TypeStringsTrait`
+- `Resolver`: `keysOfProperty()`
+- `Augmenter\ImpliedSchemas`: `collectProperty()` and `mayReference()`
 
 ## Preparing for 8.0
 

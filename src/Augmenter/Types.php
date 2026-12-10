@@ -166,20 +166,9 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
     protected function augmentProperty(OA\Property $property): void
     {
         $reflector = $property->getReflector();
-        if ($reflector instanceof \ReflectionMethod) {
-            $this->augmentTypedProperty($property, $reflector);
-
-            return;
+        if ($reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionParameter || $reflector instanceof \ReflectionClassConstant) {
+            $property->property ??= $reflector->getName();
         }
-
-        if (!$reflector instanceof \ReflectionProperty
-            && !$reflector instanceof \ReflectionParameter
-            && !$reflector instanceof \ReflectionClassConstant
-        ) {
-            return;
-        }
-
-        $property->property ??= $reflector->getName();
 
         if ($reflector instanceof \ReflectionClassConstant) {
             $this->augmentConstantProperty($property, $reflector);
@@ -187,7 +176,7 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
             return;
         }
 
-        $this->augmentTypedProperty($property, $reflector);
+        $this->augmentTypedProperty($property);
     }
 
     protected function augmentConstantProperty(OA\Property $property, \ReflectionClassConstant $reflector): void
@@ -207,19 +196,19 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
     /**
      * Types a property from the PHP type of the member behind it, unless its schema is a reference.
      */
-    protected function augmentTypedProperty(OA\Property $property, \ReflectionProperty|\ReflectionParameter|\ReflectionMethod $reflector): void
+    protected function augmentTypedProperty(OA\Property $property): void
     {
         if ($property->schema instanceof OA\Schema && $property->schema->ref !== null) {
             return;
         }
 
         $owner = $this->owners->offsetExists($property) ? $this->owners->offsetGet($property) : null;
-        $resolved = $this->typeResolver->resolve($reflector, $owner);
+        $resolved = $this->typeResolver->resolveProperty($property, $owner);
         if (!$resolved instanceof SchemaType) {
             return;
         }
 
-        $this->subject = $reflector;
+        $this->subject = $property->getReflector();
         $property->schema = $this->typedSchema($property->schema, $resolved);
     }
 
