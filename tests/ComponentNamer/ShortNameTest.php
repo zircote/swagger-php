@@ -14,7 +14,6 @@ use OpenApi\Tests\Fixtures\ClassDescriptions\Account;
 use OpenApi\Tests\Fixtures\ClassDescriptions\Author;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\TypeInfo\Type;
 
 final class ShortNameTest extends TestCase
 {
@@ -57,21 +56,21 @@ final class ShortNameTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{list<Type>, array<string, mixed>, string}>
+     * @return iterable<string, array{list<string>, array<string, mixed>, string}>
      */
     public static function typeArgumentCases(): iterable
     {
-        yield 'a class' => [[Type::object(Account::class)], [], 'AuthorOf.Account'];
-        yield 'two classes' => [[Type::object(Account::class), Type::object(Author::class)], [], 'AuthorOf.Account-Author'];
-        yield 'a builtin' => [[Type::int()], [], 'AuthorOf.Int'];
-        yield 'a list' => [[Type::list(Type::object(Account::class))], [], 'AuthorOf.ListOf.Account'];
-        yield 'a map' => [[Type::array(Type::object(Account::class), Type::string())], [], 'AuthorOf.MapOf.String-Account'];
-        yield 'a nested generic' => [[Type::generic(Type::object(Author::class), Type::object(Account::class))], [], 'AuthorOf.AuthorOf.Account'];
-        yield 'with a qualifier' => [[Type::object(Account::class)], ['groups' => ['summary']], 'AuthorOf.Account-groups.summary'];
+        yield 'a class' => [[Account::class], [], 'AuthorOf.Account'];
+        yield 'two classes' => [[Account::class, Author::class], [], 'AuthorOf.Account-Author'];
+        yield 'a builtin' => [['int'], [], 'AuthorOf.Int'];
+        yield 'a list' => [['list<' . Account::class . '>'], [], 'AuthorOf.ListOf.Account'];
+        yield 'a map' => [['array<string,' . Account::class . '>'], [], 'AuthorOf.MapOf.String-Account'];
+        yield 'a nested generic' => [[Author::class . '<' . Account::class . '>'], [], 'AuthorOf.AuthorOf.Account'];
+        yield 'with a qualifier' => [[Account::class], ['groups' => ['summary']], 'AuthorOf.Account-groups.summary'];
     }
 
     /**
-     * @param list<Type>           $typeArguments
+     * @param list<string>         $typeArguments
      * @param array<string, mixed> $qualifiers
      */
     #[DataProvider('typeArgumentCases')]
@@ -82,7 +81,7 @@ final class ShortNameTest extends TestCase
 
     /**
      * @param array<string, mixed> $qualifiers
-     * @param list<Type>           $typeArguments
+     * @param list<string>         $typeArguments
      */
     protected function author(array $qualifiers, array $typeArguments = []): OA\Schema
     {

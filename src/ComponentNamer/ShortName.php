@@ -10,6 +10,7 @@ use OpenApi\Contracts\AttributeInterface;
 use OpenApi\Contracts\ComponentNamerInterface;
 use OpenApi\Spec as OA;
 use OpenApi\Specification\ComponentKey;
+use OpenApi\Type\TypeStringsTrait;
 use Symfony\Component\TypeInfo\Type;
 use Symfony\Component\TypeInfo\Type\BuiltinType;
 use Symfony\Component\TypeInfo\Type\CollectionType;
@@ -37,6 +38,8 @@ use Symfony\Component\TypeInfo\Type\ObjectType;
  */
 class ShortName implements ComponentNamerInterface
 {
+    use TypeStringsTrait;
+
     public function name(AttributeInterface $component): ?string
     {
         $name = $this->baseName($component);
@@ -54,7 +57,7 @@ class ShortName implements ComponentNamerInterface
     {
         return $key->typeArguments === []
             ? ''
-            : 'Of.' . implode('-', array_map($this->typeArgumentName(...), $key->typeArguments));
+            : 'Of.' . implode('-', array_map($this->typeArgumentName(...), self::typesOf($key->typeArguments)));
     }
 
     /**

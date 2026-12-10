@@ -644,6 +644,23 @@ member the same way a message does.
 
 `radebatz/type-info-extras` is now required at `^1.1`.
 
+## Changed in 7.16
+
+`Specification\ComponentKey::$typeArguments` and `Type\SchemaType::$typeArguments` hold each type
+argument as a string with its names resolved, such as `App\Customer` or `list<int>`, in place of
+a `symfony/type-info` `Type`. Code that reads either property gets strings, and that includes a
+key resolver or component namer of your own. `ComponentKey` takes strings. A `Type` is still
+accepted and converted to its string, but it is deprecated, to be removed in 8.0.
+
+`Type\TypeResolver::plainType()` is removed. `typeString()` now writes a type argument with
+symfony/type-info's own types only. A subclass that overrides `plainType()` overrides
+`typeString()` instead.
+
+New protected members a subclass could clash with:
+
+- `Type\TypeResolver`, `Specification\ComponentKey`, `Resolver\Generics` and
+  `ComponentNamer\ShortName`: `typesOf()` and `typeString()`, from the new `Type\TypeStringsTrait`
+
 ## Preparing for 8.0
 
 In 8.0 classic is removed, and so is `setMode()`. Spec attributes move from `OpenApi\Spec` to

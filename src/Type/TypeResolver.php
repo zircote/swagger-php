@@ -50,6 +50,7 @@ use Symfony\Component\TypeInfo\TypeResolver\TypeResolverInterface;
 class TypeResolver implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
+    use TypeStringsTrait;
 
     protected TypeMapper $typeMapper;
 
@@ -203,7 +204,7 @@ class TypeResolver implements LoggerAwareInterface
             return [];
         }
 
-        return array_combine($templates, $owner->typeArguments);
+        return array_combine($templates, self::typesOf($owner->typeArguments));
     }
 
     /**
@@ -374,24 +375,13 @@ class TypeResolver implements LoggerAwareInterface
             $schemaType = $this->mapType($type->getWrappedType());
             $typeArguments = $type->getVariableTypes();
             if ($schemaType->isRef() && !$this->hasTemplate($typeArguments)) {
-                $schemaType->typeArguments = array_map($this->plainType(...), $typeArguments);
+                $schemaType->typeArguments = array_map(self::typeString(...), $typeArguments);
             }
 
             return $schemaType;
         }
 
         return new SchemaType();
-    }
-
-    /**
-     * The type made of symfony/type-info's own types only, at any depth.
-     *
-     * Type arguments end up in a component key, which is public, so a type only the docblock
-     * resolver knows, such as `positive-int`, goes in as the builtin it narrows: `int`.
-     */
-    protected function plainType(Type $type): Type
-    {
-        return TypeInfoMapper::map($type, static fn (Type $part): Type => $part instanceof ExplicitType ? $part->getBuiltinType() : $part);
     }
 
     /**

@@ -17,7 +17,6 @@ use OpenApi\Tests\Fixtures\Generics\Order;
 use OpenApi\Tests\Fixtures\Generics\Parcel;
 use OpenApi\Type\TypeResolver;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\TypeInfo\Type;
 
 final class TypeResolverBindingTest extends TestCase
 {
@@ -54,7 +53,7 @@ final class TypeResolverBindingTest extends TestCase
     public function testAMemberATraitAddsIsNotBound(): void
     {
         $resolver = new TypeResolver();
-        $owner = new ComponentKey(Parcel::class, typeArguments: [Type::object(Customer::class)]);
+        $owner = new ComponentKey(Parcel::class, typeArguments: [Customer::class]);
         $tracked = new \ReflectionProperty(Parcel::class, 'tracked');
 
         $this->assertSame(Customer::class, $resolver->resolve(new \ReflectionProperty(Parcel::class, 'content'), $owner)?->type);
@@ -67,7 +66,7 @@ final class TypeResolverBindingTest extends TestCase
 
         $customer = $resolver->resolve(new \ReflectionProperty(Holder::class, 'customer'));
         $this->assertSame(Envelope::class, $customer?->type);
-        $this->assertEquals([Type::object(Customer::class)], $customer->typeArguments);
+        $this->assertEquals([Customer::class], $customer->typeArguments);
 
         $this->assertNull($resolver->resolve(new \ReflectionProperty(Holder::class, 'plain'))?->typeArguments);
     }
@@ -77,10 +76,10 @@ final class TypeResolverBindingTest extends TestCase
         $resolver = new TypeResolver();
 
         $count = $resolver->resolve(new \ReflectionProperty(Narrowed::class, 'count'));
-        $this->assertEquals([Type::int()], $count?->typeArguments);
+        $this->assertSame(['int'], $count?->typeArguments);
 
         $names = $resolver->resolve(new \ReflectionProperty(Narrowed::class, 'names'));
-        $this->assertEquals([Type::list(Type::string())], $names?->typeArguments);
+        $this->assertSame(['list<string>'], $names?->typeArguments);
     }
 
     public function testAGenericClassUsingItselfWithItsTemplateIsPlain(): void
@@ -92,7 +91,7 @@ final class TypeResolverBindingTest extends TestCase
         $this->assertNull($plain?->typeArguments);
 
         $bound = $resolver->resolve($next, $this->copy(Customer::class));
-        $this->assertEquals([Type::object(Customer::class)], $bound?->typeArguments);
+        $this->assertEquals([Customer::class], $bound?->typeArguments);
     }
 
     public function testADocblockIsReportedOnceForAllOwners(): void
@@ -103,8 +102,8 @@ final class TypeResolverBindingTest extends TestCase
 
         $data = new \ReflectionProperty(Broken::class, 'data');
         $resolver->resolve($data);
-        $resolver->resolve($data, new ComponentKey(Broken::class, typeArguments: [Type::object(Customer::class)]));
-        $resolver->resolve($data, new ComponentKey(Broken::class, typeArguments: [Type::object(Order::class)]));
+        $resolver->resolve($data, new ComponentKey(Broken::class, typeArguments: [Customer::class]));
+        $resolver->resolve($data, new ComponentKey(Broken::class, typeArguments: [Order::class]));
     }
 
     public function testAFunctionsDocblockTypeIsRead(): void
@@ -132,6 +131,6 @@ final class TypeResolverBindingTest extends TestCase
      */
     private function copy(string $class): ComponentKey
     {
-        return new ComponentKey(Envelope::class, typeArguments: [Type::object($class)]);
+        return new ComponentKey(Envelope::class, typeArguments: [$class]);
     }
 }
