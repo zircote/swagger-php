@@ -9,6 +9,7 @@ namespace OpenApi\Type;
 use OpenApi\Contracts\SourceInspectorInterface;
 use OpenApi\Loggers\Label;
 use OpenApi\Loggers\RenderingLogger;
+use OpenApi\Spec as OA;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Utils\ClassReflector;
 use OpenApi\Utils\DocBlockParser;
@@ -128,6 +129,22 @@ class TypeResolver implements LoggerAwareInterface
         $resolved = $answers[$slot];
 
         return $resolved instanceof SchemaType ? clone $resolved : null;
+    }
+
+    /**
+     * Resolve the PHP type of a property attribute into a SchemaType.
+     *
+     * The type is that of the member behind the property: a property, a promoted parameter or a
+     * getter. A property without one resolves to `null`. The owner binds templates as it does for
+     * `resolve()`.
+     */
+    public function resolveProperty(OA\Property $property, ?ComponentKey $owner = null): ?SchemaType
+    {
+        $reflector = $property->getReflector();
+
+        return $reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionParameter || $reflector instanceof \ReflectionMethod
+            ? $this->resolve($reflector, $owner)
+            : null;
     }
 
     /**

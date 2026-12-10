@@ -52,8 +52,8 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     protected ?TypeResolver $typeResolver = null;
 
     /**
-     * The keys each property's type asks for, by the key of the component it was read in, kept for
-     * the run, since every pass asks again.
+     * The keys each property's type asks for, by its member, then by the key of the component it was
+     * read in, kept for the run, since every pass asks again.
      *
      * @var \WeakMap<\Reflector, array<string, list<ComponentKey>>>|null
      */
@@ -307,22 +307,37 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
      */
     protected function collectFromReflectors(Specification $specification, ComponentIndex $index, array &$unresolved, AttributeFactory $attributeFactory): void
     {
-        $this->keysByReflector ??= new \WeakMap();
         foreach ($specification->schemas as $schema) {
             $owner = $schema->getComponentKey();
-            $slot = (string) $owner;
-            foreach ($this->getPropertyReflectors($schema, $attributeFactory) as $reflector) {
-                $keys = $this->keysByReflector[$reflector] ?? [];
-                $keys[$slot] ??= $this->keysOf($this->getTypeResolver()->resolve($reflector, $owner));
-                $this->keysByReflector[$reflector] = $keys;
-
-                foreach ($keys[$slot] as $key) {
+            foreach ($this->getTypedProperties($schema, $attributeFactory) as $property) {
+                foreach ($this->keysOfProperty($property, $owner) as $key) {
                     if (!$index->hasKey($key)) {
                         $unresolved[(string) $key] = $key;
                     }
                 }
             }
         }
+    }
+
+    /**
+     * The keys a property's type asks for, resolved once for each member and owner.
+     *
+     * @return list<ComponentKey>
+     */
+    protected function keysOfProperty(OA\Property $property, ?ComponentKey $owner): array
+    {
+        $reflector = $property->getReflector();
+        if (!$reflector instanceof \Reflector) {
+            return $this->keysOf($this->getTypeResolver()->resolveProperty($property, $owner));
+        }
+
+        $slot = (string) $owner;
+        $this->keysByReflector ??= new \WeakMap();
+        $keys = $this->keysByReflector[$reflector] ?? [];
+        $keys[$slot] ??= $this->keysOf($this->getTypeResolver()->resolveProperty($property, $owner));
+        $this->keysByReflector[$reflector] = $keys;
+
+        return $keys[$slot];
     }
 
     /**
@@ -357,7 +372,7 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     }
 
     /**
-     * The PHP properties and promoted parameters of the schema's properties that may take their type from the PHP declaration.
+     * The schema's properties that may take their type from the PHP declaration.
      *
      * Only a property attribute on a PHP property or promoted parameter counts, and only where
      * `isUntyped()` says `Augmenter\Types` may type it. A public property without one is not
@@ -367,11 +382,18 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
      * The properties of the class's traits count too: `Augmenter\Inheritance\Schemas` merges them
      * into the schema only after the resolver has run.
      *
-     * @return list<\ReflectionProperty|\ReflectionParameter>
+     * @return list<OA\Property>
      */
-    protected function getPropertyReflectors(OA\Schema $schema, AttributeFactory $attributeFactory): array
+    protected function getTypedProperties(OA\Schema $schema, AttributeFactory $attributeFactory): array
     {
-        $reflectors = [];
+        // in the order the class declares them, which is the order their components are added in
+        $declared = array_flip(array_map(
+            static fn (\ReflectionProperty $property): string => $property->getName(),
+            $schema->getClassReflector()?->getProperties() ?? [],
+        ));
+
+        $properties = [];
+        $positions = [];
         foreach ([...$schema->properties ?? [], ...$this->getTraitProperties($schema, $attributeFactory)] as $property) {
             $reflector = $property->getReflector();
             if ((!$reflector instanceof \ReflectionProperty && !$reflector instanceof \ReflectionParameter)
@@ -380,17 +402,14 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
                 continue;
             }
 
-            $reflectors[] = $reflector;
+            $properties[] = $property;
+            $positions[] = $declared[$reflector->getName()] ?? PHP_INT_MAX;
         }
 
-        // in the order the class declares them, which is the order their components are added in
-        $declared = array_flip(array_map(
-            static fn (\ReflectionProperty $property): string => $property->getName(),
-            $schema->getClassReflector()?->getProperties() ?? [],
-        ));
-        usort($reflectors, static fn (\Reflector $left, \Reflector $right): int => ($declared[$left->getName()] ?? PHP_INT_MAX) <=> ($declared[$right->getName()] ?? PHP_INT_MAX));
+        // a stable sort, so properties at the same position keep their order
+        asort($positions);
 
-        return $reflectors;
+        return array_map(static fn (int $index): OA\Property => $properties[$index], array_keys($positions));
     }
 
     /**
