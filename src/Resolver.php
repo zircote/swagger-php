@@ -53,7 +53,7 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
 
     /**
      * The keys each property's type asks for, by its member, then by the key of the component it was
-     * read in, kept for the run, since every pass asks again.
+     * read in and the docblock type it was given in code, kept for the run, since every pass asks again.
      *
      * @var \WeakMap<\Reflector, array<string, list<ComponentKey>>>|null
      */
@@ -320,7 +320,7 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     }
 
     /**
-     * The keys a property's type asks for, resolved once for each member and owner.
+     * The keys a property's type asks for, resolved once for each member, owner and docblock type.
      *
      * @return list<ComponentKey>
      */
@@ -331,7 +331,8 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
             return $this->keysOf($this->getTypeResolver()->resolveProperty($property, $owner));
         }
 
-        $slot = (string) $owner;
+        $docblockType = $property->getDocblockType();
+        $slot = $docblockType === null ? (string) $owner : $owner . "\0" . $docblockType;
         $this->keysByReflector ??= new \WeakMap();
         $keys = $this->keysByReflector[$reflector] ?? [];
         $keys[$slot] ??= $this->keysOf($this->getTypeResolver()->resolveProperty($property, $owner));
@@ -372,12 +373,12 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     }
 
     /**
-     * The schema's properties that may take their type from the PHP declaration.
+     * The schema's properties that may take their type from PHP.
      *
-     * Only a property attribute on a PHP property or promoted parameter counts, and only where
-     * `isUntyped()` says `Augmenter\Types` may type it. A public property without one is not
-     * documented, and a schema built elsewhere, by a resolver from another description of the
-     * class, has no reflectors on its properties.
+     * A property counts where it was given a docblock type in code, or sits on a PHP property or
+     * promoted parameter, and only where `isUntyped()` says `Augmenter\Types` may type it. A public
+     * property without one is not documented, and a schema built elsewhere, by a resolver from
+     * another description of the class, has no reflectors on its properties.
      *
      * The properties of the class's traits count too: `Augmenter\Inheritance\Schemas` merges them
      * into the schema only after the resolver has run.
@@ -386,7 +387,7 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
      */
     protected function getTypedProperties(OA\Schema $schema, AttributeFactory $attributeFactory): array
     {
-        // in the order the class declares them, which is the order their components are added in
+        // in the order the class declares them, which is the order their components are added in; one it does not declare comes last
         $declared = array_flip(array_map(
             static fn (\ReflectionProperty $property): string => $property->getName(),
             $schema->getClassReflector()?->getProperties() ?? [],
@@ -396,14 +397,15 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
         $positions = [];
         foreach ([...$schema->properties ?? [], ...$this->getTraitProperties($schema, $attributeFactory)] as $property) {
             $reflector = $property->getReflector();
-            if ((!$reflector instanceof \ReflectionProperty && !$reflector instanceof \ReflectionParameter)
+            $member = $reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionParameter;
+            if (($property->getDocblockType() === null && !$member)
                 || ($property->schema instanceof OA\Schema && !$this->isUntyped($property->schema))
             ) {
                 continue;
             }
 
             $properties[] = $property;
-            $positions[] = $declared[$reflector->getName()] ?? PHP_INT_MAX;
+            $positions[] = $member ? $declared[$reflector->getName()] ?? PHP_INT_MAX : PHP_INT_MAX;
         }
 
         // a stable sort, so properties at the same position keep their order
