@@ -19,8 +19,11 @@ concurrency:
 
 jobs:
   benchmarks:
-    # a pull request runs only once it is labelled `performance`
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'performance')
+    # a pull request runs only once it is labelled `performance`; the nightly run compares with this
+    # repository's releases and reports in its issues, so a fork skips it
+    if: >-
+      (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'performance'))
+      && (github.event_name != 'schedule' || github.repository == 'zircote/swagger-php')
     runs-on: ubuntu-latest
     permissions:
       contents: read
