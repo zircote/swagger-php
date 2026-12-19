@@ -1,6 +1,3 @@
-includes:
-	- phpstan-baseline.neon
-
 parameters:
     tmpDir: .cache/phpstan
     phpVersion: 80200

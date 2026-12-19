@@ -23,7 +23,7 @@ final class ComposerAutoloaderScannerTest extends OpenApiTestCase
         ];
         $mockClassloader  = new ClassLoader();
         $mockClassloader->addClassMap($classMap);
-        spl_autoload_register([$mockClassloader, 'findFile'], true, true);
+        $mockClassloader->register(true);
     }
 
     public function testComposerClassloader(): void

@@ -203,7 +203,7 @@ final class AttributesSyncTest extends OpenApiTestCase
                 }
                 sort($var);
                 $var = implode('|', $var);
-            } else {
+            } elseif ($type instanceof \ReflectionNamedType) {
                 $var = $type->getName();
             }
         }
