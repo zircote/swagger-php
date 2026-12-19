@@ -140,7 +140,7 @@ CODE_SAMPLE
                 return null;
             }
 
-            if (in_array($name, $accepted, true) && !($arg->value instanceof Node\Expr\Array_ && in_array($name, $lists, true))) {
+            if (in_array($name, $accepted, true) && (!$arg->value instanceof Node\Expr\Array_ || !in_array($name, $lists, true))) {
                 $keep[] = $arg;
             } else {
                 $move[] = $arg;
