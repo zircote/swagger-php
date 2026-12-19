@@ -164,7 +164,7 @@ CODE_SAMPLE,
                 $keep[] = $use;
             }
 
-            if (!$keep) {
+            if ($keep === []) {
                 unset($namespace->stmts[$key]);
 
                 continue;

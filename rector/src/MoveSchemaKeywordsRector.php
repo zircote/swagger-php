@@ -108,7 +108,7 @@ CODE_SAMPLE
         }
 
         $accepted = $this->accepts(self::TARGETS[$name]);
-        if (!$accepted) {
+        if ($accepted === []) {
             return null;
         }
 
@@ -158,7 +158,7 @@ CODE_SAMPLE
             array_unshift($move, $ref);
         }
 
-        if (!$move) {
+        if ($move === []) {
             return null;
         }
 

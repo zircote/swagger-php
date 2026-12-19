@@ -86,7 +86,7 @@ foreach ($classic as $rel => $class) {
     $target = EXPLICIT[$rel] ?? null;
     if (null === $target) {
         $candidates = $byShort[shortName($rel)] ?? [];
-        if (!$candidates) {
+        if ($candidates === []) {
             $unresolved[] = $rel;
             continue;
         }
@@ -99,7 +99,7 @@ foreach ($classic as $rel => $class) {
     $map[$class] = $spec[$target];
 }
 
-if ($unresolved) {
+if ($unresolved !== []) {
     fwrite(STDERR, 'unresolved: ' . implode(', ', $unresolved) . "\n");
 
     exit(1);
