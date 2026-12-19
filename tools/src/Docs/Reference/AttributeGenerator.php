@@ -77,7 +77,7 @@ class AttributeGenerator extends DocGenerator
                 continue;
             }
             $class = $entry->getBasename('.php');
-            if (in_array($class, ['AbstractAnnotation', 'Operation', 'ParameterTrait', 'OperationTrait', 'JsonSchemaTrait'])) {
+            if (in_array($class, ['AbstractAnnotation', 'Operation', 'ParameterTrait', 'OperationTrait', 'JsonSchemaTrait'], true)) {
                 continue;
             }
             /** @var class-string<AbstractAnnotation> $fqdn */
