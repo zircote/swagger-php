@@ -13,8 +13,17 @@ use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 use Rector\ValueObject\PhpVersion;
 
 return RectorConfig::configure()
+    ->withPaths([
+        __DIR__ . '/src',
+        __DIR__ . '/tests',
+        __DIR__ . '/docs/examples',
+        __DIR__ . '/rector',
+        __DIR__ . '/tools',
+    ])
     ->withCache(cacheDirectory: __DIR__ . '/.cache/rector', containerCacheDirectory: __DIR__ . '/vendor')
     ->withSkipPath(__DIR__ . '/tests/Fixtures')
+    // Rector fails on the constants with unpacked `...self::STYLES` there
+    ->withSkipPath(__DIR__ . '/rector/tests/ClassicToSpecArgumentsTest.php')
     ->withSkip([
         NewlineBeforeNewAssignSetRector::class,
         ReadOnlyPropertyRector::class,
@@ -22,6 +31,8 @@ return RectorConfig::configure()
             __DIR__ . '/src/Analysers/DocBlockParser.php',
             __DIR__ . '/tests/AnalysisTest.php',
             __DIR__ . '/tests/ContextTest.php',
+            // the migration rules match class names, some of them removed in 8.0
+            __DIR__ . '/rector/src',
             // provider keys are names the scanner reads out of a file, not classes this
             // test loads — `::class` would imply a link that is not there
             __DIR__ . '/tests/Utils/TokenScannerTest.php',
