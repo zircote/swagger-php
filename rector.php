@@ -1,16 +1,11 @@
-<?php
+<?php declare(strict_types=1);
 
-use Rector\CodingStyle\Rector\ClassMethod\NewlineBeforeNewAssignSetRector;
-use Rector\CodingStyle\Rector\Encapsed\EncapsedStringsToSprintfRector;
-use Rector\CodingStyle\Rector\Encapsed\WrapEncapsedVariableInCurlyBracesRector;
-use Rector\CodingStyle\Rector\If_\NullableCompareToNullRector;
 use Rector\CodeQuality\Rector\BooleanAnd\RepeatedAndNotEqualToNotInArrayRector;
 use Rector\Config\RectorConfig;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
-use Rector\ValueObject\PhpVersion;
 
 return RectorConfig::configure()
     ->withPaths([
@@ -25,7 +20,6 @@ return RectorConfig::configure()
     // Rector fails on the constants with unpacked `...self::STYLES` there
     ->withSkipPath(__DIR__ . '/rector/tests/ClassicToSpecArgumentsTest.php')
     ->withSkip([
-        NewlineBeforeNewAssignSetRector::class,
         ReadOnlyPropertyRector::class,
         StringClassNameToClassConstantRector::class => [
             __DIR__ . '/src/Analysers/DocBlockParser.php',
@@ -38,6 +32,7 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Utils/TokenScannerTest.php',
         ],
         ClassPropertyAssignToConstructorPromotionRector::class,
+        // the scanner looks for a `[ClassLoader, method]` array among the autoload functions
         ArrayToFirstClassCallableRector::class => [
             __DIR__ . '/tests/Analysers/ComposerAutoloaderScannerTest.php',
         ],
@@ -53,6 +48,5 @@ return RectorConfig::configure()
         typeDeclarations: true,
         phpunitCodeQuality: true,
     )
-    ->withAttributesSets(phpunit: true)
-    ->withPhpVersion(PhpVersion::PHP_82)
+    ->withAttributesSets()
     ->withPhpSets();
