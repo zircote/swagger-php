@@ -30,7 +30,15 @@ return RectorConfig::configure()
             // test loads — `::class` would imply a link that is not there
             __DIR__ . '/tests/Utils/TokenScannerTest.php',
         ],
-        ClassPropertyAssignToConstructorPromotionRector::class,
+        ClassPropertyAssignToConstructorPromotionRector::class => [
+            // classic, removed in 8.0
+            __DIR__ . '/src/Analysers',
+            __DIR__ . '/src/Processors',
+            __DIR__ . '/src/Analysis.php',
+            __DIR__ . '/src/Context.php',
+            // the anonymous schema sets its property before the parent constructor on purpose
+            __DIR__ . '/tests/CompilerTest.php',
+        ],
         // the scanner looks for a `[ClassLoader, method]` array among the autoload functions
         ArrayToFirstClassCallableRector::class => [
             __DIR__ . '/tests/Analysers/ComposerAutoloaderScannerTest.php',

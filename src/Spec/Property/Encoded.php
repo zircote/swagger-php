@@ -47,8 +47,6 @@ use OpenApi\Spec as OA;
 #[\Attribute(\Attribute::TARGET_PROPERTY | \Attribute::TARGET_METHOD | \Attribute::TARGET_PARAMETER | \Attribute::TARGET_CLASS_CONSTANT | \Attribute::IS_REPEATABLE)]
 class Encoded extends OA\Property
 {
-    public ?OA\Encoding $encoding;
-
     /**
      * @param string|null              $property    The property name
      * @param OA\Schema|null           $schema      The schema defining the property type and constraints
@@ -60,14 +58,12 @@ class Encoded extends OA\Property
     public function __construct(
         ?string $property = null,
         ?OA\Schema $schema = null,
-        ?OA\Encoding $encoding = null,
+        public ?OA\Encoding $encoding = null,
         ?array $x = null,
         ?array $attachables = null,
         ?OA\Fan $fan = null,
         ?bool $required = null,
     ) {
-        $this->encoding = $encoding;
-
         parent::__construct(property: $property, schema: $schema, x: $x, attachables: $attachables, fan: $fan, required: $required);
     }
 
