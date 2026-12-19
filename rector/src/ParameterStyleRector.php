@@ -44,7 +44,7 @@ final class ParameterStyleRector extends AbstractRector
 
     public function getRuleDefinition(): RuleDefinition
     {
-        return new RuleDefinition('Rewrite a parameter\'s spaceDelimited:, pipeDelimited: or deepObject: to style:', [new CodeSample(
+        return new RuleDefinition("Rewrite a parameter's spaceDelimited:, pipeDelimited: or deepObject: to style:", [new CodeSample(
             <<<'CODE_SAMPLE'
 #[\OpenApi\Attributes\QueryParameter(name: 'filter', deepObject: true)]
 CODE_SAMPLE,

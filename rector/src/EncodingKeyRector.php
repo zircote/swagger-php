@@ -30,7 +30,7 @@ final class EncodingKeyRector extends AbstractRector
 
     public function getRuleDefinition(): RuleDefinition
     {
-        return new RuleDefinition('Rename Encoding\'s property: to encoding:', [new CodeSample(
+        return new RuleDefinition("Rename Encoding's property: to encoding:", [new CodeSample(
             <<<'CODE_SAMPLE'
 new \OpenApi\Attributes\Encoding(property: 'file', contentType: 'image/png')
 CODE_SAMPLE,
