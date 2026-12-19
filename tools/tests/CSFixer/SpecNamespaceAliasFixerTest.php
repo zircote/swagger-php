@@ -11,7 +11,7 @@ use PhpCsFixer\Tokenizer\Tokens;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class SpecNamespaceAliasFixerTest extends TestCase
+final class SpecNamespaceAliasFixerTest extends TestCase
 {
     protected SpecNamespaceAliasFixer $fixer;
 

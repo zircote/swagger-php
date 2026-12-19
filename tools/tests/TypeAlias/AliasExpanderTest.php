@@ -9,7 +9,7 @@ namespace OpenApi\Tools\Tests\TypeAlias;
 use OpenApi\Tools\TypeAlias\AliasExpander;
 use PHPUnit\Framework\TestCase;
 
-class AliasExpanderTest extends TestCase
+final class AliasExpanderTest extends TestCase
 {
     public function testParsesADeclarationAndAnImport(): void
     {
