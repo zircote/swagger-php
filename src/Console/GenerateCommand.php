@@ -77,7 +77,7 @@ class GenerateCommand extends Command
             $io->title('Default config');
             $io->writeln(json_encode($this->getDefaultConfig($generateInput), JSON_PRETTY_PRINT) ?: '{}');
 
-            return 0;
+            return Command::SUCCESS;
         }
 
         if ($generateInput->paths === [] && $generateInput->plugins === [] && !$generateInput->discoverPlugins) {
@@ -97,7 +97,7 @@ class GenerateCommand extends Command
             $result->saveAs((string) $this->outputPath($generateInput), $generateInput->format->value);
         }
 
-        return $this->logger->hasErrored() ? 1 : 0;
+        return $this->logger->hasErrored() ? Command::FAILURE : Command::SUCCESS;
     }
 
     /**
