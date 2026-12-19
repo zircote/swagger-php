@@ -72,7 +72,7 @@ CODE_SAMPLE
             }
         }
 
-        if (null === $key) {
+        if (!$key instanceof Arg) {
             return null;
         }
 

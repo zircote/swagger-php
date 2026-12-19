@@ -79,7 +79,7 @@ CODE_SAMPLE
             }
         }
 
-        if (null === $type) {
+        if (!$type instanceof Arg) {
             return null;
         }
 

@@ -82,7 +82,7 @@ CODE_SAMPLE
             }
 
             if (in_array($name, self::STYLES, true)) {
-                if (null !== $style || $this->isUnset($arg->value)) {
+                if ($style instanceof Arg || $this->isUnset($arg->value)) {
                     return null;
                 }
 
@@ -90,7 +90,7 @@ CODE_SAMPLE
             }
         }
 
-        if (null === $style) {
+        if (!$style instanceof Arg) {
             return null;
         }
 

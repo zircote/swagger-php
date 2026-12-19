@@ -231,7 +231,7 @@ class AttributeGenerator extends DocGenerator
             $rp = null;
         }
 
-        $documentation = $this->parseDocblock($rp ? $rp->getDocComment() : null);
+        $documentation = $this->parseDocblock($rp instanceof \ReflectionProperty ? $rp->getDocComment() : null);
         $documentation['required'] = in_array($name, $class::$_required);
 
         return $documentation;
@@ -264,7 +264,7 @@ class AttributeGenerator extends DocGenerator
     {
         $var = [];
 
-        if ($type = $rp->getType()) {
+        if (($type = $rp->getType()) instanceof \ReflectionType) {
             $var = $this->typeNames($type);
             if ($type->allowsNull() && !in_array('null', $var, true)) {
                 $var[] = 'null';
