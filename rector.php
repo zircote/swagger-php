@@ -22,7 +22,6 @@ return RectorConfig::configure()
     ->withSkip([
         ReadOnlyPropertyRector::class,
         StringClassNameToClassConstantRector::class => [
-            __DIR__ . '/src/Analysers/DocBlockParser.php',
             __DIR__ . '/tests/AnalysisTest.php',
             __DIR__ . '/tests/ContextTest.php',
             // the migration rules match class names, some of them removed in 8.0
