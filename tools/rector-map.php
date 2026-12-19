@@ -110,7 +110,7 @@ foreach ($map as $from => $to) {
     $lines[] = sprintf('    %s::class => %s::class,', '\\' . $from, '\\' . $to);
 }
 $notes = implode("\n", array_map(
-    fn (string $name, string $why) => sprintf(' * - `Attributes\%s` becomes %s.', $name, $why),
+    fn (string $name, string $why): string => sprintf(' * - `Attributes\%s` becomes %s.', $name, $why),
     array_keys(RESTRUCTURE),
     RESTRUCTURE
 ));
