@@ -35,7 +35,7 @@ class Property extends Schema
         Schema::class,
         JsonContent::class,
         XmlContent::class,
-        Property::class,
+        self::class,
         Items::class,
     ];
 
@@ -45,7 +45,7 @@ class Property extends Schema
     public static $_nested = [
         Discriminator::class => 'discriminator',
         Items::class => 'items',
-        Property::class => ['properties', 'property'],
+        self::class => ['properties', 'property'],
         ExternalDocumentation::class => 'externalDocs',
         Examples::class => ['examples'],
         Xml::class => 'xml',

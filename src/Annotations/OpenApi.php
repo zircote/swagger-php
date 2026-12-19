@@ -160,12 +160,12 @@ class OpenApi extends AbstractAnnotation
     }
 
     #[\Override]
-    public function validate(?Analysis $analysis = null, string $version = OpenApi::DEFAULT_VERSION, ?object $context = null): bool
+    public function validate(?Analysis $analysis = null, string $version = self::DEFAULT_VERSION, ?object $context = null): bool
     {
         $isValid = parent::validate($analysis, $version, $context);
 
-        if (!in_array($this->openapi, OpenApi::SUPPORTED_VERSIONS)) {
-            $this->_context->logger->warning('Unsupported OpenAPI version "' . $this->openapi . '". Allowed versions are: ' . implode(', ', OpenApi::SUPPORTED_VERSIONS));
+        if (!in_array($this->openapi, self::SUPPORTED_VERSIONS)) {
+            $this->_context->logger->warning('Unsupported OpenAPI version "' . $this->openapi . '". Allowed versions are: ' . implode(', ', self::SUPPORTED_VERSIONS));
             $isValid = false;
         }
 

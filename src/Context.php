@@ -93,7 +93,7 @@ class Context implements \Stringable
      */
     public function __get(string $property): mixed
     {
-        if ($this->parent instanceof Context) {
+        if ($this->parent instanceof self) {
             return $this->parent->{$property};
         }
 
@@ -119,7 +119,7 @@ class Context implements \Stringable
             return;
         }
 
-        if (!$this->parent instanceof Context) {
+        if (!$this->parent instanceof self) {
             // use root fallback for these...
             foreach (['logger', 'version'] as $property) {
                 unset($this->{$property});
@@ -157,7 +157,7 @@ class Context implements \Stringable
         if ($this->is($property)) {
             return $this;
         }
-        if ($this->parent instanceof Context) {
+        if ($this->parent instanceof self) {
             return $this->parent->with($property);
         }
 
@@ -169,7 +169,7 @@ class Context implements \Stringable
      */
     public function root(): Context
     {
-        if ($this->parent instanceof Context) {
+        if ($this->parent instanceof self) {
             return $this->parent->root();
         }
 

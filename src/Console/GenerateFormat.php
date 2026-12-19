@@ -14,16 +14,16 @@ enum GenerateFormat: string
 
     public function isJson(): bool
     {
-        return $this === GenerateFormat::JSON;
+        return $this === self::JSON;
     }
 
     public function isYaml(): bool
     {
-        return $this === GenerateFormat::YAML;
+        return $this === self::YAML;
     }
 
     public function isAuto(): bool
     {
-        return $this === GenerateFormat::AUTO;
+        return $this === self::AUTO;
     }
 }

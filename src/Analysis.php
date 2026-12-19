@@ -484,7 +484,7 @@ class Analysis
         }
         $unmerged = $this->openapi->_unmerged;
         $this->openapi->_unmerged = [];
-        $analysis = new Analysis([$this->openapi], $this->context);
+        $analysis = new self([$this->openapi], $this->context);
         $this->openapi->_unmerged = $unmerged;
 
         return $analysis;
@@ -508,7 +508,7 @@ class Analysis
     {
         $result = new \stdClass();
         $result->merged = $this->merged();
-        $result->unmerged = new Analysis([], $this->context);
+        $result->unmerged = new self([], $this->context);
         foreach ($this->annotations as $annotation) {
             if ($result->merged->annotations->offsetExists($annotation) === false) {
                 $result->unmerged->annotations->offsetSet($annotation, $this->annotations[$annotation]);

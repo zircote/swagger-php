@@ -17,16 +17,16 @@ enum Mode: string
 
     public function isClassic(): bool
     {
-        return $this === Mode::CLASSIC;
+        return $this === self::CLASSIC;
     }
 
     public function isHybrid(): bool
     {
-        return $this === Mode::HYBRID;
+        return $this === self::HYBRID;
     }
 
     public function isSpec(): bool
     {
-        return $this === Mode::SPEC;
+        return $this === self::SPEC;
     }
 }

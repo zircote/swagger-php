@@ -24,6 +24,6 @@ class Items extends Schema
         Schema::class,
         JsonContent::class,
         XmlContent::class,
-        Items::class,
+        self::class,
     ];
 }

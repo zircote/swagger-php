@@ -118,13 +118,13 @@ abstract class AbstractAnnotation implements \JsonSerializable
         $nestedContext = new Context(['nested' => $this], $this->_context);
         foreach ($properties as $property => $value) {
             if (property_exists($this, $property)) {
-                if ($value instanceof AbstractAnnotation) {
+                if ($value instanceof self) {
                     $value = $this->nested($value, $nestedContext);
                 }
                 $this->{$property} = $value;
                 if (is_array($value)) {
                     foreach ($value as $key => $annotation) {
-                        if ($annotation instanceof AbstractAnnotation) {
+                        if ($annotation instanceof self) {
                             $this->{$property}[$key] = $this->nested($annotation, $nestedContext);
                         }
                     }
@@ -134,7 +134,7 @@ abstract class AbstractAnnotation implements \JsonSerializable
             } elseif (is_array($value)) {
                 $annotations = [];
                 foreach ($value as $annotation) {
-                    if ($annotation instanceof AbstractAnnotation) {
+                    if ($annotation instanceof self) {
                         $annotations[] = $annotation;
                     } else {
                         $this->_context->logger->warning('Unexpected field in ' . $this->identity() . ' in ' . $this->_context);
@@ -238,7 +238,7 @@ abstract class AbstractAnnotation implements \JsonSerializable
                 $identity = method_exists($object, 'identity') ? $object->identity() : $object::class;
                 $context1 = $this->_context;
                 $context2 = property_exists($object, '_context') ? $object->_context : 'unknown';
-                if ($this->{$property} instanceof AbstractAnnotation) {
+                if ($this->{$property} instanceof self) {
                     $context1 = $this->{$property}->_context;
                 }
                 $this->_context->logger->error('Multiple definitions for ' . $identity . '->' . $property . "\n     Using: " . $context1 . "\n  Skipping: " . $context2);
@@ -463,7 +463,7 @@ abstract class AbstractAnnotation implements \JsonSerializable
                 } else {
                     $this->_context->logger->warning('Only one ' . $annotation->identity([]) . ' allowed for ' . $this->identity() . " multiple found in:\n    Using: " . $this->{$property}->_context . "\n  Skipped: " . $annotation->_context);
                 }
-            } elseif ($annotation instanceof AbstractAnnotation) {
+            } elseif ($annotation instanceof self) {
                 $message = 'Unexpected ' . $annotation->identity();
                 if ($annotation::$_parents) {
                     $message .= ', expected to be inside ' . implode(', ', AbstractAnnotation::shorten($annotation::$_parents));
@@ -610,7 +610,7 @@ abstract class AbstractAnnotation implements \JsonSerializable
      */
     public function matchNested($other)
     {
-        if ($other instanceof AbstractAnnotation && array_key_exists($root = $other->getRoot(), static::$_nested)) {
+        if ($other instanceof self && array_key_exists($root = $other->getRoot(), static::$_nested)) {
             return (object) ['key' => $root, 'value' => static::$_nested[$root]];
         }
 
@@ -715,7 +715,7 @@ abstract class AbstractAnnotation implements \JsonSerializable
             return true;
         }
 
-        if (is_subclass_of($type, AbstractAnnotation::class)) {
+        if (is_subclass_of($type, self::class)) {
             $type = 'object';
         }
 

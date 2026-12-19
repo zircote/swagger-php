@@ -175,7 +175,7 @@ class PathItem extends AbstractAnnotation
     public function operations(): array
     {
         $operations = [];
-        foreach (PathItem::$_nested as $className => $property) {
+        foreach (self::$_nested as $className => $property) {
             if (is_subclass_of($className, Operation::class) && !Undefined::isDefault($this->{$property})) {
                 $operations[] = $this->{$property};
             }

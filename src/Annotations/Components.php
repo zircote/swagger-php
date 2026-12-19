@@ -159,7 +159,7 @@ class Components extends AbstractAnnotation
     public static function ref($component, bool $encode = true): string
     {
         if ($component instanceof AbstractAnnotation) {
-            foreach (Components::$_nested as $type => $nested) {
+            foreach (self::$_nested as $type => $nested) {
                 // exclude attachables; the [property, key] form, a bare string is a single slot
                 if (is_array($nested) && 2 === count($nested)) {
                     if ($component instanceof $type) {

@@ -31,11 +31,11 @@ final class ConstantsTest extends OpenApiTestCase
 
     public function testFQCNConstant(): void
     {
-        $annotations = $this->annotationsFromDocBlockParser('@OA\Contact(url=' . ConstantsTest::class . '::URL)');
+        $annotations = $this->annotationsFromDocBlockParser('@OA\Contact(url=' . self::class . '::URL)');
         $this->assertInstanceOf(Contact::class, $annotations[0]);
         $this->assertSame('http://example.com', $annotations[0]->url);
 
-        $annotations = $this->annotationsFromDocBlockParser('@OA\Contact(url=' . ConstantsTest::class . '::URL)');
+        $annotations = $this->annotationsFromDocBlockParser('@OA\Contact(url=' . self::class . '::URL)');
         $this->assertInstanceOf(Contact::class, $annotations[0]);
         $this->assertSame('http://example.com', $annotations[0]->url);
     }
