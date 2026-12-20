@@ -29,18 +29,22 @@ final class NestedPropertyTest extends OpenApiTestCase
         $this->assertCount(1, $analysis->openapi->components->schemas);
         $schema = $analysis->openapi->components->schemas[0];
         $this->assertEquals('NestedProperty', $schema->schema);
+        $this->assertIsArray($schema->properties);
         $this->assertCount(1, $schema->properties);
 
         $parentProperty = $schema->properties[0];
         $this->assertEquals('parentProperty', $parentProperty->property);
+        $this->assertIsArray($parentProperty->properties);
         $this->assertCount(1, $parentProperty->properties);
 
         $babyProperty = $parentProperty->properties[0];
         $this->assertEquals('babyProperty', $babyProperty->property);
+        $this->assertIsArray($babyProperty->properties);
         $this->assertCount(1, $babyProperty->properties);
 
         $theBabyOfBaby = $babyProperty->properties[0];
         $this->assertEquals('theBabyOfBaby', $theBabyOfBaby->property);
+        $this->assertIsArray($theBabyOfBaby->properties);
         $this->assertCount(1, $theBabyOfBaby->properties);
 
         // verbose not-recommend notations

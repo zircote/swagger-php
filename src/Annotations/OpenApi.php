@@ -61,7 +61,7 @@ class OpenApi extends AbstractAnnotation
      *
      * If not provided, or is an empty array, the default value would be a Server Object with an url value of <code>/</code>.
      *
-     * @var list<Server>
+     * @var list<Server>|string
      */
     public $servers = Undefined::UNDEFINED;
 
@@ -99,7 +99,7 @@ class OpenApi extends AbstractAnnotation
      * The tags that are not declared may be organized randomly or based on the tools' logic.
      * Each tag name in the list must be unique.
      *
-     * @var list<Tag>
+     * @var list<Tag>|string
      */
     public $tags = Undefined::UNDEFINED;
 
@@ -114,7 +114,7 @@ class OpenApi extends AbstractAnnotation
      * The available webhooks for the API.
      *
      * @since OpenAPI 3.1.0
-     * @var list<Webhook>
+     * @var list<Webhook>|string
      */
     public $webhooks = Undefined::UNDEFINED;
 

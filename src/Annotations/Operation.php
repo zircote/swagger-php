@@ -36,7 +36,7 @@ abstract class Operation extends AbstractAnnotation
      *
      * Tags can be used for logical grouping of operations by resources or any other qualifier.
      *
-     * @var list<string>
+     * @var list<string>|string
      */
     public $tags = Undefined::UNDEFINED;
 
@@ -94,7 +94,7 @@ abstract class Operation extends AbstractAnnotation
      * The list can use the Reference Object to link to parameters that are defined at the OpenAPI Object's
      * components/parameters.
      *
-     * @var list<Parameter>
+     * @var list<Parameter>|string
      */
     public $parameters = Undefined::UNDEFINED;
 
@@ -112,7 +112,7 @@ abstract class Operation extends AbstractAnnotation
     /**
      * The list of possible responses as they are returned from executing this operation.
      *
-     * @var list<Response>
+     * @var list<Response>|string
      */
     public $responses = Undefined::UNDEFINED;
 
@@ -160,7 +160,7 @@ abstract class Operation extends AbstractAnnotation
      * If an alternative server object is specified at the Path Item Object or Root level, it will be overridden by
      * this value.
      *
-     * @var list<Server>
+     * @var list<Server>|string
      */
     public $servers = Undefined::UNDEFINED;
 

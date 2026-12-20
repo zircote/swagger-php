@@ -48,7 +48,6 @@ class MergeJsonContent
             $parent->content['application/json']->mediaType = 'application/json';
             $jsonContent->example = Undefined::UNDEFINED;
             $jsonContent->examples = Undefined::UNDEFINED;
-            /* @phpstan-ignore assign.propertyType */
             $jsonContent->encoding = Undefined::UNDEFINED;
             $jsonContent->_context = new Context(['nested' => $mediaType, 'generated' => true], $mediaType->_context);
 
