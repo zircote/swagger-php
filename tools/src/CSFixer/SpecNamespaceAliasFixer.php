@@ -72,7 +72,7 @@ class SpecNamespaceAliasFixer extends AbstractFixer
 
         // Remove individual import lines (reverse order to keep indices valid)
         $sortedImports = $individualImports;
-        usort($sortedImports, fn ($aa, $bb) => $bb->getStartIndex() - $aa->getStartIndex());
+        usort($sortedImports, fn ($aa, $bb): int => $bb->getStartIndex() - $aa->getStartIndex());
         foreach ($sortedImports as $import) {
             $this->removeUseStatement($tokens, $import);
         }

@@ -23,7 +23,7 @@ $generators = [
 ];
 
 $requested = array_slice($argv ?? [], 1);
-if ($requested) {
+if ($requested !== []) {
     $generators = array_intersect_key($generators, array_flip($requested));
 }
 

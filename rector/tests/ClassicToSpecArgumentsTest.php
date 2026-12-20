@@ -108,7 +108,7 @@ final class ClassicToSpecArgumentsTest extends TestCase
     {
         $constructor = (new \ReflectionClass($class))->getConstructor();
 
-        return $constructor
+        return $constructor instanceof \ReflectionMethod
             ? array_map(static fn (\ReflectionParameter $p): string => $p->getName(), $constructor->getParameters())
             : [];
     }

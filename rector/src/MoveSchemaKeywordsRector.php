@@ -108,7 +108,7 @@ CODE_SAMPLE
         }
 
         $accepted = $this->accepts(self::TARGETS[$name]);
-        if (!$accepted) {
+        if ($accepted === []) {
             return null;
         }
 
@@ -140,7 +140,7 @@ CODE_SAMPLE
                 return null;
             }
 
-            if (in_array($name, $accepted, true) && !($arg->value instanceof Node\Expr\Array_ && in_array($name, $lists, true))) {
+            if (in_array($name, $accepted, true) && (!$arg->value instanceof Node\Expr\Array_ || !in_array($name, $lists, true))) {
                 $keep[] = $arg;
             } else {
                 $move[] = $arg;
@@ -158,7 +158,7 @@ CODE_SAMPLE
             array_unshift($move, $ref);
         }
 
-        if (!$move) {
+        if ($move === []) {
             return null;
         }
 
@@ -195,7 +195,7 @@ CODE_SAMPLE
         }
 
         $constructor = (new \ReflectionClass($class))->getConstructor();
-        $names = $constructor
+        $names = $constructor instanceof \ReflectionMethod
             ? array_map(static fn (\ReflectionParameter $p): string => $p->getName(), $constructor->getParameters())
             : [];
 

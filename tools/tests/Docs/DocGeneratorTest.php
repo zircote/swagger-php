@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
  * The reference renders docblock types verbatim, so these two are the difference between a
  * published type a reader can act on and one that is silently wrong.
  */
-class DocGeneratorTest extends TestCase
+final class DocGeneratorTest extends TestCase
 {
     protected TestDocGenerator $generator;
 

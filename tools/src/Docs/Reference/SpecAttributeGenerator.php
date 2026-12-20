@@ -207,7 +207,7 @@ class SpecAttributeGenerator extends DocGenerator
     {
         if ($docType) {
             $rc = $rp->getDeclaringClass();
-            if (null !== $rc) {
+            if ($rc instanceof \ReflectionClass) {
                 $docType = AliasExpander::expand($docType, $rc);
             }
 
@@ -215,7 +215,7 @@ class SpecAttributeGenerator extends DocGenerator
         }
 
         $type = $rp->getType();
-        if (!$type) {
+        if (!$type instanceof \ReflectionType) {
             return '';
         }
 

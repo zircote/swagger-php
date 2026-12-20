@@ -76,7 +76,7 @@ final class AliasExpander
         }
 
         foreach ($parsed['imports'] as $local => $import) {
-            if (null !== $source = self::resolveSource($import['from'], $rc)) {
+            if (($source = self::resolveSource($import['from'], $rc)) instanceof \ReflectionClass) {
                 $imported = self::parse($source->getDocComment())['aliases'];
                 if (isset($imported[$import['name']])) {
                     $aliases[$local] = $imported[$import['name']];

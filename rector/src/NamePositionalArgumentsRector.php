@@ -208,7 +208,7 @@ CODE_SAMPLE
 
         $constructor = (new \ReflectionClass($class))->getConstructor();
 
-        return $this->parameters[$class] = $constructor
+        return $this->parameters[$class] = $constructor instanceof \ReflectionMethod
             ? array_map(static fn (\ReflectionParameter $p): string => $p->getName(), $constructor->getParameters())
             : [];
     }

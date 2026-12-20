@@ -86,7 +86,7 @@ foreach ($classic as $rel => $class) {
     $target = EXPLICIT[$rel] ?? null;
     if (null === $target) {
         $candidates = $byShort[shortName($rel)] ?? [];
-        if (!$candidates) {
+        if ($candidates === []) {
             $unresolved[] = $rel;
             continue;
         }
@@ -99,7 +99,7 @@ foreach ($classic as $rel => $class) {
     $map[$class] = $spec[$target];
 }
 
-if ($unresolved) {
+if ($unresolved !== []) {
     fwrite(STDERR, 'unresolved: ' . implode(', ', $unresolved) . "\n");
 
     exit(1);
@@ -110,7 +110,7 @@ foreach ($map as $from => $to) {
     $lines[] = sprintf('    %s::class => %s::class,', '\\' . $from, '\\' . $to);
 }
 $notes = implode("\n", array_map(
-    fn (string $name, string $why) => sprintf(' * - `Attributes\%s` becomes %s.', $name, $why),
+    fn (string $name, string $why): string => sprintf(' * - `Attributes\%s` becomes %s.', $name, $why),
     array_keys(RESTRUCTURE),
     RESTRUCTURE
 ));

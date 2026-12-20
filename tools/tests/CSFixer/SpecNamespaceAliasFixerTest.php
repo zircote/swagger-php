@@ -11,7 +11,7 @@ use PhpCsFixer\Tokenizer\Tokens;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class SpecNamespaceAliasFixerTest extends TestCase
+final class SpecNamespaceAliasFixerTest extends TestCase
 {
     protected SpecNamespaceAliasFixer $fixer;
 
@@ -273,15 +273,15 @@ class Foo
         if ($input === null) {
             $tokens = Tokens::fromCode($expected);
             $this->fixer->fix(new \SplFileInfo(__FILE__), $tokens);
-            self::assertSame($expected, $tokens->generateCode());
+            $this->assertSame($expected, $tokens->generateCode());
 
             return;
         }
 
         $tokens = Tokens::fromCode($input);
-        self::assertTrue($this->fixer->isCandidate($tokens));
+        $this->assertTrue($this->fixer->isCandidate($tokens));
         $this->fixer->fix(new \SplFileInfo(__FILE__), $tokens);
         $tokens->clearEmptyTokens();
-        self::assertSame($expected, $tokens->generateCode());
+        $this->assertSame($expected, $tokens->generateCode());
     }
 }

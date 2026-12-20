@@ -56,7 +56,7 @@ class ParametersSection implements SectionInterface
                         $links[] = $link;
                     }
                 }
-                if ($links) {
+                if ($links !== []) {
                     $rows[] = '<tr><td style="padding-left: 0;"><i>See</i>:</td><td style="padding-left: 0;">' . implode(', ', $links) . '</td></tr>';
                 }
             }
