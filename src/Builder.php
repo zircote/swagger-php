@@ -313,7 +313,9 @@ class Builder
      * The callable receives the assembled `Specification` and adds attributes to it with
      * `Specification::add()`. A `$ref` in a contribution resolves as one in a scanned attribute
      * does, and every augmenter sees what was contributed. A contribution carrying a reflector
-     * is treated as the assembler's own; one without is metadata nothing else reaches.
+     * also takes what the pipeline reads from one, such as an operation's summary or a
+     * parameter's type. One without goes in bare, and is augmented like any other attribute.
+     * To tell contributions apart in a later step, mark them with `setMeta()`.
      *
      * Runs during the build, once the `Specification` exists. Hooks accumulate: every one
      * runs, in registration order. Classic mode assembles no `Specification`, so the hooks
