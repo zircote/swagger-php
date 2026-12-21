@@ -55,5 +55,5 @@ return RectorConfig::configure()
         typeDeclarations: true,
         phpunitCodeQuality: true,
     )
-    ->withAttributesSets()
+    ->withComposerBased()
     ->withPhpSets();
