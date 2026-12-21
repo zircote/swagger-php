@@ -59,13 +59,13 @@ class TypeResolver implements LoggerAwareInterface
     /** @var \WeakMap<\Reflector, array<string, ?SchemaType>> what each reflector resolved to, by the key of the owner binding its templates, `''` for none */
     protected \WeakMap $resolved;
 
-    /** @var \WeakMap<\Reflector, array<string, array<string, SchemaType|\Throwable|null>>> what each docblock type resolved to, by the reflector it was read in, the owner's slot and the type */
-    protected \WeakMap $resolvedDocblockTypes;
+    /** @var \WeakMap<\Reflector, array<string, array<string, SchemaType|\Throwable|null>>> what each type expression resolved to, by the reflector it was read in, the owner's slot and the type */
+    protected \WeakMap $resolvedTypeExpressions;
 
-    /** @var array<string, array<string, SchemaType|\Throwable|null>> what each docblock type read in no class resolved to, by the owner's slot and the type */
-    protected array $resolvedUnscopedDocblockTypes = [];
+    /** @var array<string, array<string, SchemaType|\Throwable|null>> what each type expression read in no class resolved to, by the owner's slot and the type */
+    protected array $resolvedUnscopedTypeExpressions = [];
 
-    /** @var \WeakMap<OA\Property, true> the properties whose docblock type was reported, so it is reported once */
+    /** @var \WeakMap<OA\Property, true> the properties whose type expression was reported, so it is reported once */
     protected \WeakMap $reportedProperties;
 
     /** @var \WeakMap<\Reflector, true> the reflectors whose docblock type was reported, so it is reported once */
@@ -98,7 +98,7 @@ class TypeResolver implements LoggerAwareInterface
         $this->declaredTypeResolver = new ReflectionTypeResolver();
         $this->resolved = new \WeakMap();
         $this->reported = new \WeakMap();
-        $this->resolvedDocblockTypes = new \WeakMap();
+        $this->resolvedTypeExpressions = new \WeakMap();
         $this->reportedProperties = new \WeakMap();
         $this->docblockContexts = new TypeContextFactory(new SymfonyStringTypeResolver());
         $this->declaredTypeContexts = new TypeContextFactory();
@@ -146,31 +146,31 @@ class TypeResolver implements LoggerAwareInterface
     /**
      * Resolve the PHP type of a property attribute into a SchemaType.
      *
-     * The type is the docblock type the property was given in code, where it has one, and else the
-     * type of the member behind it: a property, a promoted parameter or a getter. A property with
+     * The type is the type expression the property was given in code, where it has one, and else
+     * the type of the member behind it: a property, a promoted parameter or a getter. A property with
      * neither resolves to `null`. The owner binds templates as it does for `resolve()`.
      *
-     * A docblock type the resolver fails on is reported once for each property, which names it, and
-     * resolves to `null`.
+     * A type expression the resolver fails on is reported once for each property, which names it,
+     * and resolves to `null`.
      */
     public function resolveProperty(OA\Property $property, ?ComponentKey $owner = null): ?SchemaType
     {
         $reflector = $property->getReflector();
-        $docblockType = $property->getDocblockType();
-        if ($docblockType === null) {
+        $typeExpression = $property->getTypeExpression();
+        if ($typeExpression === null) {
             return $reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionParameter || $reflector instanceof \ReflectionMethod
                 ? $this->resolve($reflector, $owner)
                 : null;
         }
 
         try {
-            return $this->resolveDocblockType($docblockType, $reflector, $owner);
+            return $this->resolveTypeExpression($typeExpression, $reflector, $owner);
         } catch (OpenApiException) {
             if (!isset($this->reportedProperties[$property])) {
                 $this->reportedProperties[$property] = true;
                 $this->logger?->warning('{subject} has an unsupported type "{type}", ignored', [
                     'subject' => $property,
-                    'type' => $docblockType,
+                    'type' => $typeExpression,
                     'at' => $property,
                 ]);
             }
@@ -180,7 +180,7 @@ class TypeResolver implements LoggerAwareInterface
     }
 
     /**
-     * Resolve a PHP type, written as a docblock writes it, into a SchemaType.
+     * Resolve a type expression, a type written as a docblock writes it, into a SchemaType.
      *
      * Names in the type resolve in the class of `$context`, against its `use` statements, as they
      * would in a docblock there. Without a context they resolve in no class, so each needs to be
@@ -192,12 +192,12 @@ class TypeResolver implements LoggerAwareInterface
      *
      * @throws OpenApiException for a type the resolver fails on
      */
-    public function resolveDocblockType(string $type, ?\Reflector $context = null, ?ComponentKey $owner = null): ?SchemaType
+    public function resolveTypeExpression(string $type, ?\Reflector $context = null, ?ComponentKey $owner = null): ?SchemaType
     {
         $bindings = $context instanceof \Reflector ? $this->bindings($context, $owner) : [];
         $slot = $bindings === [] ? '' : (string) $owner;
 
-        $answers = $context instanceof \Reflector ? $this->resolvedDocblockTypes[$context] ?? [] : $this->resolvedUnscopedDocblockTypes;
+        $answers = $context instanceof \Reflector ? $this->resolvedTypeExpressions[$context] ?? [] : $this->resolvedUnscopedTypeExpressions;
         if (!array_key_exists($type, $answers[$slot] ?? [])) {
             try {
                 $typeContext = $context instanceof \Reflector ? $this->docblockContexts->createFromReflection($context) : null;
@@ -208,9 +208,9 @@ class TypeResolver implements LoggerAwareInterface
             }
 
             if ($context instanceof \Reflector) {
-                $this->resolvedDocblockTypes[$context] = $answers;
+                $this->resolvedTypeExpressions[$context] = $answers;
             } else {
-                $this->resolvedUnscopedDocblockTypes = $answers;
+                $this->resolvedUnscopedTypeExpressions = $answers;
             }
         }
 

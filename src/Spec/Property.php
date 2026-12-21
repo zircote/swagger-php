@@ -14,14 +14,14 @@ namespace OpenApi\Spec;
  * reported as missing one and omitted.
  *
  * A property built in code for a member PHP cannot reflect, such as one a class declares in a
- * `@property` tag, takes its PHP type from `setDocblockType()`, as a docblock would write it.
+ * `@property` tag, takes its type from `setTypeExpression()`, written as a docblock would write it.
  *
  * @see [Schema Object](https://spec.openapis.org/oas/v3.1.1.html#schema-object)
  */
 #[\Attribute(\Attribute::TARGET_PROPERTY | \Attribute::TARGET_METHOD | \Attribute::TARGET_PARAMETER | \Attribute::TARGET_CLASS_CONSTANT | \Attribute::IS_REPEATABLE)]
 class Property extends AbstractAttribute
 {
-    protected ?string $docblockType = null;
+    protected ?string $typeExpression = null;
 
     /**
      * @param string|null              $property    The property name
@@ -42,22 +42,22 @@ class Property extends AbstractAttribute
         parent::__construct(x: $x, attachables: $attachables, fan: $fan);
     }
 
-    public function getDocblockType(): ?string
+    public function getTypeExpression(): ?string
     {
-        return $this->docblockType;
+        return $this->typeExpression;
     }
 
     /**
-     * The PHP type of the value, such as `list<Tag>|null`, read in place of the reflector's type.
+     * The type of the value, such as `list<Tag>|null`, read in place of the reflector's type.
      *
      * The type is read as a docblock in the reflector's class would be, so its names resolve
      * against that class's `use` statements, and a fully qualified name needs its leading
      * backslash. Without a reflector, the type is read in no class and each name needs to be fully
      * qualified. The reflector also names where the property comes from in messages.
      */
-    public function setDocblockType(?string $docblockType): static
+    public function setTypeExpression(?string $typeExpression): static
     {
-        $this->docblockType = $docblockType;
+        $this->typeExpression = $typeExpression;
 
         return $this;
     }

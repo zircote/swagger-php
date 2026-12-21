@@ -16,7 +16,7 @@ use OpenApi\Type\TypeResolver;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\TypeInfo\TypeContext\TypeContextFactory;
 
-final class TypeResolverDocblockTypeTest extends TestCase
+final class TypeResolverTypeExpressionTest extends TestCase
 {
     public function testANameResolvesInTheScopeOfTheReflector(): void
     {
@@ -29,9 +29,9 @@ final class TypeResolverDocblockTypeTest extends TestCase
         $inClass = new \ReflectionClass(DocblockTypes\Member::class);
 
         // either order: a class and a trait it uses read one name differently
-        $first = $resolver->resolveDocblockType('Label', $inTrait);
-        $second = $resolver->resolveDocblockType('Label', $inClass);
-        $again = $resolver->resolveDocblockType('Label', $inTrait);
+        $first = $resolver->resolveTypeExpression('Label', $inTrait);
+        $second = $resolver->resolveTypeExpression('Label', $inClass);
+        $again = $resolver->resolveTypeExpression('Label', $inTrait);
 
         $this->assertSame(DocblockTypes\Traits\Label::class, $first?->type);
         $this->assertSame(DocblockTypes\Label::class, $second?->type);
@@ -43,7 +43,7 @@ final class TypeResolverDocblockTypeTest extends TestCase
         $resolver = new TypeResolver();
         $context = new \ReflectionClass(DocblockTypes\Member::class);
 
-        $this->assertSame(DocblockTypes\Traits\Label::class, $resolver->resolveDocblockType('\\' . DocblockTypes\Traits\Label::class, $context)?->type);
+        $this->assertSame(DocblockTypes\Traits\Label::class, $resolver->resolveTypeExpression('\\' . DocblockTypes\Traits\Label::class, $context)?->type);
     }
 
     public function testAnOwnerBindsTheTemplatesOfTheClassTheTypeIsReadIn(): void
@@ -51,9 +51,9 @@ final class TypeResolverDocblockTypeTest extends TestCase
         $resolver = new TypeResolver();
         $envelope = new \ReflectionClass(Envelope::class);
 
-        $bound = $resolver->resolveDocblockType('T', $envelope, new ComponentKey(Envelope::class, typeArguments: [Customer::class]));
+        $bound = $resolver->resolveTypeExpression('T', $envelope, new ComponentKey(Envelope::class, typeArguments: [Customer::class]));
         // another class's copy binds nothing here
-        $unbound = $resolver->resolveDocblockType('T', $envelope, new ComponentKey(Parcel::class, typeArguments: [Customer::class]));
+        $unbound = $resolver->resolveTypeExpression('T', $envelope, new ComponentKey(Parcel::class, typeArguments: [Customer::class]));
 
         $this->assertSame(Customer::class, $bound?->type);
         $this->assertNotSame(Customer::class, $unbound?->type);
@@ -65,7 +65,7 @@ final class TypeResolverDocblockTypeTest extends TestCase
 
         foreach ([1, 2] as $attempt) {
             try {
-                $resolver->resolveDocblockType('array<');
+                $resolver->resolveTypeExpression('array<');
                 $this->fail("attempt {$attempt} resolved");
             } catch (OpenApiException $exception) {
                 $this->assertSame('"array<" is no type the resolver supports', $exception->getMessage());
