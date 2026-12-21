@@ -91,8 +91,8 @@ class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolve
     }
 
     /**
-     * The enums in the type of the member behind a property, unless its schema references something
-     * or lists its own `enum`.
+     * The enums in a property's type, the docblock type it was given in code or its member's, unless
+     * its schema references something or lists its own `enum`.
      */
     protected function collectProperty(OA\Property $property): void
     {

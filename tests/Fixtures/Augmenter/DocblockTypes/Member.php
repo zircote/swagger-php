@@ -6,6 +6,8 @@
 
 namespace OpenApi\Tests\Fixtures\Augmenter\DocblockTypes;
 
+use OpenApi\Tests\Fixtures\Augmenter\DocblockTypes\Traits\HasLabel;
+
 /**
  * A member, described at length.
  *
@@ -13,4 +15,5 @@ namespace OpenApi\Tests\Fixtures\Augmenter\DocblockTypes;
  */
 class Member
 {
+    use HasLabel;
 }
