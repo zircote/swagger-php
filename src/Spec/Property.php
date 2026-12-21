@@ -6,6 +6,9 @@
 
 namespace OpenApi\Spec;
 
+use OpenApi\Contracts\TypeExpressionInterface;
+use OpenApi\Spec\Concerns\TypeExpressionTrait;
+
 /**
  * Defines a single property within a Schema object.
  *
@@ -19,9 +22,9 @@ namespace OpenApi\Spec;
  * @see [Schema Object](https://spec.openapis.org/oas/v3.1.1.html#schema-object)
  */
 #[\Attribute(\Attribute::TARGET_PROPERTY | \Attribute::TARGET_METHOD | \Attribute::TARGET_PARAMETER | \Attribute::TARGET_CLASS_CONSTANT | \Attribute::IS_REPEATABLE)]
-class Property extends AbstractAttribute
+class Property extends AbstractAttribute implements TypeExpressionInterface
 {
-    protected ?string $typeExpression = null;
+    use TypeExpressionTrait;
 
     /**
      * @param string|null              $property    The property name
@@ -40,26 +43,6 @@ class Property extends AbstractAttribute
         public ?bool $required = null,
     ) {
         parent::__construct(x: $x, attachables: $attachables, fan: $fan);
-    }
-
-    public function getTypeExpression(): ?string
-    {
-        return $this->typeExpression;
-    }
-
-    /**
-     * The type of the value, such as `list<Tag>|null`, read in place of the reflector's type.
-     *
-     * The type is read as a docblock in the reflector's class would be, so its names resolve
-     * against that class's `use` statements, and a fully qualified name needs its leading
-     * backslash. Without a reflector, the type is read in no class and each name needs to be fully
-     * qualified. The reflector also names where the property comes from in messages.
-     */
-    public function setTypeExpression(?string $typeExpression): static
-    {
-        $this->typeExpression = $typeExpression;
-
-        return $this;
     }
 
     public function merge(): array

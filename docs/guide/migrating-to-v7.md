@@ -661,8 +661,9 @@ attribute. In `Resolver`, `getPropertyReflectors()` is renamed `getTypedProperti
 the property attributes rather than their reflectors. `Augmenter\Types::augmentTypedProperty()`
 takes the property alone. A subclass that overrides either needs the new name and signature.
 
-`Spec\Property::setTypeExpression()` and `getTypeExpression()` are new. A property built in code
-for a member PHP cannot reflect takes its type there, written as a docblock writes it: its names
+`Spec\Property::setTypeExpression()` and `getTypeExpression()` are new, from the new
+`Contracts\TypeExpressionInterface`. A property built in code for a member PHP cannot reflect takes
+its type there, written as a docblock writes it: its names
 resolve in the class of the property's reflector, unlike a type argument's, which are resolved
 already. `resolveProperty()` reads that type in place of the member's, and
 `Type\TypeResolver::resolveTypeExpression()` resolves a type expression alone.
@@ -680,7 +681,7 @@ New protected members a subclass could clash with:
   `$resolvedUnscopedTypeExpressions` and `$reportedProperties`
 - `Resolver`: `keysOfProperty()`
 - `Augmenter\ImpliedSchemas`: `collectProperty()` and `mayReference()`
-- `Spec\Property`: the property `$typeExpression`
+- `Spec\Property`: the property `$typeExpression`, from the new `Spec\Concerns\TypeExpressionTrait`
 
 ## Preparing for 8.0
 
