@@ -173,8 +173,8 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
             $property->property ??= $reflector->getName();
         }
 
-        // a docblock type given in code stands in for the member's, a constant's value included
-        if ($reflector instanceof \ReflectionClassConstant && $property->getDocblockType() === null) {
+        // a type expression given in code stands in for the member's, a constant's value included
+        if ($reflector instanceof \ReflectionClassConstant && $property->getTypeExpression() === null) {
             $this->augmentConstantProperty($property, $reflector);
 
             return;
@@ -198,7 +198,7 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
     }
 
     /**
-     * Types a property from the docblock type it was given in code, or else from the PHP type of
+     * Types a property from the type expression it was given in code, or else from the PHP type of
      * the member behind it, unless its schema is a reference.
      */
     protected function augmentTypedProperty(OA\Property $property): void

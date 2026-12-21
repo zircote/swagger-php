@@ -1936,7 +1936,7 @@ supplies none, so a getter needs `property:` explicitly; without it the property
 reported as missing one and omitted.
 
 A property built in code for a member PHP cannot reflect, such as one a class declares in a
-`@property` tag, takes its PHP type from `setDocblockType()`, as a docblock would write it.
+`@property` tag, takes its type from `setTypeExpression()`, written as a docblock would write it.
 
 #### Allowed in
 ---

@@ -53,7 +53,7 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
 
     /**
      * The keys each property's type asks for, by its member, then by the key of the component it was
-     * read in and the docblock type it was given in code, kept for the run, since every pass asks again.
+     * read in and the type expression it was given in code, kept for the run, since every pass asks again.
      *
      * @var \WeakMap<\Reflector, array<string, list<ComponentKey>>>|null
      */
@@ -320,7 +320,7 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     }
 
     /**
-     * The keys a property's type asks for, resolved once for each member, owner and docblock type.
+     * The keys a property's type asks for, resolved once for each member, owner and type expression.
      *
      * @return list<ComponentKey>
      */
@@ -331,8 +331,8 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
             return $this->keysOf($this->getTypeResolver()->resolveProperty($property, $owner));
         }
 
-        $docblockType = $property->getDocblockType();
-        $slot = $docblockType === null ? (string) $owner : $owner . "\0" . $docblockType;
+        $typeExpression = $property->getTypeExpression();
+        $slot = $typeExpression === null ? (string) $owner : $owner . "\0" . $typeExpression;
         $this->keysByReflector ??= new \WeakMap();
         $keys = $this->keysByReflector[$reflector] ?? [];
         $keys[$slot] ??= $this->keysOf($this->getTypeResolver()->resolveProperty($property, $owner));
@@ -375,7 +375,7 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     /**
      * The schema's properties that may take their type from PHP.
      *
-     * A property counts where it was given a docblock type in code, or sits on a PHP property or
+     * A property counts where it was given a type expression in code, or sits on a PHP property or
      * promoted parameter, and only where `isUntyped()` says `Augmenter\Types` may type it. A public
      * property without one is not documented, and a schema built elsewhere, by a resolver from
      * another description of the class, has no reflectors on its properties.
@@ -398,7 +398,7 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
         foreach ([...$schema->properties ?? [], ...$this->getTraitProperties($schema, $attributeFactory)] as $property) {
             $reflector = $property->getReflector();
             $member = $reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionParameter;
-            if (($property->getDocblockType() === null && !$member)
+            if (($property->getTypeExpression() === null && !$member)
                 || ($property->schema instanceof OA\Schema && !$this->isUntyped($property->schema))
             ) {
                 continue;

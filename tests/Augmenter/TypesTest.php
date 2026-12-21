@@ -264,7 +264,7 @@ final class TypesTest extends TestCase
         $this->expectLogEntry("Type \"{$money}\" matches no schema, omitted in {$holder}", 'error');
 
         $property = static fn (string $name, string $type, ?OA\Schema $schema = null): OA\Property => (new OA\Property(property: $name, schema: $schema))
-            ->setDocblockType($type)
+            ->setTypeExpression($type)
             ->setReflector(new \ReflectionClass($holder));
 
         $schemas = (new Builder())
@@ -313,8 +313,8 @@ final class TypesTest extends TestCase
                 ->add(new OA\Info(title: 'Typed', version: '1.0.0'))
                 ->add(new OA\Schema(
                     properties: [
-                        (new OA\Property(property: 'broken'))->setDocblockType('array<')->setReflector(new \ReflectionClass($holder)),
-                        (new OA\Property(property: 'unscoped'))->setDocblockType('list<'),
+                        (new OA\Property(property: 'broken'))->setTypeExpression('array<')->setReflector(new \ReflectionClass($holder)),
+                        (new OA\Property(property: 'unscoped'))->setTypeExpression('list<'),
                     ],
                     component: 'Tagged'
                 )))
@@ -332,8 +332,8 @@ final class TypesTest extends TestCase
 
         $copy = new OA\Schema(
             properties: [
-                (new OA\Property(property: 'item'))->setDocblockType('T')->setReflector(new \ReflectionClass($envelope)),
-                (new OA\Property(property: 'items'))->setDocblockType('list<T>')->setReflector(new \ReflectionClass($envelope)),
+                (new OA\Property(property: 'item'))->setTypeExpression('T')->setReflector(new \ReflectionClass($envelope)),
+                (new OA\Property(property: 'items'))->setTypeExpression('list<T>')->setReflector(new \ReflectionClass($envelope)),
             ],
             component: 'EnvelopeOfCustomer'
         );
