@@ -12,7 +12,7 @@ attributes.
 
 ## Features
 
-- Compatible with the OpenAPI **3.0**, **3.1** and **3.2** specification.
+- Generates OpenAPI 3 documents, in the versions listed under [OpenAPI version support](#openapi-version-support).
 - Extracts information from code and existing phpdoc comments.
 - Can be used programmatically or via command-line tool.
 - Error reporting (with hints, context).

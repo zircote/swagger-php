@@ -130,8 +130,8 @@ Missing implementations are skipped rather than failing, but a missing or stale
 beside it, and runs in spec and hybrid mode against its `foo-3.1.0.yaml`. The mode/implementation pairing is deliberate: spec mode runs
 only spec snippets and classic mode never runs them, but hybrid runs all three.
 
-**`ExamplesTest`** does the same for `docs/examples/specs/*`, against the per-version
-`*-3.0.0.yaml` / `*-3.1.0.yaml` / `*-3.2.0.yaml` fixtures.
+**`ExamplesTest`** does the same for `docs/examples/specs/*`, against a
+`*-<version>.yaml` fixture for each OpenAPI version.
 
 This is why changing pipeline output shows up as a wall of documentation failures. That is
 the suite working: the expected YAML files are the specification of what the pipeline

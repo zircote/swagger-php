@@ -116,11 +116,11 @@ Which pipeline a run uses: `classic`, `hybrid` or `spec`.
 _Avoid_: driver, backend
 
 **Plugin**:
-A library's wiring of its sources, translators, resolvers, augmenters, mergers or contributions into a Builder, so a project or an integration only names it. Configured through the hooks, with an optional array of settings.
+A library's wiring of what it adds to a Builder, such as translators or augmenters, so a project or an integration only names it. Configured through the hooks, with an optional array of settings.
 _Avoid_: extension (the extension points are the parts a plugin wires up), bundle, module
 
 **Hooks**:
-The Builder's `addSource()` and `with*()` hooks as a plugin sees them: the sources, resolver, augmenters, mergers, attribute factory and contributions, without the services (component namer, type resolver, compiler, version) that stay with whoever runs the build. Each one adds to what is there, so plugins build on one another.
+The Builder's `addSource()` and `with*()` hooks as a plugin sees them: what the builder holds, such as the sources or the augmenters, without the services, the component namer for one, that stay with whoever runs the build. Each one adds to what is there, so plugins build on one another.
 _Avoid_: builder (a plugin never holds the Builder itself)
 
 ## Relationships

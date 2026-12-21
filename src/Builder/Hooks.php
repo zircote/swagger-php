@@ -17,8 +17,8 @@ use OpenApi\Utils\TypedList;
 /**
  * The builder's hooks, as a plugin sees them.
  *
- * Each hook configures what the builder holds, the sources, resolvers, augmenters, mergers,
- * translators and contributions. Plugins build on one another by adding to them, and their order
+ * Each hook configures something the builder holds, such as the sources, the augmenters or the
+ * translators. Plugins build on one another by adding to them, and their order
  * decides where each one's additions sit. Services such as the component namer, the type resolver,
  * the compiler and the version are not here: they belong to whoever runs the build.
  *

@@ -179,9 +179,8 @@ class Builder
      * Name components that are not named explicitly.
      *
      * Every augmenter that names a component asks this one namer, so a reference to a component
-     * and the component's own name cannot disagree. It is handed to each translator, augmenter,
-     * resolver and merger implementing `ComponentNamerAwareInterface` when the build runs, and
-     * replaces any namer set on it directly.
+     * and the component's own name cannot disagree. It is handed to whatever the build runs that
+     * implements `ComponentNamerAwareInterface`, and replaces any namer set on it directly.
      */
     public function setComponentNamer(ComponentNamerInterface $componentNamer): static
     {
@@ -193,9 +192,8 @@ class Builder
     /**
      * Read PHP types with this resolver.
      *
-     * It is handed to the `Resolver`, and to each translator, augmenter, resolver and merger
-     * implementing `TypeResolverAwareInterface`, when the build runs, and replaces any type
-     * resolver set on it directly.
+     * It is handed to the `Resolver` and to whatever else the build runs that implements
+     * `TypeResolverAwareInterface`, and replaces any type resolver set on it directly.
      */
     public function setTypeResolver(Type\TypeResolver $typeResolver): static
     {
@@ -375,9 +373,9 @@ class Builder
      * ]);
      * ```
      *
-     * Each plugin is handed the builder's `Builder\Hooks`, so it adds to the resolver, augmenters,
-     * mergers, attribute factory and specification but cannot set a service such as the component
-     * namer. Runs when called; a second call runs its plugins after the first call's.
+     * Each plugin is handed the builder's `Builder\Hooks`, so it adds to what the builder holds but
+     * cannot replace one of its services. Runs when called; a second call runs its plugins after
+     * the first call's.
      *
      * An invalid entry is skipped and logged as an error. A plugin throwing from `configure()` stops
      * the call: the builder holds whatever the plugin added before it threw, and is not fit to build.
@@ -573,8 +571,8 @@ class Builder
     /**
      * The type resolver set with `setTypeResolver()`, or a default.
      *
-     * It is handed to the `Resolver`, and to each translator, augmenter, resolver and merger
-     * implementing `TypeResolverAwareInterface`.
+     * It is handed to the `Resolver` and to whatever else the build runs that implements
+     * `TypeResolverAwareInterface`.
      */
     protected function getTypeResolver(): Type\TypeResolver
     {
