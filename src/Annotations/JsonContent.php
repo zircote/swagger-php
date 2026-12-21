@@ -37,7 +37,7 @@ class JsonContent extends Schema
     /**
      * A map between a property name and its encoding information.
      *
-     * @var list<Encoding>
+     * @var list<Encoding>|string
      */
     public $encoding = Undefined::UNDEFINED;
 

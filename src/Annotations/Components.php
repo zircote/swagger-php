@@ -41,49 +41,49 @@ class Components extends AbstractAnnotation
     /**
      * Reusable Responses.
      *
-     * @var list<Response>
+     * @var list<Response>|string
      */
     public $responses = Undefined::UNDEFINED;
 
     /**
      * Reusable Parameters.
      *
-     * @var list<Parameter>
+     * @var list<Parameter>|string
      */
     public $parameters = Undefined::UNDEFINED;
 
     /**
      * Reusable Examples.
      *
-     * @var array<Examples>
+     * @var array<Examples>|string
      */
     public $examples = Undefined::UNDEFINED;
 
     /**
      * Reusable Request Bodies.
      *
-     * @var list<RequestBody>
+     * @var list<RequestBody>|string
      */
     public $requestBodies = Undefined::UNDEFINED;
 
     /**
      * Reusable Headers.
      *
-     * @var list<Header>
+     * @var list<Header>|string
      */
     public $headers = Undefined::UNDEFINED;
 
     /**
      * Reusable Security Schemes.
      *
-     * @var list<SecurityScheme>
+     * @var list<SecurityScheme>|string
      */
     public $securitySchemes = Undefined::UNDEFINED;
 
     /**
      * Reusable Links.
      *
-     * @var list<Link>
+     * @var list<Link>|string
      */
     public $links = Undefined::UNDEFINED;
 

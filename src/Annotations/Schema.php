@@ -82,7 +82,7 @@ class Schema extends AbstractAnnotation
      * An object instance is valid against this property if its property set contains all elements in this property's
      * array value.
      *
-     * @var list<string>
+     * @var list<string>|string
      */
     public $required = Undefined::UNDEFINED;
 
@@ -91,7 +91,7 @@ class Schema extends AbstractAnnotation
      *
      * Each property is represented as an instance of the <a href="#property">Property</a> class.
      *
-     * @var list<Property>
+     * @var list<Property>|string
      */
     public $properties = Undefined::UNDEFINED;
 

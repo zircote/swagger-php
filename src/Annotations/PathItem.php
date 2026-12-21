@@ -117,7 +117,7 @@ class PathItem extends AbstractAnnotation
     /**
      * An alternative server array to service all operations in this path.
      *
-     * @var list<Server>
+     * @var list<Server>|string
      */
     public $servers = Undefined::UNDEFINED;
 
@@ -129,7 +129,7 @@ class PathItem extends AbstractAnnotation
      * A unique parameter is defined by a combination of a name and location.
      * The list can use the Reference Object to link to parameters that are defined at the OpenAPI Object's components/parameters.
      *
-     * @var list<Parameter>
+     * @var list<Parameter>|string
      */
     public $parameters = Undefined::UNDEFINED;
 

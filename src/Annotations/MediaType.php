@@ -67,7 +67,7 @@ class MediaType extends AbstractAnnotation
      * The encoding object shall only apply to requestBody objects when the media type is multipart or
      * application/x-www-form-urlencoded.
      *
-     * @var list<Encoding>
+     * @var list<Encoding>|string
      */
     public $encoding = Undefined::UNDEFINED;
 

@@ -83,6 +83,7 @@ SCHEME;
         $security = $annotations[0];
         $this->assertInstanceOf(OA\SecurityScheme::class, $security);
 
+        $this->assertIsArray($security->flows);
         $this->assertCount(1, $security->flows);
         $this->assertEquals('implicit', $security->flows[0]->flow);
         $this->assertEquals('http://auth.test.com/token', $security->flows[0]->tokenUrl);
@@ -122,6 +123,7 @@ SCHEME;
         /** @var OA\SecurityScheme $security */
         $security = $annotations[0];
 
+        $this->assertIsArray($security->flows);
         $this->assertCount(2, $security->flows);
         $this->assertEquals('implicit', $security->flows[0]->flow);
         $this->assertEquals('http://auth.test.com/token', $security->flows[0]->tokenUrl);

@@ -25,6 +25,7 @@ final class AugmentRequestBodyTest extends OpenApiTestCase
             new MergeIntoComponents(),
         ]));
 
+        $this->assertIsArray($analysis->openapi->components->requestBodies);
         $this->assertCount(1, $analysis->openapi->components->requestBodies);
         $request = $analysis->openapi->components->requestBodies[0];
         $this->assertSame(Undefined::UNDEFINED, $request->request, 'Sanity check. No request was defined');
