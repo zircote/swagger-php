@@ -207,6 +207,9 @@ Fills the schema of each property, parameter and request body that
 `Specification\Walker::eachTypedAttribute()` lists, from its reflector's type information, and
 each component schema declared on a method, from the method's return type.
 
+Before that, a schema with `properties` or `items` and no `type` is typed `object` or `array`,
+whether it has a reflector or not.
+
 ### [Properties](https://github.com/zircote/swagger-php/tree/master/src/Augmenter/Properties.php)
 
 Infers an object schema's `required` list and its properties' `default` from the PHP declarations.

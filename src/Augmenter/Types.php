@@ -29,6 +29,9 @@ use Psr\Log\LoggerAwareInterface;
  * `Specification\Walker::eachTypedAttribute()` lists, from its reflector's type information, and
  * each component schema declared on a method, from the method's return type.
  *
+ * Before that, a schema with `properties` or `items` and no `type` is typed `object` or `array`,
+ * whether it has a reflector or not.
+ *
  * @implements PipeInterface<Specification>
  */
 class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInterface
