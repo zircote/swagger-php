@@ -488,8 +488,8 @@ that is `multipart/form-data` names its own parts with `encodings`.
 </codeblock>
 
 `prefixEncoding` and `itemEncoding` cannot be combined with `encoding`, and need `itemSchema` or
-an array `schema` to give the parts their positions. A 3.0 or 3.1 document leaves all of them out,
-with a warning each.
+an array `schema` to give the parts their positions. A document for an earlier version leaves all
+of them out, with a warning each.
 
 ## Default security scheme for all endpoints
 Unless specified, each endpoint needs to declare what security schemes it supports. However, there is a way

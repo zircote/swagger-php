@@ -1,6 +1,6 @@
 # Plugins
 
-Plugins that ship with other packages. Each one adds its translators, resolvers or augmenters
+Plugins that ship with other packages. Each one adds its translators, augmenters and the like
 to a builder, so using it means installing the package and naming the plugin.
 [Plugins](/guide/extension-points#plugins) in the extension points covers how to register one,
 and how to write one.

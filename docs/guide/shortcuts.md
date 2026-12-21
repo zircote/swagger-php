@@ -163,7 +163,7 @@ format that is not a case can still be passed as a string.
 ## `OA\Parameter\*` {#oa-parameter}
 
 `OA\Parameter\Path`, `Query`, `Header`, `Cookie` and `Querystring` set `in`. A path parameter is always required.
-`Querystring` is new in OpenAPI 3.2, takes `content` rather than `schema`, and a 3.0 or 3.1 document leaves it out with a warning.
+`Querystring` is new in OpenAPI 3.2, takes `content` rather than `schema`, and a document for an earlier version leaves it out with a warning.
 
 ```php
 // instead of
@@ -176,7 +176,7 @@ format that is not a case can still be passed as a string.
 ## `OA\Operation\*` {#oa-operation}
 
 `OA\Operation\Get`, `Post`, `Put`, `Patch`, `Delete`, `Head`, `Options`, `Trace` and `Query` set `method`.
-`Query` is new in OpenAPI 3.2, and a 3.0 or 3.1 document leaves it out with a warning.
+`Query` is new in OpenAPI 3.2, and a document for an earlier version leaves it out with a warning.
 
 ```php
 // instead of
@@ -206,7 +206,7 @@ new OA\Security\Requirement(schemes: ['apiKey' => [], 'oauth' => ['read:pets']])
 
 `OA\Security\Scheme\ApiKey`, `Http`, `OAuth2`, `OpenIdConnect` and `MutualTls` set `type`.
 `OA\Flow\AuthorizationCode`, `ClientCredentials`, `Implicit`, `Password` and `DeviceAuthorization` set `flow`.
-`DeviceAuthorization` is new in OpenAPI 3.2, and a 3.0 or 3.1 document leaves it out with a warning.
+`DeviceAuthorization` is new in OpenAPI 3.2, and a document for an earlier version leaves it out with a warning.
 
 ```php
 // instead of

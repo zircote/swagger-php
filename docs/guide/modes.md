@@ -35,8 +35,8 @@ Spec mode reimplements the pipeline from the ground up, using attributes from th
 
 - **Typed DTOs**: attributes are simple data containers with constructor-promoted properties
 - **Slot-map nesting**: explicit `merge()`/`contained()` maps replace reflection-based nesting
-- **Grouped augmenters**: a three-phase pipeline (resolve → reduce → augment) with explicit ordering
-- **Version-aware compilers**: separate compilers for OpenAPI 3.0, 3.1 and 3.2
+- **Grouped augmenters**: a phased pipeline (resolve → reduce → augment) with explicit ordering
+- **Version-aware compilers**: a compiler for each OpenAPI version
 
 ```php
 use OpenApi\Builder;

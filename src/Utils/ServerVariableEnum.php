@@ -11,7 +11,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Normalises a server variable's `enum` to the strings the OpenAPI specification allows.
  *
- * The Server Variable Object's `enum` is `[string]` in 3.0, 3.1 and 3.2 alike, and a server
+ * The Server Variable Object's `enum` is `[string]` in every OpenAPI version, and a server
  * variable is substituted into a URL template, so every value is textual in the end. Classic's
  * annotation accepts more than that, which is why this exists — and why it lives here rather
  * than in one pipeline: classic resolves enums in a processor, hybrid and spec in an augmenter,

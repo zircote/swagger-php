@@ -21,9 +21,9 @@ a translator turns it into a spec attribute:
 <<< @/snippets/guide/extension-points/route_translator.php
 
 Turning a foreign attribute into a spec one is a use, not the use. The other is adding a
-native attribute nobody wrote, which is how swagger-php uses the mechanism itself. Both
-`DefaultAttributeTranslator` and `OptionalPropertyAttributeTranslator` ship by default. The
-[extension points reference](/reference/extension-points) says what each does.
+native attribute nobody wrote, which is how swagger-php uses the mechanism itself. The
+[extension points reference](/reference/extension-points) lists the translators that ship by
+default and says what each does.
 
 `translate()` sees `$created`, what this translator read on this pass, and `$attributes`,
 what earlier translators already resolved. It can add to either, replace them, or leave them
@@ -374,8 +374,8 @@ author wrote works in hybrid. One that depends on that structure belongs in an a
 
 ## Plugins
 
-A library that ships translators, resolvers or augmenters can wire them into a builder
-itself, with a plugin. A project or an integration then names the plugin, rather than
+A library that ships its own translators, augmenters and the like can wire them into a
+builder itself, with a plugin. A project or an integration then names the plugin, rather than
 repeating the wiring.
 
 [Plugins](/guide/plugins) lists the plugins other packages ship.
@@ -410,11 +410,10 @@ $builder->withPlugins([
 ]);
 ```
 
-A class is created without arguments, so the list can live in a configuration file. Plugins
-run when `withPlugins()` is called, in the order given, and that order decides where each
-plugin's translators, resolvers and mergers sit. Calling it again runs the new plugins after
-the earlier ones. An invalid entry, such as a class that is not a plugin, is skipped and
-logged as an error.
+A class is created without arguments, so the list can live in a configuration file. Plugins run
+when `withPlugins()` is called, in the order given, and that order decides where each plugin's
+additions sit. Calling it again runs the new plugins after the earlier ones. An invalid entry,
+such as a class that is not a plugin, is skipped and logged as an error.
 
 A plugin that throws from `configure()` stops `withPlugins()`. What it added before throwing
 stays in the builder, which is then not fit to build.
@@ -429,15 +428,16 @@ choose. A library that ships a component namer
 documents it, and the project sets it with `setComponentNamer()`.
 
 The builder checks only that a plugin's settings are an array. Their shape is the plugin's: keyed
-by name, a list, or both. A plugin throws for settings it cannot use, unknown keys included, so a
-mistyped or misplaced setting is not ignored. To report what it can work around, such as an
-optional package that is not installed, it implements `Psr\Log\LoggerAwareInterface` and
-gets the builder's logger before `configure()`. What it logs there counts towards the next
-build's result, so an error makes `Result::isValid()` false. Translators, resolvers, augmenters and mergers a
-plugin adds get the build's logger the same way the builder's own do, when they implement
-`LoggerAwareInterface`. The build's logger fills `{key}` placeholders from the context, and treats
-the context keys `hint` and `at` as a fix to suggest and the attribute or PHP member to locate
-the message at, as [Writing messages](/dev/messages) describes.
+by name, a list, or both. A plugin throws for settings it cannot use, unknown keys included, so
+a mistyped or misplaced setting is not ignored. To report what it can work around, such as an
+optional package that is not installed, it implements `Psr\Log\LoggerAwareInterface` and gets
+the builder's logger before `configure()`. What it logs there counts towards the next build's
+result, so an error makes `Result::isValid()` false. A member a plugin adds to one of the
+builder's lists, such as an augmenter, gets the build's logger the same way the builder's own
+do, when it implements `LoggerAwareInterface`. The build's logger fills `{key}` placeholders
+from the context, and treats the context keys `hint` and `at` as a fix to suggest and the
+attribute or PHP member to locate the message at, as [Writing messages](/dev/messages)
+describes.
 
 The hooks act on the spec pipeline, so in classic mode nothing a plugin adds is used, and the
 build logs a warning saying so.
@@ -511,9 +511,9 @@ in an `Attachable` when it is declared in source next to the attribute it descri
 string|object`.
 Neither reaches the generated document.
 
-**There is no framework-specific code, and no plans for any.** Translators, contributions,
-augmenters and attachables are the contract. Anything a framework needs can be built from them,
-outside this repository.
+**There is no framework-specific code, and no plans for any.** The extension points on this
+page are the contract. Anything a framework needs can be built from them, outside this
+repository.
 
 **There are no events or listeners.** The pipeline is deterministic and reads top to bottom,
 which is what makes a wrong document traceable to the step that produced it. Event ordering
