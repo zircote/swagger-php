@@ -7,6 +7,7 @@
 namespace OpenApi\Tests;
 
 use OpenApi\Assembler;
+use OpenApi\Assembler\AbstractAttributeTranslator;
 use OpenApi\Augmenter;
 use OpenApi\Augmenter\ImpliedSchemas;
 use OpenApi\Augmenter\OperationIds;
@@ -14,8 +15,11 @@ use OpenApi\Augmenter\Types;
 use OpenApi\Builder;
 use OpenApi\Builder\Hooks;
 use OpenApi\Builder\Mode;
+use OpenApi\Contracts\ComponentNamerAwareInterface;
+use OpenApi\Contracts\ComponentNamerInterface;
 use OpenApi\Contracts\KeyResolverInterface;
 use OpenApi\Contracts\PluginInterface;
+use OpenApi\Contracts\TypeResolverAwareInterface;
 use OpenApi\Examples\Specs\Webhooks\Attributes as WebhooksAttributes;
 use OpenApi\Examples\Specs\Webhooks\Spec as WebhooksSpec;
 use OpenApi\Generator;
@@ -29,6 +33,7 @@ use OpenApi\Specification;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Tests\Concerns\UsesExamples;
 use OpenApi\Type\TypeResolver;
+use OpenApi\Utils\AttributeFactory;
 use OpenApi\Utils\PipeInterface;
 use OpenApi\Utils\Pipeline;
 use OpenApi\Utils\SourceFinder;
@@ -619,6 +624,56 @@ final class BuilderTest extends OpenApiTestCase
         $this->assertSame($resolver, $this->typeResolverOf($builder->getAugmenters()->get(Types::class)));
         $this->assertSame($resolver, $this->typeResolverOf($builder->getAugmenters()->get(ImpliedSchemas::class)));
         $this->assertSame($resolver, $this->typeResolverOf($builder->getResolver()));
+    }
+
+    public function testATranslatorGetsTheBuilderServicesBeforeItTranslates(): void
+    {
+        $translator = new class () extends AbstractAttributeTranslator implements TypeResolverAwareInterface, ComponentNamerAwareInterface {
+            public ?TypeResolver $typeResolver = null;
+
+            public ?ComponentNamerInterface $namer = null;
+
+            /** @var list<array{?TypeResolver, ?ComponentNamerInterface}> */
+            public array $seen = [];
+
+            public function setTypeResolver(TypeResolver $typeResolver): static
+            {
+                $this->typeResolver = $typeResolver;
+
+                return $this;
+            }
+
+            public function setNamer(ComponentNamerInterface $namer): static
+            {
+                $this->namer = $namer;
+
+                return $this;
+            }
+
+            public function translate(array $attributes, array $created, \ReflectionClass|\ReflectionMethod|\ReflectionProperty|\ReflectionParameter|\ReflectionClassConstant $reflector): array
+            {
+                $this->seen[] = [$this->typeResolver, $this->namer];
+
+                return parent::translate($attributes, $created, $reflector);
+            }
+        };
+
+        $resolver = new TypeResolver();
+        $builder = (new Builder())
+            ->setMode(Mode::SPEC)
+            ->setTypeResolver($resolver)
+            ->addSource([new \ReflectionClass(Fixtures\Augmenter\BasicEnum::class)])
+            ->withAttributeFactory(fn (AttributeFactory $attributeFactory): AttributeFactory => $attributeFactory
+                ->withTranslators(fn (TypedList $translators): TypedList => $translators->add($translator)))
+            ->setLogger($this->trackingLogger());
+        $this->allowLogEntry('Document is missing info', 'Document needs at least one of paths, webhooks or components', 'unreferenced');
+        $builder->build();
+
+        $this->assertNotSame([], $translator->seen);
+        foreach ($translator->seen as [$seenResolver, $seenNamer]) {
+            $this->assertSame($resolver, $seenResolver);
+            $this->assertSame($builder->getComponentNamer(), $seenNamer);
+        }
     }
 
     public function testAnEnumInAnArrayShapeIsASchema(): void

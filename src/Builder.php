@@ -179,9 +179,9 @@ class Builder
      * Name components that are not named explicitly.
      *
      * Every augmenter that names a component asks this one namer, so a reference to a component
-     * and the component's own name cannot disagree. It is handed to each augmenter, resolver and
-     * merger implementing `ComponentNamerAwareInterface` when the build runs, and replaces any
-     * namer set on it directly.
+     * and the component's own name cannot disagree. It is handed to each translator, augmenter,
+     * resolver and merger implementing `ComponentNamerAwareInterface` when the build runs, and
+     * replaces any namer set on it directly.
      */
     public function setComponentNamer(ComponentNamerInterface $componentNamer): static
     {
@@ -193,9 +193,9 @@ class Builder
     /**
      * Read PHP types with this resolver.
      *
-     * It is handed to the `Resolver`, and to each augmenter, resolver and merger implementing
-     * `TypeResolverAwareInterface`, when the build runs, and replaces any type resolver set on it
-     * directly.
+     * It is handed to the `Resolver`, and to each translator, augmenter, resolver and merger
+     * implementing `TypeResolverAwareInterface`, when the build runs, and replaces any type
+     * resolver set on it directly.
      */
     public function setTypeResolver(Type\TypeResolver $typeResolver): static
     {
@@ -545,8 +545,8 @@ class Builder
     /**
      * Hands the builder's services to each member of a list that implements the matching aware interface.
      *
-     * That covers the built-in members and those added through `withAugmenters()`,
-     * `withResolver()` or `withMergers()`.
+     * That covers the built-in members and those added through `withTranslators()`,
+     * `withAugmenters()`, `withResolver()` or `withMergers()`.
      *
      * @template T
      *
@@ -573,8 +573,8 @@ class Builder
     /**
      * The type resolver set with `setTypeResolver()`, or a default.
      *
-     * It is handed to the `Resolver`, and to each augmenter, resolver and merger implementing
-     * `TypeResolverAwareInterface`.
+     * It is handed to the `Resolver`, and to each translator, augmenter, resolver and merger
+     * implementing `TypeResolverAwareInterface`.
      */
     protected function getTypeResolver(): Type\TypeResolver
     {
@@ -650,6 +650,10 @@ class Builder
     {
         $attributeFactory = $this->getAttributeFactory();
         $attributeFactory->setLogger($this->getLogger());
+        // a type resolver reports from wherever it is read, a translator included
+        $this->getTypeResolver()->setLogger($this->getLogger());
+        // the translators run first, during collection
+        $this->shareServices($attributeFactory->getTranslators(), $attributeFactory);
         $assembler = new Assembler($this->createSpecification(), $attributeFactory);
 
         $sourceScanner = new SourceScanner($this->getLogger());
@@ -692,9 +696,7 @@ class Builder
         // index is the first reader
         Specification\ComponentName::normalise($specification, deprecate: true);
 
-        // a type resolver reports from wherever it is read
-        $this->getTypeResolver()->setLogger($this->getLogger());
-        // before the resolvers, the first to run
+        // before the resolvers, the first to run after collection
         $this->getResolver()->withResolvers(fn (Utils\TypedList $resolvers) => $this->shareServices($resolvers, $attributeFactory));
         $this->shareServices($this->getAugmenters(), $attributeFactory);
         $this->shareServices($this->getMergers(), $attributeFactory);
