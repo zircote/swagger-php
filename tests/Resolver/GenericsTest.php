@@ -10,8 +10,11 @@ use OpenApi\Assembler;
 use OpenApi\Augmenter;
 use OpenApi\Builder;
 use OpenApi\Builder\Mode;
+use OpenApi\Contracts\KeyResolverInterface;
+use OpenApi\Contracts\TypeResolverAwareInterface;
 use OpenApi\Loggers\CollectingLogger;
 use OpenApi\Resolver;
+use OpenApi\Resolver\Concerns\KeyResolverTrait;
 use OpenApi\Spec as OA;
 use OpenApi\Specification;
 use OpenApi\Specification\ComponentKey;
@@ -22,6 +25,7 @@ use OpenApi\Tests\Fixtures\Generics\Customer;
 use OpenApi\Tests\Fixtures\Generics\Envelope;
 use OpenApi\Tests\Fixtures\Generics\Holder;
 use OpenApi\Tests\Fixtures\Generics\Order;
+use OpenApi\Type\TypeResolver;
 use OpenApi\Utils\Pipeline;
 use OpenApi\Utils\TypedList;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -135,6 +139,72 @@ final class GenericsTest extends TestCase
         $this->assertNotSame($customer->properties[0] ?? null, $order->properties[0] ?? null);
         $this->assertNull($customer->component);
         $this->assertSame(Envelope::class . '<' . Customer::class . '>', (string) $customer->getComponentKey());
+    }
+
+    /**
+     * The resolver that knows what the qualifiers mean builds the copy, typing its properties
+     * through type expressions with the key's qualifiers.
+     */
+    public function testAResolverOfItsOwnBuildsACopyUnderQualifiers(): void
+    {
+        // a serializer-aware resolver would also keep only the properties in the groups
+        $groups = new class () implements KeyResolverInterface, TypeResolverAwareInterface {
+            use KeyResolverTrait;
+
+            protected TypeResolver $typeResolver;
+
+            public function setTypeResolver(TypeResolver $typeResolver): static
+            {
+                $this->typeResolver = $typeResolver;
+
+                return $this;
+            }
+
+            public function resolveKey(ComponentKey $key, Assembler $assembler): bool
+            {
+                if (!isset($key->qualifiers['groups']) || !class_exists($key->class)) {
+                    return false;
+                }
+
+                $class = new \ReflectionClass($key->class);
+                $schema = (new OA\Schema())->setReflector($class);
+                foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $member) {
+                    $schema->properties[] = (new OA\Property(property: $member->getName()))
+                        ->setReflector($member)
+                        ->setTypeExpression($this->typeResolver->typeExpressionOf($member), $key->qualifiers);
+                }
+                $assembler->getSpecification()->add($schema->setComponentKey($key));
+
+                return true;
+            }
+        };
+        // the plain class under the groups is asked for too, and nothing references it
+        $this->allowLogEntry('is unreferenced, removed');
+
+        $document = (new Builder())
+            ->setMode(Mode::SPEC)
+            ->setLogger($this->trackingLogger())
+            ->withResolver(fn (Resolver $resolver): Resolver => $resolver->withResolvers(
+                fn (TypedList $resolvers): TypedList => $resolvers->add($groups),
+            ))
+            ->withSpecification(fn (Specification $specification): Specification => $specification
+                ->add(new OA\Info(title: 'Generics', version: '1.0.0'))
+                ->add(new OA\Operation(path: '/envelope', method: 'get', responses: [
+                    new OA\Response(response: 200, description: 'The envelope', content: new OA\MediaType(
+                        mediaType: 'application/json',
+                        schema: (new OA\Schema())->setTypeExpression('\\' . Envelope::class . '<\\' . Customer::class . '>', ['groups' => ['read']]),
+                    )),
+                ])))
+            ->build()
+            ->toArray();
+
+        $copy = '#/components/schemas/EnvelopeOf.Customer-groups.read';
+        $customer = '#/components/schemas/Customer-groups.read';
+        $this->assertSame($copy, $document['paths']['/envelope']['get']['responses'][200]['content']['application/json']['schema']['$ref']);
+        $properties = $document['components']['schemas']['EnvelopeOf.Customer-groups.read']['properties'];
+        $this->assertSame($customer, $properties['data']['$ref']);
+        $this->assertSame($customer, $properties['history']['items']['$ref']);
+        $this->assertSame($copy, $properties['next']['oneOf'][0]['$ref']);
     }
 
     /**

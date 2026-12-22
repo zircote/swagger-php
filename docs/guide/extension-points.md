@@ -269,6 +269,13 @@ For now a copy is made only for a class with an `#[OA\Schema]` of its own, given
 template. Any other use, such as `Page<int>`, references the plain class and logs a warning.
 `T` is bound in the properties the class declares, not in those it inherits.
 
+A key with qualifiers, such as one a type expression with qualifiers asks for, gets no copy from
+`Resolver\Generics`, since only a resolver that knows what the qualifiers mean can describe the
+class under them. Such a resolver makes the copy itself: it files the class's schema under the key,
+and gives each property its member's type with `TypeResolver::typeExpressionOf()` and the key's
+qualifiers. The templates are bound to the key's type arguments, as in a copy `Resolver\Generics`
+makes.
+
 ::: info Mode difference
 Generic classes are read in spec and hybrid mode. Classic mode does not use them.
 :::
