@@ -60,6 +60,7 @@ class OpenApi32Compiler extends OpenApi31Compiler
 
     /**
      * A `parent` that names no tag of the document is left out.
+     *
      * @param list<OA\Tag> $tags
      */
     #[\Override]
