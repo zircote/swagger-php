@@ -126,6 +126,9 @@ class TokenScanner implements SourceInspectorInterface
         return $declared === null || in_array($member->getName(), $declared, true);
     }
 
+    /**
+     * @return list<\ReflectionClass<object>>
+     */
     public function directTraits(\ReflectionClass $class): array
     {
         $traits = [];
