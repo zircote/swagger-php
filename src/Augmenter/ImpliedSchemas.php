@@ -20,10 +20,10 @@ use Psr\Log\LoggerAwareInterface;
 /**
  * Adds the schemas the document's types imply but nobody declared.
  *
- * A property, parameter or request body typed with a class that has no schema would lose its
- * type, since only a component can be referenced. Where the class can be described without
- * guessing, it is added as if it carried `#[OA\Schema]`, and the augmenters after this one name,
- * fill and reference it as they would a declared schema.
+ * A property, parameter, request body or schema given a type expression, typed with a class that
+ * has no schema, would lose its type, since only a component can be referenced. Where the class
+ * can be described without guessing, it is added as if it carried `#[OA\Schema]`, and the
+ * augmenters after this one name, fill and reference it as they would a declared schema.
  *
  * Today that is a PHP enum, whose cases are the whole description: `Names` names it, `Enums` fills
  * its cases and `Types` references it. A backed enum's schema takes the backing type, so it lists
@@ -54,6 +54,7 @@ class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolve
                 default => $this->collect($attribute->getReflector(), $attribute instanceof OA\RequestBody ? null : $attribute->schema),
             };
         });
+        $payload->getWalker()->eachSchema($this->collectSchema(...));
 
         $index = $payload->buildComponentIndex();
         foreach (array_keys($this->enums) as $enum) {
@@ -98,6 +99,17 @@ class ImpliedSchemas implements PipeInterface, LoggerAwareInterface, TypeResolve
     {
         if ($this->mayReference($property->schema)) {
             $this->collectFromType($this->typeResolver->resolveProperty($property));
+        }
+    }
+
+    /**
+     * The enums in the type expression a schema was given in code, unless it references something
+     * or lists its own `enum`.
+     */
+    protected function collectSchema(OA\Schema $schema): void
+    {
+        if ($schema->getTypeExpression() !== null && $this->mayReference($schema)) {
+            $this->collectFromType($this->typeResolver->resolveTypeExpressionOf($schema));
         }
     }
 

@@ -7,6 +7,7 @@
 namespace OpenApi\Type;
 
 use OpenApi\Contracts\SourceInspectorInterface;
+use OpenApi\Contracts\TypeExpressionInterface;
 use OpenApi\Loggers\Label;
 use OpenApi\Loggers\RenderingLogger;
 use OpenApi\OpenApiException;
@@ -21,6 +22,7 @@ use PHPStan\PhpDocParser\Ast\PhpDoc\VarTagValueNode;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
+use Radebatz\TypeInfoExtras\Type\ClassLikeType;
 use Radebatz\TypeInfoExtras\Type\ExplicitType;
 use Radebatz\TypeInfoExtras\Type\IntRangeType;
 use Radebatz\TypeInfoExtras\TypeMapper as TypeInfoMapper;
@@ -65,9 +67,6 @@ class TypeResolver implements LoggerAwareInterface
     /** @var array<string, array<string, SchemaType|\Throwable|null>> what each type expression read in no class resolved to, by the owner's slot and the type */
     protected array $resolvedUnscopedTypeExpressions = [];
 
-    /** @var \WeakMap<OA\Property, true> the properties whose type expression was reported, so it is reported once */
-    protected \WeakMap $reportedProperties;
-
     /** @var array<string, list<string>> the templates each class declares, in order */
     protected array $templates = [];
 
@@ -95,7 +94,6 @@ class TypeResolver implements LoggerAwareInterface
         $this->declaredTypeResolver = new ReflectionTypeResolver();
         $this->resolved = new \WeakMap();
         $this->resolvedTypeExpressions = new \WeakMap();
-        $this->reportedProperties = new \WeakMap();
         $this->docblockContexts = new TypeContextFactory(new SymfonyStringTypeResolver());
         $this->declaredTypeContexts = new TypeContextFactory();
     }
@@ -146,33 +144,80 @@ class TypeResolver implements LoggerAwareInterface
      * the type of the member behind it: a property, a promoted parameter or a getter. A property with
      * neither resolves to `null`. The owner binds templates as it does for `resolve()`.
      *
-     * A type expression the resolver fails on is reported once for each property, which names it,
-     * and resolves to `null`.
+     * A type expression the resolver fails on is reported by name and resolves to `null`.
      */
     public function resolveProperty(OA\Property $property, ?ComponentKey $owner = null): ?SchemaType
     {
+        if ($property->getTypeExpression() !== null) {
+            return $this->resolveTypeExpressionOf($property, $owner);
+        }
+
         $reflector = $property->getReflector();
-        $typeExpression = $property->getTypeExpression();
+
+        return $reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionParameter || $reflector instanceof \ReflectionMethod
+            ? $this->resolve($reflector, $owner)
+            : null;
+    }
+
+    /**
+     * Resolve the type expression an attribute was given in code into a SchemaType.
+     *
+     * Names in the type resolve in the class of the attribute's reflector, or in no class without
+     * one. An attribute without a type expression resolves to `null`, and so does one the resolver
+     * fails on, which is reported by name.
+     */
+    public function resolveTypeExpressionOf(TypeExpressionInterface $attribute, ?ComponentKey $owner = null): ?SchemaType
+    {
+        $typeExpression = $attribute->getTypeExpression();
         if ($typeExpression === null) {
-            return $reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionParameter || $reflector instanceof \ReflectionMethod
-                ? $this->resolve($reflector, $owner)
-                : null;
+            return null;
         }
 
         try {
-            return $this->resolveTypeExpression($typeExpression, $reflector, $owner);
+            return $this->resolveTypeExpression($typeExpression, $attribute->getReflector(), $owner);
         } catch (OpenApiException) {
-            if (!isset($this->reportedProperties[$property])) {
-                $this->reportedProperties[$property] = true;
-                $this->logger?->warning('{subject} has an unsupported type "{type}", ignored', [
-                    'subject' => $property,
-                    'type' => $typeExpression,
-                    'at' => $property,
-                ]);
-            }
+            $this->logger?->warning('{subject} has an unsupported type "{type}", ignored', [
+                'subject' => $attribute,
+                'type' => $typeExpression,
+                'at' => $attribute,
+            ]);
 
             return null;
         }
+    }
+
+    /**
+     * The PHP type of a member as a type expression, or `null` for a member with none.
+     *
+     * The type is the one `resolve()` reads: the docblock type where there is one, nullable where
+     * the declared type is. Each class name is fully qualified with its leading backslash, so the
+     * expression reads the same in any class and in none.
+     */
+    public function typeExpressionOf(\ReflectionProperty|\ReflectionParameter|\ReflectionMethod $reflector): ?string
+    {
+        $declaredType = $this->getReflectionType($reflector);
+        $type = $this->readDocblockType($reflector, []) ?? $declaredType;
+        if (!$type instanceof Type) {
+            return null;
+        }
+
+        if (!$type->isNullable() && $declaredType?->isNullable()) {
+            $type = Type::nullable($type);
+        }
+
+        // the class name stays as it is, only its written form gets the leading backslash
+        $qualified = static fn (ObjectType $objectType): ObjectType => new class ($objectType->getClassName()) extends ObjectType {
+            public function __toString(): string
+            {
+                return '\\' . ltrim(parent::__toString(), '\\');
+            }
+        };
+
+        return (string) TypeInfoMapper::map($type, static fn (Type $part): Type => match (true) {
+            $part instanceof ObjectType => $qualified($part),
+            $part instanceof ClassLikeType => new ClassLikeType($part->getExplicitType(), $qualified($part->getObjectType())),
+            default => $part,
+        });
     }
 
     /**

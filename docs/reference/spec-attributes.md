@@ -2123,6 +2123,9 @@ Inline — used within parameters, responses, or other schemas:
 Only a class supplies a name. On a method or a parameter, pass `schema:` explicitly;
 without it the schema has no component name and is reported as missing one.
 
+A schema built in code can take its type from `setTypeExpression()`, written as a docblock writes
+it, such as the return type of the method a response describes.
+
 #### Allowed in
 ---
 <a href="#components">Components</a>

@@ -72,6 +72,16 @@ router that knows `[UserController::class, 'index']` for a route can hand all of
 What has no reflector anywhere, an entity registry or a serializer's configuration, goes in
 bare, and this is the only way it gets in.
 
+A property or schema that has a type but no member to read it from, such as a property a
+framework declares in its own metadata or the body of a response, takes it from
+`setTypeExpression()`, written as a docblock writes it (`list<Article>`). Its names resolve
+in the class of the attribute's reflector, and `Types` maps it as it maps a member's type, with
+references, generic copies and the fallback for a class that is no component. Qualifiers, the
+optional second argument, pick another description of the classes it names, as on a
+`Schema\Ref`. `TypeResolver::typeExpressionOf()` writes the type of a method, property or
+parameter as one, so a response can carry the return type of the method it describes. Turning a
+type into a schema is deliberately not public: only `Types` knows which classes are components.
+
 An augmenter can also `add()` attributes, but it runs after resolution, so a `$ref` inside
 what it adds stays unresolved. Use an augmenter to enrich what is there, and this to put
 something there.
@@ -258,6 +268,13 @@ arguments are joined with `-`. Nothing references the plain `Page` here, so it i
 For now a copy is made only for a class with an `#[OA\Schema]` of its own, given one class per
 template. Any other use, such as `Page<int>`, references the plain class and logs a warning.
 `T` is bound in the properties the class declares, not in those it inherits.
+
+A key with qualifiers, such as one a type expression with qualifiers asks for, gets no copy from
+`Resolver\Generics`, since only a resolver that knows what the qualifiers mean can describe the
+class under them. Such a resolver makes the copy itself: it files the class's schema under the key,
+and gives each property its member's type with `TypeResolver::typeExpressionOf()` and the key's
+qualifiers. The templates are bound to the key's type arguments, as in a copy `Resolver\Generics`
+makes.
 
 ::: info Mode difference
 Generic classes are read in spec and hybrid mode. Classic mode does not use them.

@@ -85,10 +85,10 @@ controller that is the child, so it takes the child's class tags.
 
 Adds the schemas the document's types imply but nobody declared.
 
-A property, parameter or request body typed with a class that has no schema would lose its
-type, since only a component can be referenced. Where the class can be described without
-guessing, it is added as if it carried `#[OA\Schema]`, and the augmenters after this one name,
-fill and reference it as they would a declared schema.
+A property, parameter, request body or schema given a type expression, typed with a class that
+has no schema, would lose its type, since only a component can be referenced. Where the class
+can be described without guessing, it is added as if it carried `#[OA\Schema]`, and the
+augmenters after this one name, fill and reference it as they would a declared schema.
 
 Today that is a PHP enum, whose cases are the whole description: `Names` names it, `Enums` fills
 its cases and `Types` references it. A backed enum's schema takes the backing type, so it lists
@@ -203,9 +203,13 @@ alone, and the compiler warns about one that is not `true`.
 
 Infers schema type, format, nullable, items, etc. from PHP type declarations and docblocks.
 
-Fills the schema of each property, parameter and request body that
-`Specification\Walker::eachTypedAttribute()` lists, from its reflector's type information, and
-each component schema declared on a method, from the method's return type.
+Fills these schemas from type information:
+- each property, parameter and request body that `Specification\Walker::eachTypedAttribute()`
+  lists, from its reflector's type;
+- each schema given a type expression in code, from the expression;
+- each component schema declared on a method, from the method's return type.
+
+A type expression's qualifiers go on each reference to a class it names, except an enum's.
 
 Before that, a schema with `properties` or `items` and no `type` is typed `object` or `array`,
 whether it has a reflector or not.
