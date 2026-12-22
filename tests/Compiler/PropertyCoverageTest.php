@@ -34,7 +34,7 @@ final class PropertyCoverageTest extends TestCase
     /**
      * Properties no compiler sees, as `property` or `Class::property` => what reads them.
      */
-    protected const PIPELINE_PROPERTIES = [
+    private const PIPELINE_PROPERTIES = [
         'attachables' => 'attached to their owner by the Assembler',
         'fan' => 'decides where the Assembler nests the attribute',
         'component' => 'names a component; an inline one is moved to components by the pipeline',
