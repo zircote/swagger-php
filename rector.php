@@ -6,6 +6,7 @@ use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
+use Rector\PHPUnit\CodeQuality\Rector\Class_\AddSeeTestAnnotationRector;
 use Rector\Privatization\Rector\ClassConst\PrivatizeFinalClassConstantRector;
 
 return RectorConfig::configure()
@@ -52,6 +53,7 @@ return RectorConfig::configure()
         PrivatizeFinalClassConstantRector::class => [
             __DIR__ . '/docs/examples',
         ],
+        AddSeeTestAnnotationRector::class,
     ])
     ->withPreparedSets(
         deadCode: true,
