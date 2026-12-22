@@ -75,10 +75,6 @@ CODE_SAMPLE
      */
     public function refactor(Node $node): ?Node
     {
-        if (!$node instanceof AttributeGroup) {
-            return null;
-        }
-
         $attrs = [];
         $changed = false;
         foreach ($node->attrs as $attr) {
