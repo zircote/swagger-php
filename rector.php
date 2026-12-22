@@ -6,6 +6,7 @@ use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
+use Rector\Privatization\Rector\ClassConst\PrivatizeFinalClassConstantRector;
 
 return RectorConfig::configure()
     ->withPaths([
@@ -47,13 +48,20 @@ return RectorConfig::configure()
         RepeatedAndNotEqualToNotInArrayRector::class => [
             __DIR__ . '/src/Spec/AbstractAttribute.php',
         ],
+        // documentation examples stay as written
+        PrivatizeFinalClassConstantRector::class => [
+            __DIR__ . '/docs/examples',
+        ],
     ])
     ->withPreparedSets(
         deadCode: true,
         codeQuality: true,
         codingStyle: true,
         typeDeclarations: true,
+        typeDeclarationDocblocks: true,
+        privatization: true,
         phpunitCodeQuality: true,
+        rectorPreset: true,
     )
     ->withComposerBased()
     ->withPhpSets();
