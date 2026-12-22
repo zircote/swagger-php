@@ -70,6 +70,9 @@ CODE_SAMPLE
         return [ClassLike::class, ClassMethod::class, Property::class, ClassConst::class];
     }
 
+    /**
+     * @param ClassLike|ClassMethod|Property|ClassConst $node
+     */
     public function refactor(Node $node): ?Node
     {
         if (!$node instanceof ClassLike && !$node instanceof ClassMethod && !$node instanceof Property && !$node instanceof ClassConst) {

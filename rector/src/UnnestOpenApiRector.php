@@ -70,6 +70,9 @@ CODE_SAMPLE
         return [AttributeGroup::class];
     }
 
+    /**
+     * @param AttributeGroup $node
+     */
     public function refactor(Node $node): ?Node
     {
         if (!$node instanceof AttributeGroup) {

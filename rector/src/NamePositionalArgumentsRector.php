@@ -80,6 +80,9 @@ CODE_SAMPLE
         return [Attribute::class, New_::class, Class_::class];
     }
 
+    /**
+     * @param Attribute|New_|Class_ $node
+     */
     public function refactor(Node $node): ?Node
     {
         if ($node instanceof Class_) {

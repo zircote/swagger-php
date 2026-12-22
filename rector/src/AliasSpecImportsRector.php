@@ -78,6 +78,9 @@ CODE_SAMPLE,
         return [Name::class, Namespace_::class];
     }
 
+    /**
+     * @param Name|Namespace_ $node
+     */
     public function refactor(Node $node): ?Node
     {
         if ($node instanceof Name) {
