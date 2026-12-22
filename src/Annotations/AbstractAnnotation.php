@@ -99,6 +99,9 @@ abstract class AbstractAnnotation implements \JsonSerializable
      */
     public static $_blacklist = ['_context', '_unmerged', '_analysis', 'attachables'];
 
+    /**
+     * @param array<string, mixed> $properties
+     */
     public function __construct(array $properties)
     {
         if (isset($properties['_context'])) {
