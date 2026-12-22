@@ -89,10 +89,6 @@ CODE_SAMPLE
             return $this->refactorSubclass($node);
         }
 
-        if (!$node instanceof Attribute && !$node instanceof New_) {
-            return null;
-        }
-
         // an attribute names its class in `name`, a `new` expression in `class`
         $class = $node instanceof Attribute ? $node->name : $node->class;
         if (!$class instanceof Node\Name) {
