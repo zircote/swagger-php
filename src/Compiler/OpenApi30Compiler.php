@@ -163,7 +163,7 @@ class OpenApi30Compiler extends OpenApi31Compiler
     }
 
     /**
-     * @param OA\Security\Scheme[] $schemes
+     * @param list<OA\Security\Scheme> $schemes
      */
     #[\Override]
     protected function compileSecuritySchemes(array $schemes): array
