@@ -704,6 +704,9 @@ has the details.
 `AttributeInterface` gains `isAuthored()`, which `AbstractAttribute` has since 7.4. A class
 implementing the interface without extending `AbstractAttribute` adds it.
 
+`Specification\ComponentKey` takes its type arguments as strings only. A `Type` passed to it,
+deprecated since 7.16, is no longer converted.
+
 `TokenScanner` goes with classic, and so does the `nikic/php-parser` dependency, since nothing else
 in swagger-php parses PHP. A project using php-parser directly requires it itself.
 
