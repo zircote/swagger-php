@@ -26,14 +26,17 @@ use Psr\Log\LoggerInterface;
 /**
  * Finds and resolves keys referenced by the specification that have no corresponding component.
  *
- * Two sources are inspected:
+ * These sources are inspected:
  * 1. Ref values that are raw FQCNs (not yet rewritten to `#/components/...` paths), with the
  *    qualifiers of a `Schema\Ref`
  * 2. The types of a schema's documented properties, and of the ones its traits add, read the way
- *    `Augmenter\Types` reads them, docblock first. Each class the type names, at any depth, is a
- *    plain key: `list<Customer>` gives `Customer`
+ *    `Augmenter\Types` reads them, docblock first
+ * 3. The type expression a schema built in code was given, wherever the schema sits
  *
- * The second source can ask for more than the document uses: which of the classes
+ * Each class a type names, at any depth, is a key: `list<Customer>` gives `Customer`. It carries
+ * the qualifiers given with a type expression, except an enum's key, which stays plain.
+ *
+ * A type can ask for more than the document uses: which of the classes
  * `Augmenter\Types` references depends on what each schema writes out, such as a type of its own.
  * Rather than repeat that rule here, each component a run adds is marked under `Resolver::class`
  * in its meta, and `Augmenter\Cleanup` removes a marked component that nothing references,
@@ -268,6 +271,7 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
 
         $this->collectFromRefs($specification, $index, $unresolved);
         $this->collectFromReflectors($specification, $index, $unresolved, $attributeFactory);
+        $this->collectFromTypeExpressions($specification, $index, $unresolved);
 
         foreach ($unresolved as $key) {
             $this->referenced[$key->class] = true;
@@ -320,6 +324,29 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     }
 
     /**
+     * The classes the type expressions of schemas built in code name, wherever the schema sits.
+     *
+     * A schema that is a reference is not typed by `Augmenter\Types`, so its type expression asks
+     * for nothing.
+     *
+     * @param array<string, ComponentKey> $unresolved
+     */
+    protected function collectFromTypeExpressions(Specification $specification, ComponentIndex $index, array &$unresolved): void
+    {
+        $specification->getWalker()->eachSchema(function (OA\Schema $schema) use ($index, &$unresolved): void {
+            if ($schema->getTypeExpression() === null || $schema->ref !== null) {
+                return;
+            }
+
+            foreach ($this->keysOf($this->getTypeResolver()->resolveTypeExpressionOf($schema), $schema->getTypeQualifiers()) as $key) {
+                if (!$index->hasKey($key)) {
+                    $unresolved[(string) $key] = $key;
+                }
+            }
+        });
+    }
+
+    /**
      * The keys a property's type asks for, resolved once for each member, owner and type expression.
      *
      * @return list<ComponentKey>
@@ -327,15 +354,16 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     protected function keysOfProperty(OA\Property $property, ?ComponentKey $owner): array
     {
         $reflector = $property->getReflector();
+        $qualifiers = $property->getTypeQualifiers();
         if (!$reflector instanceof \Reflector) {
-            return $this->keysOf($this->getTypeResolver()->resolveProperty($property, $owner));
+            return $this->keysOf($this->getTypeResolver()->resolveProperty($property, $owner), $qualifiers);
         }
 
         $typeExpression = $property->getTypeExpression();
-        $slot = $typeExpression === null ? (string) $owner : $owner . "\0" . $typeExpression;
+        $slot = $typeExpression === null ? (string) $owner : $owner . "\0" . $typeExpression . "\0" . serialize($qualifiers);
         $this->keysByReflector ??= new \WeakMap();
         $keys = $this->keysByReflector[$reflector] ?? [];
-        $keys[$slot] ??= $this->keysOf($this->getTypeResolver()->resolveProperty($property, $owner));
+        $keys[$slot] ??= $this->keysOf($this->getTypeResolver()->resolveProperty($property, $owner), $qualifiers);
         $this->keysByReflector[$reflector] = $keys;
 
         return $keys[$slot];
@@ -347,9 +375,12 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
      * A use of a generic class with type arguments, such as `Envelope<Customer>`, asks for the
      * key of its copy as well as the plain one: a copy is made only where a resolver can make it.
      *
+     * Qualifiers go on the key of each class but an enum, whose component has a plain key.
+     *
+     * @param  array<string, scalar|list<scalar>> $qualifiers
      * @return list<ComponentKey>
      */
-    protected function keysOf(?SchemaType $type): array
+    protected function keysOf(?SchemaType $type, array $qualifiers = []): array
     {
         if (!$type instanceof SchemaType) {
             return [];
@@ -359,14 +390,15 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
         if ($type->isRef()) {
             $class = ltrim($type->type, '\\');
             if (class_exists($class) || interface_exists($class) || enum_exists($class)) {
-                $keys[] = new ComponentKey($class);
+                $classQualifiers = enum_exists($class) ? [] : $qualifiers;
+                $keys[] = new ComponentKey($class, $classQualifiers);
                 if ($type->typeArguments) {
-                    $keys[] = new ComponentKey($class, typeArguments: $type->typeArguments);
+                    $keys[] = new ComponentKey($class, $classQualifiers, $type->typeArguments);
                 }
             }
         }
         foreach ($type->nested() as $nested) {
-            $keys = [...$keys, ...$this->keysOf($nested)];
+            $keys = [...$keys, ...$this->keysOf($nested, $qualifiers)];
         }
 
         return $keys;

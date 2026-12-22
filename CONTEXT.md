@@ -111,6 +111,10 @@ _Avoid_: top-level (ambiguous with source-code position)
 A spec attribute whose schema can be inferred from its reflector's PHP type: a property in a schema's `properties`, a parameter or a request body. `Types` fills them, and `ImpliedSchemas` reads the same ones.
 _Avoid_: typed member (a member is the PHP property, method or constant a reflector points at)
 
+**Type expression**:
+A type written as a docblock writes it, such as `list<Tag>|null`, given in code to a property or schema that has no member to read its type from. Its names resolve in the class of the attribute's reflector. `Types` types a schema given one wherever it sits.
+_Avoid_: docblock type (it often comes from no docblock), PHP type (it is phpDoc syntax)
+
 **Mode**:
 Which pipeline a run uses: `classic`, `hybrid` or `spec`.
 _Avoid_: driver, backend

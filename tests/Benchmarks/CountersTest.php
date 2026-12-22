@@ -20,10 +20,11 @@ use PHPUnit\Framework\TestCase;
  * does more than it needs to, or the expectation here moves with a reason.
  *
  * Walks over the whole document do not follow from the shape: each augmenter, resolver pass or
- * compiler check that walks does so once, whatever the size. A cleanup that removes something
- * walks again, and so does a second resolver pass. A scan and a seeded build come to the same
- * count for that reason: the scan's cleanup removes the unused schemas, and the seeded build,
- * which never reached them, makes a second resolver pass instead.
+ * compiler check that walks does so once, whatever the size. A resolver pass walks twice, once for
+ * the refs and once for the schemas given a type expression in code. A cleanup that removes
+ * something walks again, and so does a second resolver pass. A seeded build comes to one walk more
+ * than a scan for that reason: the scan's cleanup removes the unused schemas, and the seeded
+ * build, which never reached them, makes a second resolver pass instead, which walks twice.
  */
 final class CountersTest extends TestCase
 {
@@ -64,7 +65,7 @@ final class CountersTest extends TestCase
             'read' => 1 + $shape->schemas + $shape->controllers() + $shape->noise,
             'passes' => 1,
             'unresolved' => 0,
-            'walks' => 24,
+            'walks' => 26,
         ], $builder->counts());
     }
 
@@ -112,7 +113,7 @@ final class CountersTest extends TestCase
             'read' => 0,
             'passes' => 2,
             'unresolved' => $shape->used(),
-            'walks' => 24,
+            'walks' => 27,
         ], $builder->counts());
     }
 }

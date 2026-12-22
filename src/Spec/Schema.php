@@ -7,8 +7,10 @@
 namespace OpenApi\Spec;
 
 use OpenApi\Contracts\RefInterface;
+use OpenApi\Contracts\TypeExpressionInterface;
 use OpenApi\Spec\Concerns\RefTrait;
 use OpenApi\Spec\Concerns\SchemaInputTrait;
+use OpenApi\Spec\Concerns\TypeExpressionTrait;
 use OpenApi\Undefined;
 
 /**
@@ -40,6 +42,9 @@ use OpenApi\Undefined;
  * Only a class supplies a name. On a method or a parameter, pass `schema:` explicitly;
  * without it the schema has no component name and is reported as missing one.
  *
+ * A schema built in code can take its type from `setTypeExpression()`, written as a docblock writes
+ * it, such as the return type of the method a response describes.
+ *
  * @phpstan-type EnumValue string|int|float|bool|\UnitEnum
  * @phpstan-type TypeInput string|Type|list<string|Type>
  * @phpstan-type PropertiesInput array<array-key,Property|Schema|Type|Format>
@@ -48,10 +53,11 @@ use OpenApi\Undefined;
  * @see [JSON Schema](https://json-schema.org/draft/2020-12/json-schema-validation)
  */
 #[\Attribute(\Attribute::TARGET_CLASS | \Attribute::TARGET_METHOD | \Attribute::TARGET_PROPERTY | \Attribute::TARGET_PARAMETER | \Attribute::IS_REPEATABLE)]
-class Schema extends AbstractAttribute implements RefInterface
+class Schema extends AbstractAttribute implements RefInterface, TypeExpressionInterface
 {
     use RefTrait;
     use SchemaInputTrait;
+    use TypeExpressionTrait;
 
     public const ARRAY_PROPERTIES = [
         'items',

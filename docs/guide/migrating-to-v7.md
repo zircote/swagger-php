@@ -661,12 +661,17 @@ attribute. In `Resolver`, `getPropertyReflectors()` is renamed `getTypedProperti
 the property attributes rather than their reflectors. `Augmenter\Types::augmentTypedProperty()`
 takes the property alone. A subclass that overrides either needs the new name and signature.
 
-`Spec\Property::setTypeExpression()` and `getTypeExpression()` are new, from the new
-`Contracts\TypeExpressionInterface`. A property built in code for a member PHP cannot reflect takes
-its type there, written as a docblock writes it: its names
-resolve in the class of the property's reflector, unlike a type argument's, which are resolved
-already. `resolveProperty()` reads that type in place of the member's, and
-`Type\TypeResolver::resolveTypeExpression()` resolves a type expression alone.
+`Contracts\TypeExpressionInterface` is new, and `Spec\Property` and `Spec\Schema` implement it.
+A property or schema built in code takes its type from `setTypeExpression()`, written as a
+docblock writes it: its names resolve in the class of the attribute's reflector, unlike a type
+argument's, which are resolved already. Qualifiers given with it go on each reference to a class
+the type names, except an enum's. `resolveProperty()` reads a property's type expression in place
+of its member's type, `Type\TypeResolver::resolveTypeExpressionOf()` resolves an attribute's, and
+`resolveTypeExpression()` a type expression alone. `typeExpressionOf()` writes a member's type as
+a type expression.
+
+`Resolver::keysOf()` takes the qualifiers as an optional second argument. A subclass that overrides
+it needs the new signature.
 
 `Type\TypeResolver::$reported` is removed. The resolver reports a docblock type it fails on
 whenever it reads it, and the build's logger keeps the message to one per build. A `TypeResolver`
@@ -677,11 +682,14 @@ New protected members a subclass could clash with:
 
 - `Type\TypeResolver`, `Specification\ComponentKey`, `Resolver\Generics` and
   `ComponentNamer\ShortName`: `typesOf()` and `typeString()`, from the new `Type\TypeStringsTrait`
-- `Type\TypeResolver`: `bindingResolver()`, and the properties `$resolvedTypeExpressions`,
-  `$resolvedUnscopedTypeExpressions` and `$reportedProperties`
-- `Resolver`: `keysOfProperty()`
-- `Augmenter\ImpliedSchemas`: `collectProperty()` and `mayReference()`
-- `Spec\Property`: the property `$typeExpression`, from the new `Spec\Concerns\TypeExpressionTrait`
+- `Type\TypeResolver`: `bindingResolver()`, and the properties `$resolvedTypeExpressions` and
+  `$resolvedUnscopedTypeExpressions`
+- `Resolver`: `keysOfProperty()` and `collectFromTypeExpressions()`
+- `Augmenter\ImpliedSchemas`: `collectProperty()`, `collectSchema()` and `mayReference()`
+- `Augmenter\Types`: `augmentTypedSchema()`, `takesType()`, `schemaKey()`, `refTo()`,
+  `unmatchedHint()` and the property `$qualifiers`
+- `Spec\Property` and `Spec\Schema`: the properties `$typeExpression` and `$typeQualifiers`, from
+  the new `Spec\Concerns\TypeExpressionTrait`
 
 ## Preparing for 8.0
 

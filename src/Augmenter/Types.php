@@ -25,9 +25,13 @@ use Psr\Log\LoggerAwareInterface;
 /**
  * Infers schema type, format, nullable, items, etc. from PHP type declarations and docblocks.
  *
- * Fills the schema of each property, parameter and request body that
- * `Specification\Walker::eachTypedAttribute()` lists, from its reflector's type information, and
- * each component schema declared on a method, from the method's return type.
+ * Fills these schemas from type information:
+ * - each property, parameter and request body that `Specification\Walker::eachTypedAttribute()`
+ *   lists, from its reflector's type;
+ * - each schema given a type expression in code, from the expression;
+ * - each component schema declared on a method, from the method's return type.
+ *
+ * A type expression's qualifiers go on each reference to a class it names, except an enum's.
  *
  * Before that, a schema with `properties` or `items` and no `type` is typed `object` or `array`,
  * whether it has a reflector or not.
@@ -43,6 +47,9 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
 
     /** the member whose type is being applied, for the warning when a class in it has no schema */
     protected ?\Reflector $subject = null;
+
+    /** @var array<string, scalar|list<scalar>> the qualifiers of the type being applied, which its references to classes carry */
+    protected array $qualifiers = [];
 
     /** @var \SplObjectStorage<OA\Schema, null> schemas whose `type` this augmenter inferred, not the author */
     protected \SplObjectStorage $inferredTypes;
@@ -72,7 +79,10 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
         }
 
         $walker = $payload->getWalker();
-        $walker->eachSchema($this->inferSchemaType(...));
+        $walker->eachSchema(function (OA\Schema $schema): void {
+            $this->inferSchemaType($schema);
+            $this->augmentTypedSchema($schema);
+        });
         foreach ($payload->schemas as $schema) {
             $this->augmentMethodSchema($schema);
         }
@@ -108,12 +118,46 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
     }
 
     /**
-     * Types a schema declared on a method from the method's return type.
+     * Types a schema from the type expression it was given in code, unless it is a reference.
+     *
+     * A schema the type cannot fill in, such as one with a `type` of its own, keeps what it has, and
+     * the expression is reported as ignored.
+     */
+    protected function augmentTypedSchema(OA\Schema $schema): void
+    {
+        if ($schema->getTypeExpression() === null || $schema->ref !== null) {
+            return;
+        }
+
+        $resolved = $this->typeResolver->resolveTypeExpressionOf($schema);
+        if (!$resolved instanceof SchemaType) {
+            return;
+        }
+
+        if (!$this->takesType($schema, $resolved)) {
+            $this->logger?->warning('{subject} has a type of its own, its type expression "{type}" is ignored', [
+                'subject' => $schema,
+                'type' => $schema->getTypeExpression(),
+                'at' => $schema,
+            ]);
+
+            return;
+        }
+
+        $this->subject = $schema->getReflector();
+        $this->qualifiers = $schema->getTypeQualifiers();
+        $this->mergeIntoSchema($schema, $resolved);
+        $this->qualifiers = [];
+    }
+
+    /**
+     * Types a schema declared on a method from the method's return type, unless it was given a type
+     * expression.
      */
     protected function augmentMethodSchema(OA\Schema $schema): void
     {
         $reflector = $schema->getReflector();
-        if (!$reflector instanceof \ReflectionMethod || $schema->ref !== null) {
+        if (!$reflector instanceof \ReflectionMethod || $schema->ref !== null || $schema->getTypeExpression() !== null) {
             return;
         }
 
@@ -214,7 +258,9 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
         }
 
         $this->subject = $property->getReflector();
+        $this->qualifiers = $property->getTypeQualifiers();
         $property->schema = $this->typedSchema($property->schema, $resolved);
+        $this->qualifiers = [];
     }
 
     protected function augmentParameter(OA\Parameter $parameter): void
@@ -297,7 +343,44 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
      */
     protected function countComponents(string $class, string $bucket = 'schemas'): int
     {
-        return count($this->index?->findAllByKey(new ComponentKey(ltrim($class, '\\')), $bucket) ?? []);
+        $key = $bucket === 'schemas' ? $this->schemaKey($class) : new ComponentKey(ltrim($class, '\\'));
+
+        return count($this->index?->findAllByKey($key, $bucket) ?? []);
+    }
+
+    /**
+     * The key a class in the type being applied looks its schema up by: with the type's qualifiers,
+     * unless it is an enum, whose component has a plain key.
+     *
+     * @param list<string> $typeArguments
+     */
+    protected function schemaKey(string $class, array $typeArguments = []): ComponentKey
+    {
+        $class = ltrim($class, '\\');
+
+        return new ComponentKey($class, enum_exists($class) ? [] : $this->qualifiers, $typeArguments);
+    }
+
+    /**
+     * What to tell about a class in the type being applied that matches no schema or several.
+     */
+    protected function unmatchedHint(string $class, int $count): ?string
+    {
+        if ($count > 0) {
+            return 'reference one by name';
+        }
+
+        return $this->schemaKey($class)->qualifiers === [] ? null : 'none has these qualifiers';
+    }
+
+    /**
+     * The ref to a class in the type being applied, a `Schema\Ref` where its key has qualifiers.
+     */
+    protected function refTo(string $class): string|OA\Schema\Ref
+    {
+        $key = $this->schemaKey($class);
+
+        return $key->isPlain() ? $class : new OA\Schema\Ref(ref: $key->class, qualifiers: $key->qualifiers);
     }
 
     /**
@@ -312,7 +395,7 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
             return null;
         }
 
-        $copies = $this->index?->findAllByKey(new ComponentKey(ltrim($schemaType->type, '\\'), typeArguments: $schemaType->typeArguments), 'schemas') ?? [];
+        $copies = $this->index?->findAllByKey($this->schemaKey($schemaType->type, $schemaType->typeArguments), 'schemas') ?? [];
         $name = count($copies) === 1 ? ComponentName::of($copies[0]) : null;
 
         return $name === null ? null : JsonPointer::ref('components', 'schemas', $name);
@@ -347,6 +430,21 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
         $this->applySchemaType($schema, $schemaType);
 
         return $schema;
+    }
+
+    /**
+     * Whether a type fills the schema in: one with no type of its own, an array by its `items` the
+     * type has items for, or an object by its `properties` the type has properties for.
+     */
+    protected function takesType(OA\Schema $schema, SchemaType $schemaType): bool
+    {
+        if ($schema->type === null && $schema->oneOf === null && $schema->allOf === null && $schema->anyOf === null) {
+            return true;
+        }
+
+        return !$this->hasExplicitType($schema)
+            && (($schema->items instanceof OA\Schema && $schemaType->items instanceof SchemaType)
+                || ($schema->properties !== null && $schemaType->properties !== null));
     }
 
     protected function mergeIntoSchema(OA\Schema $schema, SchemaType $schemaType): void
@@ -471,7 +569,7 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
                     if ($copy !== null) {
                         $schema->ref = $copy;
                     } elseif ($count === 1) {
-                        $schema->ref = $schemaType->type;
+                        $schema->ref = $this->refTo($schemaType->type);
                     } elseif ($this->fallsBack($schemaType, $count)) {
                         $this->applySchemaType($schema, $schemaType->unmatched);
                     } else {
@@ -479,8 +577,8 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
                             ? 'Type "{class}" matches no schema, omitted'
                             : 'Type "{class}" matches several schemas, omitted';
                         $this->logger?->error($message, [
-                            'class' => $schemaType->type,
-                            'hint' => $count === 0 ? null : 'reference one by name',
+                            'class' => (string) $this->schemaKey($schemaType->type),
+                            'hint' => $this->unmatchedHint($schemaType->type, $count),
                             'at' => $this->subject,
                         ]);
                     }
@@ -538,8 +636,8 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
                         ? 'Type "{class}" matches no schema, omitted with the rest of its union'
                         : 'Type "{class}" matches several schemas, omitted with the rest of its union';
                     $this->logger?->error($message, [
-                        'class' => $class,
-                        'hint' => $count === 0 ? null : 'reference one by name',
+                        'class' => (string) $this->schemaKey($class),
+                        'hint' => $this->unmatchedHint($class, $count),
                         'at' => $this->subject,
                     ]);
                 }

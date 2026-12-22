@@ -15,10 +15,21 @@ namespace OpenApi\Contracts;
  * fully qualified name needs its leading backslash. Without a reflector, the type is read in no
  * class and each name needs to be fully qualified. The reflector also names where the attribute
  * comes from in messages.
+ *
+ * Qualifiers pick another description of the classes the type names, as `Schema\Ref` qualifiers
+ * do: each reference to a class the type names carries them, except a reference to an enum.
  */
 interface TypeExpressionInterface extends AttributeInterface
 {
     public function getTypeExpression(): ?string;
 
-    public function setTypeExpression(?string $typeExpression): static;
+    /**
+     * @return array<string, scalar|list<scalar>>
+     */
+    public function getTypeQualifiers(): array;
+
+    /**
+     * @param array<string, scalar|list<scalar>> $qualifiers
+     */
+    public function setTypeExpression(?string $typeExpression, array $qualifiers = []): static;
 }

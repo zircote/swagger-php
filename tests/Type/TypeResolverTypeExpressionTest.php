@@ -9,10 +9,12 @@ namespace OpenApi\Tests\Type;
 use OpenApi\OpenApiException;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Tests\Fixtures\Augmenter\DocblockTypes;
+use OpenApi\Tests\Fixtures\Augmenter\ReturnTypes;
 use OpenApi\Tests\Fixtures\Generics\Customer;
 use OpenApi\Tests\Fixtures\Generics\Envelope;
 use OpenApi\Tests\Fixtures\Generics\Parcel;
 use OpenApi\Type\TypeResolver;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\TypeInfo\TypeContext\TypeContextFactory;
 
@@ -71,6 +73,40 @@ final class TypeResolverTypeExpressionTest extends TestCase
                 $this->assertSame('"array<" is no type the resolver supports', $exception->getMessage());
                 $this->assertInstanceOf(\Throwable::class, $exception->getPrevious());
             }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, ?string}>
+     */
+    public static function returnTypesProvider(): iterable
+    {
+        $customer = '\\' . Customer::class;
+        $envelope = '\\' . Envelope::class;
+        $namespace = '\\OpenApi\\Tests\\Fixtures\\Augmenter\\';
+
+        yield 'docblock' => ['customers', "list<{$customer}>"];
+        yield 'declared' => ['customer', "{$customer}|null"];
+        yield 'narrowed' => ['label', 'non-empty-string'];
+        yield 'nullable where declared' => ['envelope', "{$envelope}<{$customer}>|null"];
+        // type-info writes the keys of a shape sorted
+        yield 'shape' => ['shape', "array{'status': {$namespace}BackedStringEnum, 'target': {$namespace}RefTarget}"];
+        yield 'class string' => ['customerClass', "class-string<{$customer}>"];
+        yield 'none' => ['untyped', null];
+    }
+
+    #[DataProvider('returnTypesProvider')]
+    public function testAMembersTypeAsATypeExpressionReadsBackAsTheMembersType(string $method, ?string $expected): void
+    {
+        $resolver = new TypeResolver();
+        $reflector = new \ReflectionMethod(ReturnTypes::class, $method);
+
+        $expression = $resolver->typeExpressionOf($reflector);
+
+        $this->assertSame($expected, $expression);
+        if ($expression !== null) {
+            // read in the member's own class, where a name without its leading backslash would resolve against the namespace
+            $this->assertEquals($resolver->resolve($reflector), $resolver->resolveTypeExpression($expression, $reflector));
         }
     }
 }

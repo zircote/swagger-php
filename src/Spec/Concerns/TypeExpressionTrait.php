@@ -13,14 +13,23 @@ trait TypeExpressionTrait
 {
     protected ?string $typeExpression = null;
 
+    /** @var array<string, scalar|list<scalar>> */
+    protected array $typeQualifiers = [];
+
     public function getTypeExpression(): ?string
     {
         return $this->typeExpression;
     }
 
-    public function setTypeExpression(?string $typeExpression): static
+    public function getTypeQualifiers(): array
+    {
+        return $this->typeQualifiers;
+    }
+
+    public function setTypeExpression(?string $typeExpression, array $qualifiers = []): static
     {
         $this->typeExpression = $typeExpression;
+        $this->typeQualifiers = $typeExpression === null ? [] : $qualifiers;
 
         return $this;
     }

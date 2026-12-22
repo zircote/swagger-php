@@ -353,6 +353,150 @@ final class TypesTest extends TestCase
         $this->assertSame('#/components/schemas/Customer', $properties['items']['items']['$ref']);
     }
 
+    public function testAResponseSchemaTypedInCodeIsTypedFromItsExpression(): void
+    {
+        // the method a translator types a response for, whose class the names resolve in
+        $method = new \ReflectionMethod(Fixtures\Augmenter\ReturnTypes::class, 'customers');
+        $schema = static fn (string $type): OA\Schema => (new OA\Schema())
+            ->setTypeExpression($type)
+            ->setReflector($method);
+
+        $document = (new Builder())
+            ->setMode(Builder\Mode::SPEC)
+            ->setLogger($this->trackingLogger())
+            ->withAugmenters(static fn ($augmenters) => $augmenters->configure(['cleanup.enabled=false']))
+            ->withSpecification(fn (Specification $specification): Specification => $specification
+                ->add(new OA\Info(title: 'Typed', version: '1.0.0'))
+                ->add(new OA\Operation(path: '/targets', method: 'get', responses: [
+                    new OA\Response(response: 200, description: 'The targets', content: new OA\MediaType(mediaType: 'application/json', schema: $schema('list<RefTarget>'))),
+                    new OA\Response(response: 201, description: 'The target', content: new OA\MediaType(mediaType: 'application/json', schema: $schema('?RefTarget'))),
+                    new OA\Response(response: 202, description: 'The status', content: new OA\MediaType(mediaType: 'application/json', schema: $schema('BackedStringEnum'))),
+                ])))
+            ->build()
+            ->toArray();
+
+        $responses = $document['paths']['/targets']['get']['responses'];
+        // a class the type names is resolved, and an enum is made a component, as for a property
+        $this->assertSame(['type' => 'array', 'items' => ['$ref' => '#/components/schemas/RefTarget']], $responses[200]['content']['application/json']['schema']);
+        $this->assertSame(['oneOf' => [['$ref' => '#/components/schemas/RefTarget'], ['type' => 'null']]], $responses[201]['content']['application/json']['schema']);
+        $this->assertSame(['$ref' => '#/components/schemas/BackedStringEnum'], $responses[202]['content']['application/json']['schema']);
+        $this->assertArrayHasKey('RefTarget', $document['components']['schemas']);
+        $this->assertArrayHasKey('BackedStringEnum', $document['components']['schemas']);
+    }
+
+    public function testATypeExpressionsQualifiersGoOnTheReferencesToItsClassesButAnEnums(): void
+    {
+        $target = Fixtures\Augmenter\RefTarget::class;
+        $qualifiers = ['groups' => ['read']];
+
+        $described = new OA\Schema(properties: [new OA\Property(property: 'id', schema: new OA\Schema(type: 'integer'))], component: 'RefTargetRead');
+        $described->setComponentKey(new ComponentKey($target, $qualifiers));
+
+        $typed = (new OA\Schema())
+            ->setTypeExpression('array{targets: list<RefTarget>, status: BackedStringEnum}', $qualifiers)
+            ->setReflector(new \ReflectionMethod(Fixtures\Augmenter\ReturnTypes::class, 'shape'));
+
+        $document = (new Builder())
+            ->setMode(Builder\Mode::SPEC)
+            ->setLogger($this->trackingLogger())
+            ->withAugmenters(static fn ($augmenters) => $augmenters->configure(['cleanup.enabled=false']))
+            ->withSpecification(fn (Specification $specification): Specification => $specification
+                ->add(new OA\Info(title: 'Typed', version: '1.0.0'))
+                ->add($described)
+                ->add(new OA\Operation(path: '/targets', method: 'get', responses: [
+                    new OA\Response(response: 200, description: 'The targets', content: new OA\MediaType(mediaType: 'application/json', schema: $typed)),
+                ])))
+            ->build()
+            ->toArray();
+
+        $properties = $document['paths']['/targets']['get']['responses'][200]['content']['application/json']['schema']['properties'];
+        $this->assertSame('#/components/schemas/RefTargetRead', $properties['targets']['items']['$ref']);
+        $this->assertSame('#/components/schemas/BackedStringEnum', $properties['status']['$ref']);
+        // the plain class is not asked for
+        $this->assertArrayNotHasKey('RefTarget', $document['components']['schemas']);
+    }
+
+    public function testAQualifiedClassWithoutADescriptionForTheQualifiersIsReportedWithThem(): void
+    {
+        $target = Fixtures\Augmenter\RefTarget::class;
+        $this->expectLogEntry('Type "' . $target . '{"groups":["read"]}" matches no schema, omitted; none has these qualifiers', 'error');
+
+        $schema = (new Builder())
+            ->setMode(Builder\Mode::SPEC)
+            ->setLogger($this->trackingLogger())
+            ->withAugmenters(static fn ($augmenters) => $augmenters->configure(['cleanup.enabled=false']))
+            ->withSpecification(fn (Specification $specification): Specification => $specification
+                ->add(new OA\Info(title: 'Typed', version: '1.0.0'))
+                ->add(new OA\Operation(path: '/target', method: 'get', responses: [
+                    new OA\Response(response: 200, description: 'The target', content: new OA\MediaType(
+                        mediaType: 'application/json',
+                        schema: (new OA\Schema())->setTypeExpression('\\' . $target, ['groups' => ['read']]),
+                    )),
+                ])))
+            ->build()
+            ->toArray()['paths']['/target']['get']['responses'][200]['content']['application/json']['schema'];
+
+        $this->assertEquals(new \stdClass(), $schema);
+    }
+
+    /**
+     * @return iterable<string, array{OA\Schema, array<string, mixed>}>
+     */
+    public static function ownTypeProvider(): iterable
+    {
+        yield 'type' => [new OA\Schema(type: 'object'), ['type' => 'object']];
+        yield 'properties' => [
+            new OA\Schema(properties: [new OA\Property(property: 'id', schema: new OA\Schema(type: 'integer'))]),
+            ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $expected
+     */
+    #[DataProvider('ownTypeProvider')]
+    public function testASchemaWithATypeOfItsOwnKeepsItAndReportsItsTypeExpressionIgnored(OA\Schema $schema, array $expected): void
+    {
+        $this->expectLogEntry('OA\\Schema has a type of its own, its type expression "RefTarget" is ignored', 'warning');
+        // the resolver still describes the class, and nothing references it
+        $this->expectLogEntry('OA\\Schema(component: "RefTarget") is unreferenced, removed', 'debug');
+
+        $response = (new Builder())
+            ->setMode(Builder\Mode::SPEC)
+            ->setLogger($this->trackingLogger())
+            ->withSpecification(fn (Specification $specification): Specification => $specification
+                ->add(new OA\Info(title: 'Typed', version: '1.0.0'))
+                ->add(new OA\Operation(path: '/target', method: 'get', responses: [
+                    new OA\Response(response: 200, description: 'The target', content: new OA\MediaType(
+                        mediaType: 'application/json',
+                        schema: $schema->setTypeExpression('RefTarget')->setReflector(new \ReflectionMethod(Fixtures\Augmenter\ReturnTypes::class, 'shape')),
+                    )),
+                ])))
+            ->build()
+            ->toArray()['paths']['/target']['get']['responses'][200]['content']['application/json']['schema'];
+
+        $this->assertEquals($expected, json_decode(json_encode($response, JSON_THROW_ON_ERROR), true));
+    }
+
+    public function testASchemaTypedInCodeWithATypeTheResolverFailsOnIsReportedOnce(): void
+    {
+        $this->expectLogEntry('OA\\Schema has an unsupported type "list<", ignored', 'warning');
+
+        $schema = (new Builder())
+            ->setMode(Builder\Mode::SPEC)
+            ->setLogger($this->trackingLogger())
+            ->withAugmenters(static fn ($augmenters) => $augmenters->configure(['cleanup.enabled=false']))
+            ->withSpecification(fn (Specification $specification): Specification => $specification
+                ->add(new OA\Info(title: 'Typed', version: '1.0.0'))
+                ->add(new OA\Operation(path: '/targets', method: 'get', responses: [
+                    new OA\Response(response: 200, description: 'Broken', content: new OA\MediaType(mediaType: 'application/json', schema: (new OA\Schema())->setTypeExpression('list<'))),
+                ])))
+            ->build()
+            ->toArray()['paths']['/targets']['get']['responses'][200]['content']['application/json']['schema'];
+
+        $this->assertEquals(new \stdClass(), $schema);
+    }
+
     public function testInfersParameterSchema(): void
     {
         $spec = $this->assemble(Fixtures\Augmenter\TypeController::class);
