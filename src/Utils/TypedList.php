@@ -16,16 +16,11 @@ use OpenApi\OpenApiException;
 class TypedList implements \IteratorAggregate
 {
     /**
-     * @var list<T>
-     */
-    protected array $items = [];
-
-    /**
      * @param list<T> $items
      */
-    public function __construct(array $items = [])
-    {
-        $this->items = $items;
+    public function __construct(
+        protected array $items = [],
+    ) {
     }
 
     /**

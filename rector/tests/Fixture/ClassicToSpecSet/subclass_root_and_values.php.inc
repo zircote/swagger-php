@@ -50,6 +50,7 @@ final class PetList
 namespace OpenApi\Rector\Tests\Fixture\ClassicToSpecSet;
 
 use OpenApi\Spec as OAS;
+
 enum Status: string
 {
     case Available = 'available';

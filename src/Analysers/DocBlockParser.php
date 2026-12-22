@@ -41,7 +41,7 @@ class DocBlockParser
      */
     public static function isEnabled(): bool
     {
-        return class_exists('Doctrine\\Common\\Annotations\\DocParser');
+        return class_exists(DocParser::class);
     }
 
     /**
