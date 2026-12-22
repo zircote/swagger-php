@@ -68,9 +68,6 @@ class TypeResolver implements LoggerAwareInterface
     /** @var \WeakMap<OA\Property, true> the properties whose type expression was reported, so it is reported once */
     protected \WeakMap $reportedProperties;
 
-    /** @var \WeakMap<\Reflector, true> the reflectors whose docblock type was reported, so it is reported once */
-    protected \WeakMap $reported;
-
     /** @var array<string, list<string>> the templates each class declares, in order */
     protected array $templates = [];
 
@@ -97,7 +94,6 @@ class TypeResolver implements LoggerAwareInterface
         $this->docblockResolver = new StringTypeResolver();
         $this->declaredTypeResolver = new ReflectionTypeResolver();
         $this->resolved = new \WeakMap();
-        $this->reported = new \WeakMap();
         $this->resolvedTypeExpressions = new \WeakMap();
         $this->reportedProperties = new \WeakMap();
         $this->docblockContexts = new TypeContextFactory(new SymfonyStringTypeResolver());
@@ -316,7 +312,7 @@ class TypeResolver implements LoggerAwareInterface
     /**
      * The docblock type of a member, with the templates in `$bindings` bound.
      *
-     * A docblock the resolver fails on is reported once per member, however many owners read it.
+     * A docblock the resolver fails on is reported each time it is read.
      *
      * @param array<string, Type> $bindings
      */
@@ -356,14 +352,11 @@ class TypeResolver implements LoggerAwareInterface
                     return $resolver->resolve((string) $tagValue, $typeContext);
                 } catch (\Throwable) {
                     // not only the exceptions the resolver declares: a docblock it fails on must not end the build
-                    if (!isset($this->reported[$reflector])) {
-                        $this->reported[$reflector] = true;
-                        $this->logger?->warning('{subject} has an unsupported docblock type "{type}", ignored', [
-                            'subject' => $reflector,
-                            'type' => (string) $tagValue->type,
-                            'at' => $reflector,
-                        ]);
-                    }
+                    $this->logger?->warning('{subject} has an unsupported docblock type "{type}", ignored', [
+                        'subject' => $reflector,
+                        'type' => (string) $tagValue->type,
+                        'at' => $reflector,
+                    ]);
                 }
             }
         }

@@ -667,6 +667,11 @@ resolve in the class of the property's reflector, unlike a type argument's, whic
 already. `resolveProperty()` reads that type in place of the member's, and
 `Type\TypeResolver::resolveTypeExpression()` resolves a type expression alone.
 
+`Type\TypeResolver::$reported` is removed. The resolver reports a docblock type it fails on
+whenever it reads it, and the build's logger keeps the message to one per build. A `TypeResolver`
+used outside a build, with a logger of your own, reports it once for each owner that binds the
+member's templates.
+
 New protected members a subclass could clash with:
 
 - `Type\TypeResolver`, `Specification\ComponentKey`, `Resolver\Generics` and

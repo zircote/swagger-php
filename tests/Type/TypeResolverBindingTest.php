@@ -6,6 +6,7 @@
 
 namespace OpenApi\Tests\Type;
 
+use OpenApi\Loggers\CollectingLogger;
 use OpenApi\Specification\ComponentKey;
 use OpenApi\Tests\Concerns\ExpectsLogEntries;
 use OpenApi\Tests\Fixtures\Generics\Broken;
@@ -94,10 +95,10 @@ final class TypeResolverBindingTest extends TestCase
         $this->assertEquals([Customer::class], $bound?->typeArguments);
     }
 
-    public function testADocblockIsReportedOnceForAllOwners(): void
+    public function testADocblockReadForEachOwnerIsReportedOnceByTheBuildsLogger(): void
     {
         $resolver = new TypeResolver();
-        $resolver->setLogger($this->trackingLogger());
+        $resolver->setLogger(new CollectingLogger($this->trackingLogger()));
         $this->expectLogEntry('Property ' . Broken::class . '::$data has an unsupported docblock type "NoSuchClass", ignored', 'warning');
 
         $data = new \ReflectionProperty(Broken::class, 'data');
