@@ -120,7 +120,7 @@ final class AliasExpander
      *
      * @return \ReflectionClass<object>|null
      */
-    protected static function resolveSource(string $from, \ReflectionClass $rc): ?\ReflectionClass
+    private static function resolveSource(string $from, \ReflectionClass $rc): ?\ReflectionClass
     {
         foreach ([ltrim($from, '\\'), $rc->getNamespaceName() . '\\' . ltrim($from, '\\')] as $candidate) {
             if (class_exists($candidate) || interface_exists($candidate) || trait_exists($candidate)) {
