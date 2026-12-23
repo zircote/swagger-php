@@ -63,6 +63,8 @@ return RectorConfig::configure()
         typeDeclarationDocblocks: true,
         privatization: true,
         phpunitCodeQuality: true,
+        phpunitNarrowAsserts: true,
+        phpunitMockToStub: true,
         rectorPreset: true,
     )
     ->withComposerBased()

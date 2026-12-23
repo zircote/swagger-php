@@ -1927,7 +1927,7 @@ class OpenApi31Compiler implements CompilerInterface
         $result = [];
 
         foreach ($items as $index => $item) {
-            $name = $key instanceof \Closure ? $key($item, $index) : ($item->$key ?? (string) $index);
+            $name = $key instanceof \Closure ? $key($item, $index) : ($item->{$key} ?? (string) $index);
             $result[$name] = $compiler($item);
         }
 
