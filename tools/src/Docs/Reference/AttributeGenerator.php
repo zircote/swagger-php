@@ -47,7 +47,7 @@ class AttributeGenerator extends DocGenerator
             foreach ($this->classesForType($type) as $name => $details) {
                 $content .= "\n" . $this->renderer->classHeader($name, $type);
                 $method = "collect{$type}Details";
-                $data = $this->$method($name, $details['fqdn'], $details['filename']);
+                $data = $this->{$method}($name, $details['fqdn'], $details['filename']);
                 $content .= $this->renderSections($data);
             }
 

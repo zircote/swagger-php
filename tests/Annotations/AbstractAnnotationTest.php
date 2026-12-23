@@ -17,7 +17,7 @@ final class AbstractAnnotationTest extends OpenApiTestCase
         $annotations = $this->annotationsFromDocBlockParser('@OA\Get(x={"internal-id": 123})');
         $output = $annotations[0]->jsonSerialize();
         $prefixedProperty = 'x-internal-id';
-        $this->assertSame(123, $output->$prefixedProperty);
+        $this->assertSame(123, $output->{$prefixedProperty});
     }
 
     public function testUmergedAnnotation(): void

@@ -462,7 +462,7 @@ final class AugmentPropertiesTest extends OpenApiTestCase
     protected function assertName(OA\Property $property, array $expectedValues): void
     {
         foreach ($expectedValues as $key => $val) {
-            $this->assertSame($val, $property->$key, '@OA\Property()->property based on propertyname');
+            $this->assertSame($val, $property->{$key}, '@OA\Property()->property based on propertyname');
         }
     }
 }

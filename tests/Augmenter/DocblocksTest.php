@@ -160,8 +160,8 @@ final class DocblocksTest extends TestCase
             'numericCode' => '"123"',
             'explicit' => '9',
         ] as $property => $expected) {
-            $this->assertTrue(property_exists($properties->$property, 'example'), $property);
-            $this->assertSame($expected, json_encode($properties->$property->example, JSON_THROW_ON_ERROR), $property);
+            $this->assertTrue(property_exists($properties->{$property}, 'example'), $property);
+            $this->assertSame($expected, json_encode($properties->{$property}->example, JSON_THROW_ON_ERROR), $property);
         }
     }
 
