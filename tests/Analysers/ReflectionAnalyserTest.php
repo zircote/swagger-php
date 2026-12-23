@@ -92,6 +92,9 @@ final class ReflectionAnalyserTest extends OpenApiTestCase
         $this->assertEmpty($id->_context->comment);
     }
 
+    /**
+     * @return AnnotationFactoryInterface&object{reflectors: array<string, \Reflector>}
+     */
     protected function collectingAnnotationFactory(): AnnotationFactoryInterface
     {
         return new class () implements AnnotationFactoryInterface {
@@ -100,7 +103,9 @@ final class ReflectionAnalyserTest extends OpenApiTestCase
 
             public function build(\Reflector $reflector, Context $context): array
             {
-                $this->reflectors[$reflector->name] = $reflector;
+                if (property_exists($reflector, 'name')) {
+                    $this->reflectors[$reflector->name] = $reflector;
+                }
 
                 return [];
             }

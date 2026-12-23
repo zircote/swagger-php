@@ -23,6 +23,7 @@ final class ComposerAutoloaderScannerTest extends OpenApiTestCase
         ];
         $mockClassloader  = new ClassLoader();
         $mockClassloader->addClassMap($classMap);
+        // @phpstan-ignore argument.type (findFile only returns the path; loadClass would include this test again)
         spl_autoload_register([$mockClassloader, 'findFile'], true, true);
     }
 
