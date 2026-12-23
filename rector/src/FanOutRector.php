@@ -75,10 +75,6 @@ CODE_SAMPLE
      */
     public function refactor(Node $node): ?Node
     {
-        if (!$node instanceof ClassLike && !$node instanceof ClassMethod && !$node instanceof Property && !$node instanceof ClassConst) {
-            return null;
-        }
-
         [$fanned, $outer] = $this->resolveSiblings($this->attributesOf($node->attrGroups));
 
         if ($node instanceof ClassMethod) {

@@ -87,10 +87,6 @@ CODE_SAMPLE,
             return $this->aliasSpecName($node);
         }
 
-        if (!$node instanceof Namespace_) {
-            return null;
-        }
-
         $removed = $this->removeClassicImports($node);
 
         // A namespace is visited before its children, so on the pass that drops the classic
