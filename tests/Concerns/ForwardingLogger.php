@@ -25,7 +25,7 @@ final class ForwardingLogger extends AbstractLogger
     /**
      * @param list<array{level: string, message: string}> $entries
      */
-    public function __construct(protected array &$entries, protected ?LoggerInterface $delegate)
+    public function __construct(private array &$entries, private ?LoggerInterface $delegate)
     {
     }
 

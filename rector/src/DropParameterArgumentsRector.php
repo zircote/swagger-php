@@ -70,12 +70,11 @@ CODE_SAMPLE
         return [Attribute::class, New_::class];
     }
 
+    /**
+     * @param Attribute|New_ $node
+     */
     public function refactor(Node $node): ?Node
     {
-        if (!$node instanceof Attribute && !$node instanceof New_) {
-            return null;
-        }
-
         $class = $node instanceof Attribute ? $node->name : $node->class;
         $name = $class instanceof Node\Name ? $this->getName($class) : null;
         $drop = self::DROP[self::SPEC[$name] ?? $name] ?? null;

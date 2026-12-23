@@ -105,6 +105,9 @@ class Context implements \Stringable
         return $this->getDebugLocation();
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function __debugInfo()
     {
         return ['-' => $this->getDebugLocation()];

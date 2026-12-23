@@ -87,12 +87,11 @@ CODE_SAMPLE
         return [Attribute::class, New_::class];
     }
 
+    /**
+     * @param Attribute|New_ $node
+     */
     public function refactor(Node $node): ?Node
     {
-        if (!$node instanceof Attribute && !$node instanceof New_) {
-            return null;
-        }
-
         // an attribute names its class in `name`, a `new` expression in `class`
         $class = $node instanceof Attribute ? $node->name : $node->class;
         if (!$class instanceof Node\Name) {

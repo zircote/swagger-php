@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 final class SpecNamespaceAliasFixerTest extends TestCase
 {
-    protected SpecNamespaceAliasFixer $fixer;
+    private SpecNamespaceAliasFixer $fixer;
 
     protected function setUp(): void
     {

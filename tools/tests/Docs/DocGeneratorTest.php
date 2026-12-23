@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class DocGeneratorTest extends TestCase
 {
-    protected TestDocGenerator $generator;
+    private TestDocGenerator $generator;
 
     protected function setUp(): void
     {
