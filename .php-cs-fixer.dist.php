@@ -80,6 +80,7 @@ return (new PhpCsFixer\Config())
         'no_trailing_comma_in_singleline' => true,
         'no_unneeded_control_parentheses' => true,
         'no_unneeded_braces' => true,
+        'explicit_indirect_variable' => true,
         'short_scalar_cast' => true,
         'space_after_semicolon' => true,
         'ternary_operator_spaces' => true,
