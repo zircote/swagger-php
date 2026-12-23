@@ -43,16 +43,6 @@ class AttributeAnnotationFactory implements AnnotationFactoryInterface
             return [];
         }
 
-        if (!$reflector instanceof \ReflectionClass
-            && !$reflector instanceof \ReflectionClassConstant
-            && !$reflector instanceof \ReflectionFunctionAbstract
-            && !$reflector instanceof \ReflectionParameter
-            && !$reflector instanceof \ReflectionProperty
-        ) {
-            // only these carry attributes
-            return [];
-        }
-
         // no proper way to inject
         Generator::$context = $context;
 

@@ -41,3 +41,13 @@ parameters:
             message: '#Type class-string in generic type Symfony\\Component\\TypeInfo\\Type\\ObjectType<class-string>#'
             identifier: generics.notSubtype
             reportUnmatched: false
+        -
+            # classic, removed in 8.0
+            message: '#^Call to an undefined method Reflector\:\:getAttributes\(\)\.$#'
+            identifier: method.notFound
+            path: src/Analysers/AttributeAnnotationFactory.php
+        -
+            # classic, removed in 8.0
+            message: '#^Parameter \#1 \$annotation of method OpenApi\\Processors\\DocBlockDescriptions\:\:description\(\) expects#'
+            identifier: argument.type
+            path: src/Processors/DocBlockDescriptions.php
