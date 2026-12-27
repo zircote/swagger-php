@@ -77,6 +77,20 @@ END;
         $info->validate();
     }
 
+    #[DataProvider('multipleOfCases')]
+    public function testMultipleOfAcceptsNumbers(string $multipleOf): void
+    {
+        $annotations = $this->annotationsFromDocBlockParser('@OA\Schema(type="number", multipleOf=' . $multipleOf . ')');
+
+        $this->assertTrue($annotations[0]->validate());
+    }
+
+    public static function multipleOfCases(): iterable
+    {
+        yield 'integer' => ['5'];
+        yield 'fraction' => ['0.01'];
+    }
+
     public function testTypeValidation(): void
     {
         $comment = <<<END
