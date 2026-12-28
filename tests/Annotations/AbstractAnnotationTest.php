@@ -85,6 +85,9 @@ END;
         $this->assertTrue($annotations[0]->validate());
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function multipleOfCases(): iterable
     {
         yield 'integer' => ['5'];
