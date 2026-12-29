@@ -156,13 +156,14 @@ class OpenApi31Compiler implements CompilerInterface
     public function validate(Specification $specification): array
     {
         $this->logger->drain();
-        $this->walker = $specification->getWalker();
+        $walker = $specification->getWalker();
+        $this->walker = $walker;
         $this->validating = $specification;
 
         try {
             $this->validateSpecification($specification);
 
-            $this->walker->visitDeferred();
+            $walker->visitDeferred();
         } finally {
             $this->walker = null;
             $this->validating = null;

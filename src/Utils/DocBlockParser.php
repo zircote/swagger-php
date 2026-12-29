@@ -34,10 +34,10 @@ class DocBlockParser
             return null;
         }
 
-        $normalized = preg_replace('#^/\*(?!\*)#', '/**', $docblock);
+        $normalized = (string) preg_replace('#^/\*(?!\*)#', '/**', $docblock);
 
-        if (!str_contains((string) $normalized, '*/')) {
-            $normalized = rtrim((string) $normalized) . '/';
+        if (!str_contains($normalized, '*/')) {
+            $normalized = rtrim($normalized) . '/';
         }
 
         if (!$this->lexer instanceof Lexer || !$this->phpDocParser instanceof PhpDocParser) {
@@ -102,7 +102,7 @@ class DocBlockParser
         }
 
         $description = trim(implode("\n", $lines));
-        $description = preg_replace('/\\\\\n/', '', $description);
+        $description = str_replace("\\\n", '', $description);
 
         return $description === ''
             ? Undefined::UNDEFINED

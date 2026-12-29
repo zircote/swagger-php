@@ -404,6 +404,8 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
     /**
      * Whether a class ref matching `$count` components falls back to its `unmatched` type: a
      * collection class with no component is the collection it is.
+     *
+     * @phpstan-assert-if-true !null $schemaType->unmatched
      */
     protected function fallsBack(SchemaType $schemaType, int $count): bool
     {

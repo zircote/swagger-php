@@ -83,7 +83,7 @@ class Names implements PipeInterface, ComponentNamerAwareInterface
     protected function keyComponents(Specification $specification): void
     {
         foreach (ComponentName::BUCKETS as $bucket) {
-            foreach ($this->byClass($specification->{$bucket}) as $components) {
+            foreach ($this->byClass($specification->{$bucket}) as $class => $components) {
                 $unnamed = array_filter($components, static fn (AttributeInterface $component): bool => ComponentName::of($component) === null);
                 if (count($components) < 2 || count($unnamed) !== 1) {
                     continue;
@@ -92,7 +92,7 @@ class Names implements PipeInterface, ComponentNamerAwareInterface
                 foreach ($components as $component) {
                     $name = ComponentName::of($component);
                     if ($name !== null) {
-                        $component->setComponentKey(new ComponentKey($component->getComponentKey()->class, ['component' => $name]));
+                        $component->setComponentKey(new ComponentKey($class, ['component' => $name]));
                     }
                 }
             }

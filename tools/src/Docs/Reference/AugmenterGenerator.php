@@ -86,7 +86,7 @@ class AugmenterGenerator extends DocGenerator
 
         return [
             'name' => $rc->getShortName(),
-            'description' => trim($description),
+            'description' => trim((string) $description),
             'configPrefix' => lcfirst($rc->getShortName()) . '.',
             'options' => $this->collectOptions($rc),
             'see' => $classDoc['see'],

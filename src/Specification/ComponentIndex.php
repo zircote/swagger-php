@@ -198,11 +198,7 @@ class ComponentIndex
             return [];
         }
 
-        if (!array_key_exists($bucket, $this->indexes)) {
-            $this->indexes[$bucket] = $this->buildIndex($bucket);
-        }
-
-        return $this->indexes[$bucket];
+        return $this->indexes[$bucket] ??= $this->buildIndex($bucket);
     }
 
     /**

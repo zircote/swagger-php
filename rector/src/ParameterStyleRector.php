@@ -70,6 +70,7 @@ CODE_SAMPLE
         }
 
         $style = null;
+        $styleName = '';
         foreach ($node->args as $arg) {
             if (!$arg instanceof Arg || !$arg->name instanceof Identifier) {
                 continue;
@@ -86,6 +87,7 @@ CODE_SAMPLE
                 }
 
                 $style = $arg;
+                $styleName = $name;
             }
         }
 
@@ -93,7 +95,7 @@ CODE_SAMPLE
             return null;
         }
 
-        $style->value = new String_($style->name->toString());
+        $style->value = new String_($styleName);
         $style->name = new Identifier('style');
 
         return $node;

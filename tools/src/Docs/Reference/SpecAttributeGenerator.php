@@ -242,6 +242,6 @@ class SpecAttributeGenerator extends DocGenerator
 
     protected function anchor(string $shortName): string
     {
-        return strtolower(preg_replace('/[^a-zA-Z0-9]+/', '-', $shortName));
+        return strtolower((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $shortName));
     }
 }

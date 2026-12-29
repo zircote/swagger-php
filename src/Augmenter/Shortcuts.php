@@ -160,7 +160,7 @@ class Shortcuts implements PipeInterface
         // and is cleared on the array.
         $innerArgs = [];
         $schemaClass = new \ReflectionClass(OA\Schema::class);
-        foreach ($schemaClass->getConstructor()->getParameters() as $param) {
+        foreach ($schemaClass->getConstructor()?->getParameters() ?? [] as $param) {
             $prop = $param->getName();
             // public properties only: the constructor also takes arguments that are not schema
             // keywords and have no public property of the same name. `fan` is one: it says where

@@ -1,11 +1,11 @@
 parameters:
     tmpDir: .cache/phpstan
     phpVersion: 80200
-    # classic and docs/examples are analysed at level 5 by phpstan-level5.neon.dist
-    level: 7
+    # classic and docs/examples are analysed at level 5 by phpstan-level5.neon.dist,
+    # the classic pipeline and tests at level 7 by phpstan-level7.neon.dist
+    level: 8
     paths:
         - src
-        - tests
         - tools
         - rector
     scanDirectories:
@@ -22,15 +22,17 @@ parameters:
     parallel:
         processTimeout: 300.0
     excludePaths:
-        - 'tests/Fixtures/*'
-        - src/Annotations
-        - src/Attributes
+        analyse:
+            - src/Analysers
+            - src/Analysis.php
+            - src/Annotations
+            - src/Attributes
+            - src/Generator.php
+            - src/GeneratorAwareInterface.php
+            - src/GeneratorAwareTrait.php
+            - src/Processors
     treatPhpDocTypesAsCertain: false
     ignoreErrors:
-        -
-            # the classic processors assign Generator::UNDEFINED to annotation properties
-            message: '#Property OpenApi\\Annotations.*::\$.* does not accept string.#'
-            identifier: assign.propertyType
         -
             # symfony/type-info 8.2 makes Type generic; 7.x and 8.0/8.1 do not, so no spelling passes both
             message: '#generic class Symfony\\Component\\TypeInfo\\Type (but )?does not specify its types: T#'
@@ -41,13 +43,3 @@ parameters:
             message: '#Type class-string in generic type Symfony\\Component\\TypeInfo\\Type\\ObjectType<class-string>#'
             identifier: generics.notSubtype
             reportUnmatched: false
-        -
-            # classic, removed in 8.0
-            message: '#^Call to an undefined method Reflector\:\:getAttributes\(\)\.$#'
-            identifier: method.notFound
-            path: src/Analysers/AttributeAnnotationFactory.php
-        -
-            # classic, removed in 8.0
-            message: '#^Parameter \#1 \$annotation of method OpenApi\\Processors\\DocBlockDescriptions\:\:description\(\) expects#'
-            identifier: argument.type
-            path: src/Processors/DocBlockDescriptions.php

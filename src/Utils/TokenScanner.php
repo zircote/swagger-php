@@ -9,6 +9,7 @@ namespace OpenApi\Utils;
 use OpenApi\Contracts\SourceInspectorInterface;
 use PhpParser\Error;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassLike;
@@ -264,6 +265,10 @@ class TokenScanner implements SourceInspectorInterface
             foreach ($const->consts as $constant) {
                 $details['consts'][] = (string) $constant->name;
             }
+        }
+
+        if (!$stmt->name instanceof Identifier) {
+            return [];
         }
 
         return [

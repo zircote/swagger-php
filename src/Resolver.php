@@ -70,11 +70,16 @@ class Resolver implements LoggerAwareInterface, TypeResolverAwareInterface
     protected array $referenced = [];
 
     /**
+     * @var TypedList<ResolverInterface>
+     */
+    protected TypedList $resolvers;
+
+    /**
      * @param TypedList<ResolverInterface>|null $resolvers defaults to the built-in resolvers
      */
-    public function __construct(protected TypedList|null $resolvers = null)
+    public function __construct(?TypedList $resolvers = null)
     {
-        $this->resolvers ??= new TypedList($this->getDefaultResolvers());
+        $this->resolvers = $resolvers ?? new TypedList($this->getDefaultResolvers());
     }
 
     /**
