@@ -10,15 +10,10 @@ use OpenApi\Annotations as OA;
 use OpenApi\Tests\OpenApiTestCase;
 
 /**
- * Class SecuritySchemesTest.
- *
- * Security openapi test
+ * Security openapi test.
  */
 final class SecuritySchemesTest extends OpenApiTestCase
 {
-    /**
-     * Test parse servers.
-     */
     public function testParseServers(): void
     {
         $comment = <<<INFO
