@@ -81,8 +81,6 @@ class Serializer
     }
 
     /**
-     * Deserialize a file.
-     *
      * @param class-string<OA\AbstractAnnotation> $className
      */
     public function deserializeFile(string $filename, string $format = 'json', string $className = OA\OpenApi::class, ?Context $context = null): OA\AbstractAnnotation
