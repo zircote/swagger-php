@@ -126,6 +126,41 @@ final class PropertiesTest extends TestCase
         $this->assertSame(['id', 'name'], $this->augment(Fixtures\Augmenter\DeclaredAgainstList::class)->required);
     }
 
+    public function testAStarRequiresEveryProperty(): void
+    {
+        $this->assertSame(['id', 'nickname', 'status', 'age'], $this->augment(Fixtures\Augmenter\AllRequired::class)->required);
+    }
+
+    public function testAStarTakesInlineAllOfPropertiesFirstAndKeepsTheOtherNames(): void
+    {
+        $this->assertSame(['createdAt', 'owner', 'comment', 'id'], $this->augment(Fixtures\Augmenter\AllRequiredComposed::class)->required);
+    }
+
+    public function testAStarWithNoPropertiesLeavesTheListOut(): void
+    {
+        $this->assertNull($this->augment(Fixtures\Augmenter\AllRequiredEmpty::class)->required);
+    }
+
+    public function testAStarFollowsThePropertiesOwnRequired(): void
+    {
+        $this->expectLogEntry('OA\Property(property: "legacy") has required: false, which the schema\'s required list contradicts', 'warning');
+        $this->expectLogEntry('OA\Property(property: "code") has both required: true and required: false', 'warning');
+
+        $this->assertSame(['id', 'legacy'], $this->augment(Fixtures\Augmenter\AllRequiredFlags::class)->required);
+    }
+
+    public function testAPropertyNamedStarKeepsTheList(): void
+    {
+        $this->assertSame(['*'], $this->augment(Fixtures\Augmenter\AllRequiredStarProperty::class)->required);
+    }
+
+    public function testAStarStillTakesDefaults(): void
+    {
+        $schemas = $this->propertySchemas($this->augment(Fixtures\Augmenter\AllRequired::class));
+
+        $this->assertSame('new', $schemas['status']->default);
+    }
+
     public function testLeavesBridgedSchemasAlone(): void
     {
         $spec = $this->assemble(Fixtures\Augmenter\ExplicitRequired::class);
