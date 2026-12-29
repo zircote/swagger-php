@@ -623,6 +623,30 @@ final class TypesTest extends TestCase
         $this->assertSame(['owner', 'name'], $schema->required);
     }
 
+    public function testAnArrayShapeKeepsWhatAnUntypedSchemaDeclares(): void
+    {
+        $spec = $this->assemble(Fixtures\Augmenter\ShapeDeclarations::class);
+
+        (new Augmenter\Types())($spec);
+
+        $schemas = [];
+        foreach ($spec->schemas[0]->properties as $property) {
+            $schemas[$property->property] = $property->schema;
+        }
+
+        $explicit = $schemas['explicitRequired'];
+        $this->assertSame('object', $explicit->type);
+        $this->assertSame(['j'], $explicit->required, 'an explicit list is kept');
+        $this->assertEqualsCanonicalizing(['k', 'j'], array_map(static fn (OA\Property $property): ?string => $property->property, $explicit->properties));
+
+        $declared = $schemas['declaredProperties'];
+        $this->assertSame('object', $declared->type);
+        $this->assertSame(['j', 'k'], array_map(static fn (OA\Property $property): ?string => $property->property, $declared->properties));
+        $this->assertSame(3, $declared->properties[0]->schema->maxLength, 'a declared property keeps what its author wrote');
+        $this->assertSame('string', $declared->properties[0]->schema->type);
+        $this->assertSame(['k'], $declared->required);
+    }
+
     /**
      * @return iterable<string, array{OA\Schema, string|null}>
      */
