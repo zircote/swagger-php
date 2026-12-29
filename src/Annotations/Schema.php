@@ -310,7 +310,7 @@ class Schema extends AbstractAnnotation
         'maxItems' => 'integer',
         'minItems' => 'integer',
         'uniqueItems' => 'boolean',
-        'multipleOf' => 'integer',
+        'multipleOf' => 'number',
         'allOf' => '[' . Schema::class . ']',
         'oneOf' => '[' . Schema::class . ']',
         'anyOf' => '[' . Schema::class . ']',
