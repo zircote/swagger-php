@@ -656,7 +656,7 @@ abstract class AbstractAnnotation implements \JsonSerializable
      */
     protected function nested(AbstractAnnotation $annotation, Context $nestedContext): self
     {
-        if (property_exists($annotation, '_context') && $annotation->_context === $this->_context) {
+        if ($annotation->_context === $this->_context) {
             $annotation->_context = $nestedContext;
         }
 
