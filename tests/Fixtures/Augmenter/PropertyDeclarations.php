@@ -175,3 +175,91 @@ class SharedNames
         return '';
     }
 }
+
+#[OA\Schema(component: 'AllRequired', required: ['*'])]
+class AllRequired
+{
+    #[OA\Property]
+    public int $id;
+
+    #[OA\Property]
+    public ?string $nickname;
+
+    #[OA\Property]
+    public string $status = 'new';
+
+    #[OA\Property(required: false)]
+    public int $legacyId;
+
+    #[OA\Property(property: 'age')]
+    public function getAge(): int
+    {
+        return 0;
+    }
+}
+
+#[OA\Schema(
+    component: 'AllRequiredComposed',
+    required: ['*', 'id'],
+    allOf: [
+        new OA\Schema(ref: '#/components/schemas/AllRequired'),
+        new OA\Schema(
+            allOf: [new OA\Schema(properties: [new OA\Property(property: 'createdAt', schema: new OA\Schema(type: 'string'))])],
+            properties: [new OA\Property(property: 'owner', schema: new OA\Schema(type: ['string', 'null']))],
+        ),
+    ],
+)]
+class AllRequiredComposed
+{
+    #[OA\Property]
+    public ?string $comment = null;
+}
+
+#[OA\Schema(component: 'AllRequiredEmpty', required: ['*'])]
+class AllRequiredEmpty
+{
+}
+
+#[OA\Schema(component: 'AllRequiredFlags', required: ['*', 'legacy'])]
+class AllRequiredFlags
+{
+    #[OA\Property]
+    public int $id;
+
+    #[OA\Property(required: false)]
+    public int $legacy;
+
+    #[OA\Property]
+    public string $name;
+
+    #[OA\Property(property: 'name', required: false)]
+    public function getName(): string
+    {
+        return '';
+    }
+
+    #[OA\Property(property: 'code', required: true)]
+    public function getCode(): string
+    {
+        return '';
+    }
+
+    #[OA\Property(property: 'code', required: false)]
+    public function getLegacyCode(): string
+    {
+        return '';
+    }
+}
+
+#[OA\Schema(component: 'AllRequiredStarProperty', required: ['*'])]
+class AllRequiredStarProperty
+{
+    #[OA\Property]
+    public int $id;
+
+    #[OA\Property(property: '*')]
+    public function getAny(): string
+    {
+        return '';
+    }
+}

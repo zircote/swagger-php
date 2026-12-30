@@ -37,6 +37,14 @@ use Psr\Log\LoggerAwareTrait;
  * gets a warning. Schemas converted from classic attributes and docblock annotations are left
  * alone.
  *
+ * A `'*'` in an explicit list stands for every property the schema has: those of the inline
+ * schemas in its `allOf`, through their `allOf` in turn, then its own. A `$ref` in `allOf` adds
+ * none. A property's own `required` decides for that property as it does elsewhere, so
+ * `required: false` leaves it out. The other names in the list are kept beside them, and a
+ * property whose `required: false` contradicts one gets a warning. Nothing is inferred for such a
+ * schema: a nullable property or one with a default is required too. Where `'*'` finds no names,
+ * the list is left out. A schema with a property named `*` keeps its list as written.
+ *
  * Runs after `Augmenter\Types`, which names each property and gives it the type its default is
  * checked against.
  *
@@ -49,11 +57,21 @@ class Properties implements PipeInterface, LoggerAwareInterface
     public function __invoke(mixed $payload): mixed
     {
         $payload->getWalker()->eachSchema(function (OA\Schema $schema): void {
-            if (!$schema->properties || $schema->getMeta(HybridBridge::class) === true) {
+            if ($schema->getMeta(HybridBridge::class) === true) {
                 return;
             }
 
             $explicit = $schema->required;
+            $all = $explicit !== null && in_array('*', $explicit, true) && !in_array('*', $this->propertyNames($schema), true);
+            if ($all) {
+                $required = $this->allNames($schema, $explicit);
+                $schema->required = $required !== [] ? $required : null;
+            }
+
+            if (!$schema->properties) {
+                return;
+            }
+
             $inferred = [];
             $flagged = [];
             foreach ($schema->properties as $property) {
@@ -65,7 +83,9 @@ class Properties implements PipeInterface, LoggerAwareInterface
                 $hasMember = $reflector instanceof \ReflectionProperty || $reflector instanceof \ReflectionParameter;
                 $default = $hasMember ? $this->defaultOf($reflector) : Undefined::UNDEFINED;
 
-                if ($explicit !== null) {
+                if ($all) {
+                    // the list names every property already
+                } elseif ($explicit !== null) {
                     if ($property->required !== null && in_array($property->property, $explicit, true) !== $property->required) {
                         $this->logger?->warning("{subject} has required: {required}, which the schema's required list contradicts", [
                             'subject' => $property,
@@ -138,6 +158,86 @@ class Properties implements PipeInterface, LoggerAwareInterface
         }
 
         return $required;
+    }
+
+    /**
+     * The required list with each `'*'` replaced by the names of every property the schema has.
+     *
+     * @param  list<string> $required
+     * @return list<string>
+     */
+    protected function allNames(OA\Schema $schema, array $required): array
+    {
+        $named = array_diff($required, ['*']);
+        $inferred = [];
+        $flagged = [];
+        foreach ($this->allProperties($schema) as $property) {
+            $inferred[$property->property] = true;
+            if ($property->required === null) {
+                continue;
+            }
+
+            if ($property->required === false && in_array($property->property, $named, true) && !isset($flagged[$property->property])) {
+                $this->logger?->warning("{subject} has required: {required}, which the schema's required list contradicts", [
+                    'subject' => $property,
+                    'required' => false,
+                    'hint' => 'the list is kept',
+                    'at' => $property,
+                ]);
+            }
+            $flagged[$property->property][] = $property;
+        }
+
+        $names = [];
+        foreach ($required as $name) {
+            if ($name === '*') {
+                array_push($names, ...$this->requiredNames($inferred, $flagged));
+            } else {
+                $names[] = $name;
+            }
+        }
+
+        return array_values(array_unique($names));
+    }
+
+    /**
+     * The named properties of the inline schemas in the schema's `allOf`, then its own.
+     *
+     * @return list<OA\Property>
+     */
+    protected function allProperties(OA\Schema $schema): array
+    {
+        $properties = [];
+        foreach ($schema->allOf ?? [] as $item) {
+            if ($item instanceof OA\Schema && $item->ref === null) {
+                array_push($properties, ...$this->allProperties($item));
+            }
+        }
+
+        foreach ($schema->properties ?? [] as $property) {
+            if ($property instanceof OA\Property && $property->property !== null) {
+                $properties[] = $property;
+            }
+        }
+
+        return $properties;
+    }
+
+    /**
+     * The names of the schema's own properties.
+     *
+     * @return list<string>
+     */
+    protected function propertyNames(OA\Schema $schema): array
+    {
+        $names = [];
+        foreach ($schema->properties ?? [] as $property) {
+            if ($property instanceof OA\Property && $property->property !== null) {
+                $names[] = $property->property;
+            }
+        }
+
+        return $names;
     }
 
     /**

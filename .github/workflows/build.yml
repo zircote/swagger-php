@@ -27,6 +27,10 @@ jobs:
         operating-system: [ ubuntu-latest ]
         php: [ '8.2', '8.3', '8.4', '8.5', '8.6' ]
         dependencies: [ 'lowest', 'highest' ]
+        include:
+          - php: '8.5'
+            dependencies: 'highest'
+            coverage: pcov
 
     name: PHP ${{ matrix.php }} on ${{ matrix.operating-system }} with ${{ matrix.dependencies }} dependencies
 
@@ -38,7 +42,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          coverage: pcov
+          coverage: ${{ matrix.coverage || 'none' }}
 
       - name: Composer install
         uses: ramsey/composer-install@v4
@@ -47,7 +51,7 @@ jobs:
           composer-options: "${{ matrix.composer-options }}"
 
       - name: PHPUnit Tests
-        run: composer test -- --configuration phpunit.xml.dist --coverage-text
+        run: composer test -- --configuration phpunit.xml.dist ${{ matrix.coverage && '--coverage-text' }}
 
   floor:
     needs: changes

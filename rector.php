@@ -22,7 +22,6 @@ return RectorConfig::configure()
     // Rector fails on the constants with unpacked `...self::STYLES` there
     ->withSkipPath(__DIR__ . '/rector/tests/ClassicToSpecArgumentsTest.php')
     ->withSkip([
-        ReadOnlyPropertyRector::class,
         StringClassNameToClassConstantRector::class => [
             __DIR__ . '/tests/AnalysisTest.php',
             __DIR__ . '/tests/ContextTest.php',
@@ -50,6 +49,9 @@ return RectorConfig::configure()
             __DIR__ . '/src/Spec/AbstractAttribute.php',
         ],
         // documentation examples stay as written
+        ReadOnlyPropertyRector::class => [
+            __DIR__ . '/docs/examples',
+        ],
         PrivatizeFinalClassConstantRector::class => [
             __DIR__ . '/docs/examples',
         ],

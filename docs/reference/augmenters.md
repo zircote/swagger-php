@@ -236,6 +236,14 @@ explicit `default`, `null` included. A property whose `required` contradicts an 
 gets a warning. Schemas converted from classic attributes and docblock annotations are left
 alone.
 
+A `'*'` in an explicit list stands for every property the schema has: those of the inline
+schemas in its `allOf`, through their `allOf` in turn, then its own. A `$ref` in `allOf` adds
+none. A property's own `required` decides for that property as it does elsewhere, so
+`required: false` leaves it out. The other names in the list are kept beside them, and a
+property whose `required: false` contradicts one gets a warning. Nothing is inferred for such a
+schema: a nullable property or one with a default is required too. Where `'*'` finds no names,
+the list is left out. A schema with a property named `*` keeps its list as written.
+
 Runs after `Augmenter\Types`, which names each property and gives it the type its default is
 checked against.
 

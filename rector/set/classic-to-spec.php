@@ -19,6 +19,7 @@ use OpenApi\Rector\DropParameterArgumentsRector;
 use OpenApi\Rector\EncodedPropertyRector;
 use OpenApi\Rector\EncodingKeyRector;
 use OpenApi\Rector\FanOutRector;
+use OpenApi\Rector\ItemsShortcutRector;
 use OpenApi\Rector\KeyedPropertiesRector;
 use OpenApi\Rector\MoveSchemaKeywordsRector;
 use OpenApi\Rector\NamePositionalArgumentsRector;
@@ -33,9 +34,11 @@ use Rector\Renaming\Rector\Name\RenameClassRector;
 
 // Order matters where two rules meet one node: positional arguments are named, and the root
 // un-nested, while the names are still classic -- before the rename reaches them.
+// An array folds into its `Items` before `properties` are keyed, or those of the `Items` are missed.
 return RectorConfig::configure()
     ->withRules([
         NamePositionalArgumentsRector::class,
+        ItemsShortcutRector::class,
         KeyedPropertiesRector::class,
         EncodingKeyRector::class,
         EncodedPropertyRector::class,
