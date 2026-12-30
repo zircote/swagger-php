@@ -6,15 +6,13 @@
 
 namespace OpenApi\Rector;
 
-use OpenApi\Spec\Format;
-use OpenApi\Spec\Type;
+use OpenApi\Rector\Concerns\TypeOnlyTrait;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Attribute;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
-use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name\FullyQualified;
@@ -42,6 +40,8 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  */
 final class KeyedPropertiesRector extends AbstractRector
 {
+    use TypeOnlyTrait;
+
     /**
      * What takes a `properties:` list, classic names included: a parent is visited before its
      * children, so the rename may not have reached the node yet.
@@ -267,39 +267,5 @@ CODE_SAMPLE
         }
 
         return in_array($name, $this->schemaKeywords, true);
-    }
-
-    /**
-     * The `Type` or `Format` case for a schema that sets a type and nothing but its format.
-     */
-    private function typeOnly(New_ $schema): ?ClassConstFetch
-    {
-        $type = null;
-        $format = null;
-        foreach ($schema->args as $arg) {
-            if (!$arg instanceof Arg || !$arg->name instanceof Identifier || !$arg->value instanceof String_) {
-                return null;
-            }
-
-            match ($arg->name->toString()) {
-                'type' => $type = Type::tryFrom($arg->value->value),
-                'format' => $format = Format::tryFrom($arg->value->value),
-                default => $type = $format = null,
-            };
-
-            if ($type === null && $format === null) {
-                return null;
-            }
-        }
-
-        if ($type === null || ($format === null && count($schema->args) > 1)) {
-            return null;
-        }
-
-        if ($format instanceof Format) {
-            return $format->type() === $type ? new ClassConstFetch(new FullyQualified(Format::class), $format->name) : null;
-        }
-
-        return new ClassConstFetch(new FullyQualified(Type::class), $type->name);
     }
 }
