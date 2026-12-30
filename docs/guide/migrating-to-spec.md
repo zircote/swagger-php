@@ -86,6 +86,9 @@ The set:
   [Routes from a framework](#routes-from-a-framework)
 - adds `fan: Fan::All` to an attribute that classic copied into several others, see
   [Attributes stacked beside several targets](#attributes-stacked-beside-several-targets)
+- writes an `Items` inside the `items:` of another `Items`, or in a keyword such as `anyOf:`, as a
+  `Schema`. Classic `Items` is the item schema wherever it is written, while a `Schema\Items` there
+  is an array of it
 - renames the classes, `OpenApi\Attributes\Get` to `OpenApi\Spec\Operation\Get` and so on
 - moves schema keywords off `Property`, `JsonContent` and `XmlContent` into a nested
   `schema: new Schema(...)`, since the spec classes no longer accept them. A `schema:` written
