@@ -77,6 +77,20 @@ The set:
 - moves schema keywords off `Property`, `JsonContent` and `XmlContent` into a nested
   `schema: new Schema(...)`, since the spec classes no longer accept them. A `schema:` written
   as a reference, `'#/components/schemas/Pet'` or `Pet::class`, becomes that schema's `ref:`
+- writes an array schema whose `items:` is an `Items` as that `Schema\Items` alone:
+  `new Schema(type: 'array', items: new Items(type: 'integer'))` becomes
+  `new Schema\Items(type: 'integer')`. Where an argument would change place between the array
+  and its items, such as `nullable:` on the array or `description:` on the items, it stays as it was.
+  So does an array declared on a PHP property, method, parameter or constant, since a `Schema\Items`
+  there takes `null` and the item type from the PHP type
+
+  Skip the rule to keep the long form, in your own `rector.php` as under
+  [Routes from a framework](#routes-from-a-framework):
+
+  ```php
+      ->withSkip([ItemsShortcutRector::class]);
+  ```
+
 - imports the spec namespace as `use OpenApi\Spec as OAS;`
 
 Formatting is left to your code style tooling.

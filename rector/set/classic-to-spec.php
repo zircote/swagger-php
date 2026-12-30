@@ -19,6 +19,7 @@ use OpenApi\Rector\DropParameterArgumentsRector;
 use OpenApi\Rector\EncodedPropertyRector;
 use OpenApi\Rector\EncodingKeyRector;
 use OpenApi\Rector\FanOutRector;
+use OpenApi\Rector\ItemsShortcutRector;
 use OpenApi\Rector\MoveSchemaKeywordsRector;
 use OpenApi\Rector\NamePositionalArgumentsRector;
 use OpenApi\Rector\ParameterStyleRector;
@@ -35,6 +36,7 @@ use Rector\Renaming\Rector\Name\RenameClassRector;
 return RectorConfig::configure()
     ->withRules([
         NamePositionalArgumentsRector::class,
+        ItemsShortcutRector::class,
         EncodingKeyRector::class,
         EncodedPropertyRector::class,
         ParameterStyleRector::class,
