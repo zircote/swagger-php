@@ -196,6 +196,25 @@ It also works on a property with no PHP member behind it, such as a getter, wher
 inferred. With an explicit `required` list on the schema the list wins, and a property whose
 `required` contradicts it gets a warning.
 
+Where every field is sent, `'*'` in the schema's `required` list stands for all of its
+properties, nullable and defaulted ones included. A property with `required: false` is left out:
+
+```php
+#[OA\Schema(required: ['*'])]
+class PetResponse
+{
+    #[OA\Property] public int $id;                                    // required
+    #[OA\Property] public ?string $nickname;                          // required
+    #[OA\Property] public string $status = 'new';                     // required, default: new
+    #[OA\Property(required: false)] public int $legacyId;             // not required
+}
+```
+
+`'*'` also covers the properties of inline schemas in the schema's `allOf`, which come first in
+the list, but not those of a `$ref`. Other names in the list are kept, so
+`required: ['*', 'id']` adds an `id` that a referenced schema declares. Where `'*'` finds no
+properties, `required` is left out.
+
 ::: info Mode difference
 Only spec attributes are read. Classic attributes and docblock annotations add neither, in `classic` or in
 `hybrid`, and a classic parameter stays required by its type alone, whatever its default. A path
