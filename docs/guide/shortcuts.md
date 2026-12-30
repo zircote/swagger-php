@@ -10,6 +10,7 @@ Shortcuts save boilerplate: a typed subclass fills in the arguments that are alw
 | [Implied class schema](#implied-class-schema) | `OA\Schema` on a referenced class whose members carry attributes | — |
 | [Implied enum schema](/guide/enums#enum-as-a-type) | `OA\Schema` on an enum used as a type | — |
 | [Keyed `properties`](#keyed-properties) | a list of `OA\Property` | — |
+| [`schema` as a type](#schema-as-a-type) | an `OA\Schema` that sets nothing but a type, or a type and its format | — |
 | [`OA\Schema` subclasses](#oa-schema-subclasses) | `OA\Schema` for an array, a reference or additional properties | — |
 | [`OA\Parameter\*`](#oa-parameter) | `OA\Parameter` with `in` | `OA\PathParameter`, `OA\QueryParameter`, `OA\HeaderParameter`, `OA\CookieParameter` |
 | [`OA\Operation\*`](#oa-operation) | `OA\Operation` with `method` | `OA\Get`, `OA\Post` and so on |
@@ -151,6 +152,27 @@ list of `OA\Property`.
 `OA\Type` can be used for the `type` of any schema, including a list such as `[OA\Type::Integer, OA\Type::Null]`. The attribute stores its
 string value, so `OA\Type::String` and `'string'` produce the same document. The same goes for `OA\Format` and `format`. A
 format that is not a case can still be passed as a string.
+
+## `schema` as a type {#schema-as-a-type}
+
+`schema` on `OA\Property`, `OA\Parameter`, `OA\Header`, `OA\MediaType` and their subclasses takes an `OA\Type` or an
+`OA\Format` in place of a schema, as the values of [keyed `properties`](#keyed-properties) do. The exception is
+`OA\Parameter\Querystring`, which has no `schema`.
+
+```php
+// instead of
+#[OA\Parameter\Query(name: 'page', schema: new OA\Schema(type: 'integer'))]
+#[OA\Parameter\Query(name: 'since', schema: new OA\Schema(type: 'string', format: 'date-time'))]
+
+// write
+#[OA\Parameter\Query(name: 'page', schema: OA\Type::Integer)]
+#[OA\Parameter\Query(name: 'since', schema: OA\Format::DateTime)]
+```
+
+The attribute stores an `OA\Schema` either way. A schema with anything more, such as an `example`, is written out.
+
+Both set the whole type, so on a nullable PHP property the `null` is left out. To add only a format and keep the PHP type,
+use `#[OA\Schema(format: OA\Format::Int64)]` beside the `#[OA\Property]`.
 
 ## `OA\Schema` subclasses {#oa-schema-subclasses}
 

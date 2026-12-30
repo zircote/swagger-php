@@ -46,7 +46,7 @@ class Query extends OA\Parameter
         string|OA\ParameterStyle|null $style = null,
         ?bool $explode = null,
         ?bool $allowReserved = null,
-        ?OA\Schema $schema = null,
+        OA\Schema|OA\Type|OA\Format|null $schema = null,
         mixed $example = Undefined::UNDEFINED,
         ?array $examples = null,
         OA\MediaType|array|null $content = null,

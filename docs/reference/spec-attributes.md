@@ -596,8 +596,8 @@ Describes a single HTTP header.
   <dd><p>How the header value is serialized</p></dd>
   <dt><strong>explode</strong> : <span style="font-family: monospace;">bool|null</span></dt>
   <dd><p>Whether arrays/objects generate separate parameters</p></dd>
-  <dt><strong>schema</strong> : <span style="font-family: monospace;">Schema|null</span></dt>
-  <dd><p>The schema defining the type for the header</p></dd>
+  <dt><strong>schema</strong> : <span style="font-family: monospace;">Schema|Type|Format|null</span></dt>
+  <dd><p>The schema defining the type for the header, or just its `Type` or `Format`</p></dd>
   <dt><strong>example</strong> : <span style="font-family: monospace;">mixed</span></dt>
   <dd><p>Example of the header's value</p></dd>
   <dt><strong>examples</strong> : <span style="font-family: monospace;">list&lt;Example&gt;|null</span></dt>
@@ -730,8 +730,8 @@ Describes the content payload for a specific media type.
 <dl>
   <dt><strong>mediaType</strong> : <span style="font-family: monospace;">string|null</span></dt>
   <dd><p>The media type identifier (e.g. 'application/json')</p></dd>
-  <dt><strong>schema</strong> : <span style="font-family: monospace;">Schema|null</span></dt>
-  <dd><p>The schema defining the content</p></dd>
+  <dt><strong>schema</strong> : <span style="font-family: monospace;">Schema|Type|Format|null</span></dt>
+  <dd><p>The schema defining the content, or just its `Type` or `Format`</p></dd>
   <dt><strong>example</strong> : <span style="font-family: monospace;">mixed</span></dt>
   <dd><p>Example of the media type content</p></dd>
   <dt><strong>examples</strong> : <span style="font-family: monospace;">list&lt;Example&gt;|null</span></dt>
@@ -796,8 +796,8 @@ The `Shortcuts` augmenter expands the schema properties into a nested `OA\Schema
   <dd><p>Object property definitions, as a list of `Property` or keyed by property name</p></dd>
   <dt><strong>required</strong> : <span style="font-family: monospace;">list&lt;string&gt;|null</span></dt>
   <dd><p>List of required property names</p></dd>
-  <dt><strong>schema</strong> : <span style="font-family: monospace;">Schema|null</span></dt>
-  <dd><p>The schema defining the content</p></dd>
+  <dt><strong>schema</strong> : <span style="font-family: monospace;">Schema|Type|Format|null</span></dt>
+  <dd><p>The schema defining the content, or just its `Type` or `Format`</p></dd>
   <dt><strong>example</strong> : <span style="font-family: monospace;">mixed</span></dt>
   <dd><p>Example of the media type content</p></dd>
   <dt><strong>examples</strong> : <span style="font-family: monospace;">list&lt;OA\Example&gt;|null</span></dt>
@@ -856,8 +856,8 @@ The `Shortcuts` augmenter expands the schema properties into a nested `OA\Schema
   <dd><p>Object property definitions, as a list of `Property` or keyed by property name</p></dd>
   <dt><strong>required</strong> : <span style="font-family: monospace;">list&lt;string&gt;|null</span></dt>
   <dd><p>List of required property names</p></dd>
-  <dt><strong>schema</strong> : <span style="font-family: monospace;">Schema|null</span></dt>
-  <dd><p>The schema defining the content</p></dd>
+  <dt><strong>schema</strong> : <span style="font-family: monospace;">Schema|Type|Format|null</span></dt>
+  <dd><p>The schema defining the content, or just its `Type` or `Format`</p></dd>
   <dt><strong>example</strong> : <span style="font-family: monospace;">mixed</span></dt>
   <dd><p>Example of the media type content</p></dd>
   <dt><strong>examples</strong> : <span style="font-family: monospace;">list&lt;OA\Example&gt;|null</span></dt>
@@ -1527,8 +1527,8 @@ Produces:
   <dd><p>Whether arrays/objects generate separate parameters</p></dd>
   <dt><strong>allowReserved</strong> : <span style="font-family: monospace;">bool|null</span></dt>
   <dd><p>Whether reserved characters are allowed without encoding</p></dd>
-  <dt><strong>schema</strong> : <span style="font-family: monospace;">Schema|null</span></dt>
-  <dd><p>The schema defining the type for the parameter</p></dd>
+  <dt><strong>schema</strong> : <span style="font-family: monospace;">Schema|Type|Format|null</span></dt>
+  <dd><p>The schema defining the type for the parameter, or just its `Type` or `Format`</p></dd>
   <dt><strong>example</strong> : <span style="font-family: monospace;">mixed</span></dt>
   <dd><p>Example of the parameter's value</p></dd>
   <dt><strong>examples</strong> : <span style="font-family: monospace;">list&lt;Example&gt;|null</span></dt>
@@ -1584,7 +1584,7 @@ to this:
   <dd><p>No details available.</p></dd>
   <dt><strong>explode</strong> : <span style="font-family: monospace;">bool|null</span></dt>
   <dd><p>No details available.</p></dd>
-  <dt><strong>schema</strong> : <span style="font-family: monospace;">OpenApi\Spec\Schema|null</span></dt>
+  <dt><strong>schema</strong> : <span style="font-family: monospace;">OpenApi\Spec\Schema|OpenApi\Spec\Type|OpenApi\Spec\Format|null</span></dt>
   <dd><p>No details available.</p></dd>
   <dt><strong>example</strong> : <span style="font-family: monospace;">mixed|null</span></dt>
   <dd><p>No details available.</p></dd>
@@ -1643,7 +1643,7 @@ to this:
   <dd><p>No details available.</p></dd>
   <dt><strong>explode</strong> : <span style="font-family: monospace;">bool|null</span></dt>
   <dd><p>No details available.</p></dd>
-  <dt><strong>schema</strong> : <span style="font-family: monospace;">OpenApi\Spec\Schema|null</span></dt>
+  <dt><strong>schema</strong> : <span style="font-family: monospace;">OpenApi\Spec\Schema|OpenApi\Spec\Type|OpenApi\Spec\Format|null</span></dt>
   <dd><p>No details available.</p></dd>
   <dt><strong>example</strong> : <span style="font-family: monospace;">mixed|null</span></dt>
   <dd><p>No details available.</p></dd>
@@ -1702,7 +1702,7 @@ to this:
   <dd><p>No details available.</p></dd>
   <dt><strong>explode</strong> : <span style="font-family: monospace;">bool|null</span></dt>
   <dd><p>No details available.</p></dd>
-  <dt><strong>schema</strong> : <span style="font-family: monospace;">OpenApi\Spec\Schema|null</span></dt>
+  <dt><strong>schema</strong> : <span style="font-family: monospace;">OpenApi\Spec\Schema|OpenApi\Spec\Type|OpenApi\Spec\Format|null</span></dt>
   <dd><p>No details available.</p></dd>
   <dt><strong>example</strong> : <span style="font-family: monospace;">mixed|null</span></dt>
   <dd><p>No details available.</p></dd>
@@ -1765,7 +1765,7 @@ to this:
   <dd><p>No details available.</p></dd>
   <dt><strong>allowReserved</strong> : <span style="font-family: monospace;">bool|null</span></dt>
   <dd><p>No details available.</p></dd>
-  <dt><strong>schema</strong> : <span style="font-family: monospace;">OpenApi\Spec\Schema|null</span></dt>
+  <dt><strong>schema</strong> : <span style="font-family: monospace;">OpenApi\Spec\Schema|OpenApi\Spec\Type|OpenApi\Spec\Format|null</span></dt>
   <dd><p>No details available.</p></dd>
   <dt><strong>example</strong> : <span style="font-family: monospace;">mixed|null</span></dt>
   <dd><p>No details available.</p></dd>
@@ -1947,8 +1947,8 @@ A property built in code for a member PHP cannot reflect, such as one a class de
 <dl>
   <dt><strong>property</strong> : <span style="font-family: monospace;">string|null</span></dt>
   <dd><p>The property name</p></dd>
-  <dt><strong>schema</strong> : <span style="font-family: monospace;">Schema|null</span></dt>
-  <dd><p>The schema defining the property type and constraints</p></dd>
+  <dt><strong>schema</strong> : <span style="font-family: monospace;">Schema|Type|Format|null</span></dt>
+  <dd><p>The schema defining the property type and constraints, or just its `Type` or `Format`</p></dd>
   <dt><strong>fan</strong> : <span style="font-family: monospace;">Fan|null</span></dt>
   <dd><p>Where this attribute goes when more than one attribute could hold it</p></dd>
   <dt><strong>required</strong> : <span style="font-family: monospace;">bool|null</span></dt>
@@ -2003,8 +2003,8 @@ new OA\MediaType\Json(
 <dl>
   <dt><strong>property</strong> : <span style="font-family: monospace;">string|null</span></dt>
   <dd><p>The property name</p></dd>
-  <dt><strong>schema</strong> : <span style="font-family: monospace;">OA\Schema|null</span></dt>
-  <dd><p>The schema defining the property type and constraints</p></dd>
+  <dt><strong>schema</strong> : <span style="font-family: monospace;">OA\Schema|OA\Type|OA\Format|null</span></dt>
+  <dd><p>The schema defining the property type and constraints, or just its `Type` or `Format`</p></dd>
   <dt><strong>encoding</strong> : <span style="font-family: monospace;">OpenApi\Spec\Encoding|null</span></dt>
   <dd><p>No details available.</p></dd>
   <dt><strong>fan</strong> : <span style="font-family: monospace;">OA\Fan|null</span></dt>

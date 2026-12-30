@@ -9,7 +9,7 @@ namespace OpenApi\Spec\MediaType;
 use OpenApi\Contracts\RefInterface;
 use OpenApi\Spec as OA;
 use OpenApi\Spec\Concerns\RefTrait;
-use OpenApi\Spec\Concerns\SchemaInputTrait;
+use OpenApi\Spec\Format;
 use OpenApi\Spec\Property;
 use OpenApi\Spec\Schema;
 use OpenApi\Spec\Type;
@@ -48,7 +48,6 @@ use OpenApi\Undefined;
 class Xml extends OA\MediaType implements RefInterface
 {
     use RefTrait;
-    use SchemaInputTrait;
 
     /** @var string|list<string>|null */
     public string|array|null $type = null;
@@ -62,7 +61,7 @@ class Xml extends OA\MediaType implements RefInterface
      * @param Schema|string|null                               $items       Schema for array items
      * @param PropertiesInput|null                             $properties  Object property definitions, as a list of `Property` or keyed by property name
      * @param list<string>|null                                $required    List of required property names
-     * @param Schema|null                                      $schema      The schema defining the content
+     * @param Schema|Type|Format|null                          $schema      The schema defining the content, or just its `Type` or `Format`
      * @param mixed                                            $example     Example of the media type content
      * @param list<OA\Example>|null                            $examples    Examples of the media type content
      * @param list<OA\Encoding>|array<string,OA\Encoding>|null $encoding    Encoding information for specific properties
@@ -79,7 +78,7 @@ class Xml extends OA\MediaType implements RefInterface
         ?array $properties = null,
         public ?array $required = null,
         // media type
-        ?Schema $schema = null,
+        Schema|Type|Format|null $schema = null,
         mixed $example = Undefined::UNDEFINED,
         ?array $examples = null,
         ?array $encoding = null,

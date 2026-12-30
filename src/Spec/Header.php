@@ -8,6 +8,7 @@ namespace OpenApi\Spec;
 
 use OpenApi\Contracts\RefInterface;
 use OpenApi\Spec\Concerns\RefTrait;
+use OpenApi\Spec\Concerns\SchemaInputTrait;
 use OpenApi\Undefined;
 
 /**
@@ -19,11 +20,14 @@ use OpenApi\Undefined;
 class Header extends AbstractAttribute implements RefInterface
 {
     use RefTrait;
+    use SchemaInputTrait;
 
     /** The name this attribute is filed under in `components`; null for an inline one. */
     public ?string $component = null;
 
     public ?string $style = null;
+
+    public ?Schema $schema = null;
 
     /** @var list<MediaType>|null */
     public ?array $content = null;
@@ -36,7 +40,7 @@ class Header extends AbstractAttribute implements RefInterface
      * @param string|Schema\Ref|null         $ref         A JSON Reference to a reusable header
      * @param string|ParameterStyle|null     $style       How the header value is serialized
      * @param bool|null                      $explode     Whether arrays/objects generate separate parameters
-     * @param Schema|null                    $schema      The schema defining the type for the header
+     * @param Schema|Type|Format|null        $schema      The schema defining the type for the header, or just its `Type` or `Format`
      * @param mixed                          $example     Example of the header's value
      * @param list<Example>|null             $examples    Examples of the header's value
      * @param MediaType|list<MediaType>|null $content     Content-type based header serialization
@@ -54,7 +58,7 @@ class Header extends AbstractAttribute implements RefInterface
         public string|Schema\Ref|null $ref = null,
         string|ParameterStyle|null $style = null,
         public ?bool $explode = null,
-        public ?Schema $schema = null,
+        Schema|Type|Format|null $schema = null,
         public mixed $example = Undefined::UNDEFINED,
         public ?array $examples = null,
         MediaType|array|null $content = null,
@@ -66,6 +70,7 @@ class Header extends AbstractAttribute implements RefInterface
     ) {
         $this->component = $component;
         $this->style = $style instanceof \BackedEnum ? $style->value : $style;
+        $this->schema = self::schemaValue($schema);
         $this->content = self::wrapList($content);
 
         parent::__construct(x: $x, attachables: $attachables, fan: $fan);

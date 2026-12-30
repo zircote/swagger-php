@@ -7,6 +7,7 @@
 namespace OpenApi\Spec;
 
 use OpenApi\Contracts\TypeExpressionInterface;
+use OpenApi\Spec\Concerns\SchemaInputTrait;
 use OpenApi\Spec\Concerns\TypeExpressionTrait;
 
 /**
@@ -24,11 +25,14 @@ use OpenApi\Spec\Concerns\TypeExpressionTrait;
 #[\Attribute(\Attribute::TARGET_PROPERTY | \Attribute::TARGET_METHOD | \Attribute::TARGET_PARAMETER | \Attribute::TARGET_CLASS_CONSTANT | \Attribute::IS_REPEATABLE)]
 class Property extends AbstractAttribute implements TypeExpressionInterface
 {
+    use SchemaInputTrait;
     use TypeExpressionTrait;
+
+    public ?Schema $schema = null;
 
     /**
      * @param string|null              $property    The property name
-     * @param Schema|null              $schema      The schema defining the property type and constraints
+     * @param Schema|Type|Format|null  $schema      The schema defining the property type and constraints, or just its `Type` or `Format`
      * @param array<string,mixed>|null $x           Vendor extensions (x-* properties)
      * @param list<Attachable>|null    $attachables Reusable custom attachable attributes
      * @param Fan|null                 $fan         Where this attribute goes when more than one attribute could hold it
@@ -36,12 +40,13 @@ class Property extends AbstractAttribute implements TypeExpressionInterface
      */
     public function __construct(
         public ?string $property = null,
-        public ?Schema $schema = null,
+        Schema|Type|Format|null $schema = null,
         ?array $x = null,
         ?array $attachables = null,
         ?Fan $fan = null,
         public ?bool $required = null,
     ) {
+        $this->schema = self::schemaValue($schema);
         parent::__construct(x: $x, attachables: $attachables, fan: $fan);
     }
 

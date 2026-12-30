@@ -8,6 +8,7 @@ namespace OpenApi\Spec;
 
 use OpenApi\Contracts\RefInterface;
 use OpenApi\Spec\Concerns\RefTrait;
+use OpenApi\Spec\Concerns\SchemaInputTrait;
 use OpenApi\Undefined;
 
 /**
@@ -45,6 +46,7 @@ use OpenApi\Undefined;
 class Parameter extends AbstractAttribute implements RefInterface
 {
     use RefTrait;
+    use SchemaInputTrait;
 
     /** The name this attribute is filed under in `components`; null for an inline one. */
     public ?string $component = null;
@@ -52,6 +54,8 @@ class Parameter extends AbstractAttribute implements RefInterface
     public ?string $in = null;
 
     public ?string $style = null;
+
+    public ?Schema $schema = null;
 
     /** @var list<MediaType>|null */
     public ?array $content = null;
@@ -68,7 +72,7 @@ class Parameter extends AbstractAttribute implements RefInterface
      * @param string|ParameterStyle|null     $style           How the parameter value is serialized
      * @param bool|null                      $explode         Whether arrays/objects generate separate parameters
      * @param bool|null                      $allowReserved   Whether reserved characters are allowed without encoding
-     * @param Schema|null                    $schema          The schema defining the type for the parameter
+     * @param Schema|Type|Format|null        $schema          The schema defining the type for the parameter, or just its `Type` or `Format`
      * @param mixed                          $example         Example of the parameter's value
      * @param list<Example>|null             $examples        Examples of the parameter's value
      * @param MediaType|list<MediaType>|null $content         Content-type based parameter serialization
@@ -90,7 +94,7 @@ class Parameter extends AbstractAttribute implements RefInterface
         string|ParameterStyle|null $style = null,
         public ?bool $explode = null,
         public ?bool $allowReserved = null,
-        public ?Schema $schema = null,
+        Schema|Type|Format|null $schema = null,
         public mixed $example = Undefined::UNDEFINED,
         public ?array $examples = null,
         MediaType|array|null $content = null,
@@ -107,6 +111,7 @@ class Parameter extends AbstractAttribute implements RefInterface
         }
         $this->in = $in instanceof \BackedEnum ? $in->value : $in;
         $this->style = $style instanceof \BackedEnum ? $style->value : $style;
+        $this->schema = self::schemaValue($schema);
         $this->content = self::wrapList($content);
 
         parent::__construct(x: $x, attachables: $attachables, fan: $fan);
