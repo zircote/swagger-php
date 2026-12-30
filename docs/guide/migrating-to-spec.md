@@ -41,6 +41,19 @@ The set:
 - names positional arguments by the classic constructor's parameters, including
   `parent::__construct()` in your own subclasses. The spec classes order their parameters
   differently, so a positional call would bind to the wrong ones after the rename
+- keys a `properties:` list by property name, see [Keyed `properties`](/guide/shortcuts#keyed-properties).
+  A property that carries nothing but its name and schema becomes `'name' => new Schema(...)`, and
+  `OA\Type::Integer` or `OA\Format::DateTime` where the schema sets nothing but a type, or a type
+  and the format that implies it. A property with anything else, such as `required:` or `x:`, stays
+  as it is, and so does a list in which two properties share a name
+
+  Skip the rule to keep the long form, in your own `rector.php` as under
+  [Routes from a framework](#routes-from-a-framework):
+
+  ```php
+      ->withSkip([KeyedPropertiesRector::class]);
+  ```
+
 - renames `Encoding`'s `property:` to `encoding:`, and turns a `Property` with `encoding:` into a
   `Property\Encoded`, the spec property that takes one
 - lifts `info:`, `servers:`, `tags:` and `externalDocs:` off a root `OpenApi` attribute into
