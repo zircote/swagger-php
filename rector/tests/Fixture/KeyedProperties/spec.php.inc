@@ -28,8 +28,8 @@ use OpenApi\Spec as OA;
 
 #[OA\Schema(properties: [
     'name' => new OA\Schema(type: 'string', example: 'gin'),
-    'id' => \OpenApi\Spec\Type::Integer,
-    'created_at' => \OpenApi\Spec\Format::DateTime,
+    'id' => new OA\Schema(type: 'integer'),
+    'created_at' => new OA\Schema(type: 'string', format: 'date-time'),
     'tags' => new OA\Schema\Items(type: 'string'),
     new OA\Property(property: 'legacy', required: false, schema: new OA\Schema(type: 'integer')),
     new OA\Property(property: Bar::NAME, schema: new OA\Schema(type: 'string')),

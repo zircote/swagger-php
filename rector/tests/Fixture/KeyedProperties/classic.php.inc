@@ -25,7 +25,7 @@ use OpenApi\Attributes as OAT;
 
 #[OAT\Schema(properties: [
     'name' => new \OpenApi\Attributes\Schema(type: 'string', nullable: true, example: 'gin'),
-    'id' => \OpenApi\Spec\Type::Integer,
+    'id' => new \OpenApi\Attributes\Schema(type: 'integer'),
     'owner' => new \OpenApi\Attributes\Schema(type: Owner::class),
     new OAT\Property(property: 'meta', x: ['internal' => true], type: 'object'),
     'ml' => new \OpenApi\Attributes\Schema(type: 'number', format: 'float', example: 30),

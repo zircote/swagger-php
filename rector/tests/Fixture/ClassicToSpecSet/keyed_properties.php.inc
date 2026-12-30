@@ -30,7 +30,7 @@ use OpenApi\Spec as OAS;
     'id' => OAS\Type::Integer,
     'name' => new OAS\Schema(type: 'string', nullable: true, example: 'gin'),
     'owner' => new OAS\Schema(ref: Owner::class),
-    'size' => new OAS\Schema(type: 'integer', format: 'int64'),
+    'size' => OAS\Format::Int64,
     new OAS\Property(property: 'pet', schema: new OAS\Schema(ref: '#/components/schemas/Pet')),
     new OAS\Property(property: 'keeper', schema: new OAS\Schema(ref: Owner::class)),
     'code' => new OAS\Schema(type: ['string', 'integer']),
