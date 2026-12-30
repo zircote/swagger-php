@@ -107,6 +107,17 @@ The set:
       ->withSkip([ItemsShortcutRector::class]);
   ```
 
+- writes a `schema:` that sets nothing but a type as that type, see
+  [`schema` as a type](/guide/shortcuts#schema-as-a-type). `schema: new Schema(type: 'integer')` becomes
+  `schema: OA\Type::Integer`, and `OA\Format::DateTime` where it sets a type and the format that implies it
+
+  Skip the rule to keep the long form, in your own `rector.php` as under
+  [Routes from a framework](#routes-from-a-framework):
+
+  ```php
+      ->withSkip([SchemaTypeRector::class]);
+  ```
+
 - imports the spec namespace as `use OpenApi\Spec as OAS;`
 
 Formatting is left to your code style tooling.

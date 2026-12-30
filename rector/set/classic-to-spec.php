@@ -25,6 +25,7 @@ use OpenApi\Rector\KeyedPropertiesRector;
 use OpenApi\Rector\MoveSchemaKeywordsRector;
 use OpenApi\Rector\NamePositionalArgumentsRector;
 use OpenApi\Rector\ParameterStyleRector;
+use OpenApi\Rector\SchemaTypeRector;
 use OpenApi\Rector\SecurityToRequirementRector;
 use OpenApi\Rector\TraitAttributeScopeRector;
 use OpenApi\Rector\TypeAliasesRector;
@@ -57,5 +58,5 @@ return RectorConfig::configure()
         FanOutRector::class,
     ])
     ->withConfiguredRule(RenameClassRector::class, require __DIR__ . '/classic-to-spec-classes.php')
-    ->withRules([MoveSchemaKeywordsRector::class])
+    ->withRules([MoveSchemaKeywordsRector::class, SchemaTypeRector::class])
     ->withConfiguredRule(AliasSpecImportsRector::class, [AliasSpecImportsRector::ALIAS => 'OAS']);
