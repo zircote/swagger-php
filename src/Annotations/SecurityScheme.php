@@ -65,7 +65,7 @@ class SecurityScheme extends AbstractAnnotation
     /**
      * The flow used by the OAuth2 security scheme.
      *
-     * @var list<Flow>
+     * @var list<Flow>|string
      */
     public $flows = Undefined::UNDEFINED;
 

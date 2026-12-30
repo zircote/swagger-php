@@ -44,7 +44,7 @@ class Server extends AbstractAnnotation
      *
      * The value is used for substitution in the server's URL template.
      *
-     * @var list<ServerVariable>
+     * @var list<ServerVariable>|string
      */
     public $variables = Undefined::UNDEFINED;
 

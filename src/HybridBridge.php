@@ -224,7 +224,7 @@ class HybridBridge
             $spec->externalDocs[] = $this->convertExternalDocs($openApi->externalDocs);
         }
 
-        if (!Undefined::isDefault($openApi->webhooks)) {
+        if (is_array($openApi->webhooks)) {
             foreach ($openApi->webhooks as $webhook) {
                 $this->convertWebhook($webhook, $spec);
             }
@@ -283,7 +283,7 @@ class HybridBridge
     protected function convertServer(OA\Server $server): Spec\Server
     {
         $variables = null;
-        if (!Undefined::isDefault($server->variables)) {
+        if (is_array($server->variables)) {
             $variables = [];
             foreach ($server->variables as $variable) {
                 $variables[] = new Spec\ServerVariable(
@@ -371,7 +371,7 @@ class HybridBridge
     protected function convertPathItem(OA\PathItem $pathItem): Spec\PathItem
     {
         $parameters = null;
-        if (!Undefined::isDefault($pathItem->parameters)) {
+        if (is_array($pathItem->parameters)) {
             $parameters = [];
             foreach ($pathItem->parameters as $param) {
                 $parameters[] = $this->convertParameter($param);
@@ -383,7 +383,7 @@ class HybridBridge
             summary: $this->val($pathItem->summary),
             description: $this->val($pathItem->description),
             parameters: $parameters,
-            servers: Undefined::isDefault($pathItem->servers)
+            servers: !is_array($pathItem->servers)
                 ? null
                 : array_map($this->convertServer(...), $pathItem->servers),
             x: $this->extensions($pathItem),
@@ -397,7 +397,7 @@ class HybridBridge
     protected function convertOperation(OA\Operation $op, ?string $path, string $method): Spec\Operation
     {
         $parameters = null;
-        if (!Undefined::isDefault($op->parameters)) {
+        if (is_array($op->parameters)) {
             $parameters = [];
             foreach ($op->parameters as $param) {
                 $parameters[] = $this->convertParameter($param);
@@ -405,7 +405,7 @@ class HybridBridge
         }
 
         $responses = null;
-        if (!Undefined::isDefault($op->responses)) {
+        if (is_array($op->responses)) {
             $responses = [];
             foreach ($op->responses as $response) {
                 $responses[] = $this->convertResponse($response);
@@ -433,14 +433,14 @@ class HybridBridge
             operationId: $this->val($op->operationId),
             summary: Undefined::isDefault($op->summary) ? Undefined::UNDEFINED : $op->summary,
             description: Undefined::isDefault($op->description) ? Undefined::UNDEFINED : $op->description,
-            tags: Undefined::isDefault($op->tags) ? null : $op->tags,
+            tags: !is_array($op->tags) ? null : $op->tags,
             parameters: $parameters,
             requestBody: $requestBody,
             responses: $responses,
             callbacks: $callbacks,
             deprecated: $this->val($op->deprecated),
             security: $security,
-            servers: Undefined::isDefault($op->servers)
+            servers: !is_array($op->servers)
                 ? null
                 : array_map($this->convertServer(...), $op->servers),
             externalDocs: Undefined::isDefault($op->externalDocs)
@@ -485,7 +485,7 @@ class HybridBridge
     protected function convertResponse(OA\Response $response): Spec\Response
     {
         $headers = null;
-        if (!Undefined::isDefault($response->headers)) {
+        if (is_array($response->headers)) {
             $headers = [];
             foreach ($response->headers as $header) {
                 $headers[] = $this->convertHeader($header);
@@ -493,7 +493,7 @@ class HybridBridge
         }
 
         $links = null;
-        if (!Undefined::isDefault($response->links)) {
+        if (is_array($response->links)) {
             $links = [];
             foreach ($response->links as $link) {
                 $links[] = $this->convertLink($link);
@@ -532,7 +532,7 @@ class HybridBridge
     protected function convertMediaType(OA\MediaType $mediaType): Spec\MediaType
     {
         $encoding = null;
-        if (!Undefined::isDefault($mediaType->encoding)) {
+        if (is_array($mediaType->encoding)) {
             $encoding = [];
             foreach ($mediaType->encoding as $enc) {
                 $encoding[] = $this->convertEncoding($enc);
@@ -663,7 +663,7 @@ class HybridBridge
         $schema->examples = null;
 
         $encoding = null;
-        if ($annotation instanceof OA\JsonContent && !Undefined::isDefault($annotation->encoding)) {
+        if ($annotation instanceof OA\JsonContent && is_array($annotation->encoding)) {
             $encoding = array_map($this->convertEncoding(...), $annotation->encoding);
         }
 
@@ -724,7 +724,7 @@ class HybridBridge
         return new Spec\Encoding(
             encoding: $this->val($encoding->property),
             contentType: $this->val($encoding->contentType),
-            headers: Undefined::isDefault($encoding->headers)
+            headers: !is_array($encoding->headers)
                 ? null
                 : array_map($this->convertHeader(...), $encoding->headers),
             style: $this->val($encoding->style),
@@ -761,7 +761,7 @@ class HybridBridge
     protected function convertSchema(OA\Schema $schema): Spec\Schema
     {
         $properties = null;
-        if (!Undefined::isDefault($schema->properties)) {
+        if (is_array($schema->properties)) {
             $properties = [];
             foreach ($schema->properties as $prop) {
                 $properties[] = $this->convertProperty($prop);
@@ -796,7 +796,7 @@ class HybridBridge
             maxContains: $this->val($schema->maxContains),
             unevaluatedItems: $this->convertSchemaOrBool($schema->unevaluatedItems),
             properties: $properties,
-            required: Undefined::isDefault($schema->required) ? null : $schema->required,
+            required: !is_array($schema->required) ? null : $schema->required,
             additionalProperties: $this->convertAdditionalProperties($schema),
             patternProperties: Undefined::isDefault($schema->patternProperties)
                 ? null
@@ -926,7 +926,7 @@ class HybridBridge
     protected function convertSecurityScheme(OA\SecurityScheme $scheme): Spec\Security\Scheme
     {
         $flows = null;
-        if (!Undefined::isDefault($scheme->flows)) {
+        if (is_array($scheme->flows)) {
             $flows = [];
             foreach ($scheme->flows as $flow) {
                 $flows[] = $this->convertFlow($flow);
@@ -1011,43 +1011,43 @@ class HybridBridge
             }
         }
 
-        if (!Undefined::isDefault($components->responses)) {
+        if (is_array($components->responses)) {
             foreach ($components->responses as $response) {
                 $spec->responses[] = $this->convertResponse($response);
             }
         }
 
-        if (!Undefined::isDefault($components->parameters)) {
+        if (is_array($components->parameters)) {
             foreach ($components->parameters as $parameter) {
                 $spec->parameters[] = $this->convertParameter($parameter);
             }
         }
 
-        if (!Undefined::isDefault($components->requestBodies)) {
+        if (is_array($components->requestBodies)) {
             foreach ($components->requestBodies as $body) {
                 $spec->requestBodies[] = $this->convertRequestBody($body);
             }
         }
 
-        if (!Undefined::isDefault($components->headers)) {
+        if (is_array($components->headers)) {
             foreach ($components->headers as $header) {
                 $spec->headers[] = $this->convertHeader($header);
             }
         }
 
-        if (!Undefined::isDefault($components->securitySchemes)) {
+        if (is_array($components->securitySchemes)) {
             foreach ($components->securitySchemes as $scheme) {
                 $spec->securitySchemes[] = $this->convertSecurityScheme($scheme);
             }
         }
 
-        if (!Undefined::isDefault($components->links)) {
+        if (is_array($components->links)) {
             foreach ($components->links as $link) {
                 $spec->links[] = $this->convertLink($link);
             }
         }
 
-        if (!Undefined::isDefault($components->examples)) {
+        if (is_array($components->examples)) {
             foreach ($components->examples as $example) {
                 $spec->examples[] = $this->convertExample($example);
             }

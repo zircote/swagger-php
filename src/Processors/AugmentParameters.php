@@ -111,7 +111,7 @@ class AugmentParameters implements GeneratorAwareInterface
      */
     protected function augmentSharedParameters(Analysis $analysis): void
     {
-        if (!Undefined::isDefault($analysis->openapi->components) && !Undefined::isDefault($analysis->openapi->components->parameters)) {
+        if (!Undefined::isDefault($analysis->openapi->components) && is_array($analysis->openapi->components->parameters)) {
             $keys = [];
             $parametersWithoutKey = [];
             foreach ($analysis->openapi->components->parameters as $parameter) {
@@ -135,7 +135,7 @@ class AugmentParameters implements GeneratorAwareInterface
         $operations = $analysis->getAnnotationsOfType(OA\Operation::class);
 
         foreach ($operations as $operation) {
-            if (!Undefined::isDefault($operation->parameters)) {
+            if (is_array($operation->parameters)) {
                 $tags = [];
                 $this->parseDocblock($operation->_context->comment, $tags);
                 $operationDocblockParams = $tags['param'] ?? [];

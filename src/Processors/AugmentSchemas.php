@@ -124,10 +124,10 @@ class AugmentSchemas
     protected function mergeAllOf(Analysis $analysis, array $schemas): void
     {
         foreach ($schemas as $schema) {
-            if (!Undefined::isDefault($schema->properties) && !Undefined::isDefault($schema->allOf)) {
+            if (is_array($schema->properties) && is_array($schema->allOf)) {
                 $allOfPropertiesSchema = null;
                 foreach ($schema->allOf as $allOfSchema) {
-                    if (!Undefined::isDefault($allOfSchema->properties)) {
+                    if (is_array($allOfSchema->properties)) {
                         $allOfPropertiesSchema = $allOfSchema;
                         break;
                     }
@@ -142,7 +142,6 @@ class AugmentSchemas
                     $schema->allOf[] = $allOfPropertiesSchema;
                 }
                 $allOfPropertiesSchema->properties = array_merge($allOfPropertiesSchema->properties, $schema->properties);
-                /* @phpstan-ignore assign.propertyType */
                 $schema->properties = Undefined::UNDEFINED;
             }
         }

@@ -6,6 +6,7 @@
 
 namespace OpenApi\Tests\Processors;
 
+use OpenApi\Annotations\Tag;
 use OpenApi\Tests\OpenApiTestCase;
 use OpenApi\Undefined;
 
@@ -23,6 +24,7 @@ final class AugmentTagsTest extends OpenApiTestCase
             config: $config
         );
 
+        $this->assertIsArray($analysis->openapi->tags);
         $this->assertCount(1, $analysis->openapi->tags);
     }
 
@@ -33,6 +35,7 @@ final class AugmentTagsTest extends OpenApiTestCase
             $this->processorPipeline()
         );
 
+        $this->assertIsArray($analysis->openapi->tags);
         $this->assertCount(3, $analysis->openapi->tags, 'Expecting 3 unique tags');
     }
 
@@ -44,6 +47,7 @@ final class AugmentTagsTest extends OpenApiTestCase
             config: ['augmentTags' => ['whitelist' => ['fancy']]]
         );
 
+        $this->assertIsArray($analysis->openapi->tags);
         $this->assertCount(2, $analysis->openapi->tags, 'Expecting fancy tag to be preserved');
     }
 
@@ -55,6 +59,7 @@ final class AugmentTagsTest extends OpenApiTestCase
             config: ['augmentTags' => ['whitelist' => ['*']]]
         );
 
+        $this->assertIsArray($analysis->openapi->tags);
         $this->assertCount(3, $analysis->openapi->tags, 'Expecting all tags to be preserved');
     }
 
@@ -71,6 +76,7 @@ final class AugmentTagsTest extends OpenApiTestCase
 
         $this->assertNotEmpty($analysis->openapi->tags);
         $firstTag = $analysis->openapi->tags[0];
+        $this->assertInstanceOf(Tag::class, $firstTag);
         $this->assertEquals(Undefined::UNDEFINED, $firstTag->description);
     }
 }

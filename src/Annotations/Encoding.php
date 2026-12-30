@@ -36,7 +36,7 @@ class Encoding extends AbstractAnnotation
     /**
      * Additional headers.
      *
-     * @var list<Header>
+     * @var list<Header>|string
      */
     public $headers = Undefined::UNDEFINED;
 

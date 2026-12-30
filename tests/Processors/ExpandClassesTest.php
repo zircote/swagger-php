@@ -44,6 +44,7 @@ final class ExpandClassesTest extends OpenApiTestCase
         $this->assertCount(4, $schemas);
         $childSchema = $schemas[0];
         $this->assertSame('Child', $childSchema->schema);
+        $this->assertIsArray($childSchema->properties);
         $this->assertCount(1, $childSchema->properties);
 
         $this->processorPipeline([
@@ -75,6 +76,7 @@ final class ExpandClassesTest extends OpenApiTestCase
 
         $childSchema = $schemas[0];
         $this->assertSame('ChildWithDocBlocks', $childSchema->schema);
+        $this->assertIsArray($childSchema->properties);
         $this->assertCount(1, $childSchema->properties);
 
         // no error occurs
@@ -104,6 +106,7 @@ final class ExpandClassesTest extends OpenApiTestCase
         $this->assertSame(Undefined::UNDEFINED, $extendedSchema->properties);
 
         $this->assertArrayHasKey(0, $extendedSchema->allOf);
+        $this->assertInstanceOf(OA\Property::class, $extendedSchema->allOf[1]->properties[0]);
         $this->assertEquals('extendedProperty', $extendedSchema->allOf[1]->properties[0]->property);
 
         $includeSchemaWithRef = $schemas[1];
@@ -133,6 +136,7 @@ final class ExpandClassesTest extends OpenApiTestCase
         $this->assertCount(2, $extendedSchema->allOf);
 
         $this->assertEquals(OA\Components::ref('Base'), $extendedSchema->allOf[0]->ref);
+        $this->assertInstanceOf(OA\Property::class, $extendedSchema->allOf[1]->properties[0]);
         $this->assertEquals('extendedProperty', $extendedSchema->allOf[1]->properties[0]->property);
     }
 
@@ -158,11 +162,13 @@ final class ExpandClassesTest extends OpenApiTestCase
 
         $this->assertCount(2, $extendedSchema->allOf);
         $this->assertEquals(OA\Components::ref('Base'), $extendedSchema->allOf[0]->ref);
+        $this->assertInstanceOf(OA\Property::class, $extendedSchema->allOf[1]->properties[0]);
         $this->assertEquals('nested', $extendedSchema->allOf[1]->properties[0]->property);
         $this->assertEquals('extendedProperty', $extendedSchema->allOf[1]->properties[1]->property);
 
         $nestedSchema = $schemas[1];
         $this->assertCount(2, $nestedSchema->allOf);
+        $this->assertIsArray($nestedSchema->allOf[1]->properties);
         $this->assertCount(1, $nestedSchema->allOf[1]->properties);
         $this->assertEquals('nestedProperty', $nestedSchema->allOf[1]->properties[0]->property);
     }
@@ -190,6 +196,7 @@ final class ExpandClassesTest extends OpenApiTestCase
 
         $baseInterface = $schemas[0];
         $this->assertSame('BaseInterface', $baseInterface->schema);
+        $this->assertInstanceOf(OA\Property::class, $baseInterface->properties[0]);
         $this->assertEquals('interfaceProperty', $baseInterface->properties[0]->property);
         $this->assertEquals(Undefined::UNDEFINED, $baseInterface->allOf);
 
@@ -208,6 +215,7 @@ final class ExpandClassesTest extends OpenApiTestCase
 
         $traitUsedByExtendsBaseThatImplements = $schemas[3];
         $this->assertSame('TraitUsedByExtendsBaseThatImplements', $traitUsedByExtendsBaseThatImplements->schema);
+        $this->assertInstanceOf(OA\Property::class, $traitUsedByExtendsBaseThatImplements->properties[0]);
         $this->assertEquals('traitProperty', $traitUsedByExtendsBaseThatImplements->properties[0]->property);
         $this->assertEquals(Undefined::UNDEFINED, $traitUsedByExtendsBaseThatImplements->allOf);
     }

@@ -76,6 +76,7 @@ final class ContextTest extends OpenApiTestCase
         );
 
         $customerPropertyFirstName = $customerSchema->properties[0];
+        $this->assertInstanceOf(OA\Property::class, $customerPropertyFirstName);
         $this->assertStringContainsString(
             Customer::class . '->firstname in ',
             $customerPropertyFirstName->_context->getDebugLocation()

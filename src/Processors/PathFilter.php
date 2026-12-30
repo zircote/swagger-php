@@ -50,7 +50,7 @@ class PathFilter
                 $matched = null;
                 foreach ($this->tags as $pattern) {
                     foreach ($pathItem->operations() as $operation) {
-                        if (!Undefined::isDefault($operation->tags)) {
+                        if (is_array($operation->tags)) {
                             foreach ($operation->tags as $tag) {
                                 if (preg_match($pattern, $tag)) {
                                     $matched = $pathItem;

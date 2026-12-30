@@ -37,14 +37,14 @@ class AugmentTags
 
         $usedTagNames = [];
         foreach ($operations as $operation) {
-            if (!Undefined::isDefault($operation->tags)) {
+            if (is_array($operation->tags)) {
                 $usedTagNames = array_merge($usedTagNames, $operation->tags);
             }
         }
         $usedTagNames = array_unique($usedTagNames);
 
         $declaredTags = [];
-        if (!Undefined::isDefault($analysis->openapi->tags)) {
+        if (is_array($analysis->openapi->tags)) {
             foreach ($analysis->openapi->tags as $tag) {
                 if (!empty($tag->name)) {
                     $declaredTags[$tag->name] = $tag;
@@ -115,7 +115,7 @@ class AugmentTags
 
         $tagsToKeep = array_merge($usedTagNames, $this->whitelist);
         foreach ($declaredTags as $tag) {
-            if (!in_array($tag->name, $tagsToKeep)) {
+            if (!in_array($tag->name, $tagsToKeep) && is_array($analysis->openapi->tags)) {
                 if (false !== $index = array_search($tag, $analysis->openapi->tags, true)) {
                     $analysis->removeAnnotation($tag);
                     unset($analysis->openapi->tags[$index]);

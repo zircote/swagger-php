@@ -33,6 +33,7 @@ final class AugmentPropertiesTest extends OpenApiTestCase
 
         $customer = $analysis->openapi->components->schemas[0];
 
+        $this->assertIsArray($customer->properties);
         [
             $firstName,
             $secondName,
@@ -160,6 +161,7 @@ final class AugmentPropertiesTest extends OpenApiTestCase
             new AugmentSchemas(),
         ]));
 
+        $this->assertIsArray($analysis->openapi->components->schemas[0]->properties);
         [
             $stringType,
             $intType,
@@ -386,6 +388,7 @@ final class AugmentPropertiesTest extends OpenApiTestCase
         ]);
         $this->assertTrue(Undefined::isDefault($arrayShape->additionalProperties));
         $this->assertSame(['id'], $arrayShape->required);
+        $this->assertIsArray($arrayShape->properties);
         [$id, $name] = $arrayShape->properties;
         $this->assertName($id, ['property' => 'id', 'type' => 'integer']);
         $this->assertName($name, ['property' => 'name', 'type' => 'string']);
@@ -432,6 +435,7 @@ final class AugmentPropertiesTest extends OpenApiTestCase
             new AugmentProperties(),
         ]));
 
+        $this->assertIsArray($analysis->openapi->components->schemas[0]->properties);
         [
             $map,
             $userMap,

@@ -34,6 +34,7 @@ final class AugmentParametersTest extends OpenApiTestCase
                 ->setTypeResolver($this->getTypeResolver()))
             ->build();
         $openapi = $result->openApi();
+        $this->assertIsArray($openapi->components->parameters);
         $this->assertCount(1, $openapi->components->parameters, 'OpenApi contains 1 reusable parameter specification');
         $this->assertEquals('ItemName', $openapi->components->parameters[0]->parameter, 'When no @OA\Parameter()->parameter is specified, use @OA\Parameter()->name');
     }
@@ -96,9 +97,11 @@ final class AugmentParametersTest extends OpenApiTestCase
             throw new \InvalidArgumentException('Not found');
         };
         $findParameterByName = function (string $name, Operation $operation): Parameter {
-            foreach ($operation->parameters as $parameter) {
-                if ($parameter->name === $name) {
-                    return $parameter;
+            if (is_array($operation->parameters)) {
+                foreach ($operation->parameters as $parameter) {
+                    if ($parameter->name === $name) {
+                        return $parameter;
+                    }
                 }
             }
             throw new \InvalidArgumentException('Not found');
