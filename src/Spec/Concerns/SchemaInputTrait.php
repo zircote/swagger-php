@@ -13,9 +13,9 @@ use OpenApi\Spec\Schema;
 use OpenApi\Spec\Type;
 
 /**
- * Narrows the schema input `type` and `properties` accept to what the model stores.
+ * Narrows the schema input `type`, `properties` and `schema` accept to what the model stores.
  *
- * Shared by `Schema` and the media type shortcuts that take the same two keywords.
+ * Shared by `Schema`, the media types and the attributes that take a `schema`.
  *
  * @phpstan-import-type TypeInput from Schema
  * @phpstan-import-type PropertiesInput from Schema
@@ -36,6 +36,21 @@ trait SchemaInputTrait
         }
 
         return array_values(array_map(static fn (string|Type $type): string => $type instanceof Type ? $type->value : $type, $type));
+    }
+
+    /**
+     * Narrows a `schema` to the `Schema` the model stores.
+     *
+     * A `Type` stands for a schema that sets nothing but that type, and a `Format` for one with
+     * that format and the type it implies.
+     */
+    protected static function schemaValue(Schema|Type|Format|null $schema): ?Schema
+    {
+        return match (true) {
+            $schema instanceof Type => new Schema(type: $schema),
+            $schema instanceof Format => new Schema(type: $schema->type(), format: $schema),
+            default => $schema,
+        };
     }
 
     /**
@@ -71,13 +86,7 @@ trait SchemaInputTrait
                 ));
             }
 
-            $schema = match (true) {
-                $value instanceof Type => new Schema(type: $value),
-                $value instanceof Format => new Schema(type: $value->type(), format: $value),
-                default => $value,
-            };
-
-            $list[] = new Property(property: $key, schema: $schema);
+            $list[] = new Property(property: $key, schema: self::schemaValue($value));
         }
 
         return $list;

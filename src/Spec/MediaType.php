@@ -6,6 +6,7 @@
 
 namespace OpenApi\Spec;
 
+use OpenApi\Spec\Concerns\SchemaInputTrait;
 use OpenApi\Undefined;
 
 /**
@@ -16,12 +17,16 @@ use OpenApi\Undefined;
 #[\Attribute(\Attribute::TARGET_CLASS | \Attribute::TARGET_METHOD | \Attribute::IS_REPEATABLE)]
 class MediaType extends AbstractAttribute
 {
+    use SchemaInputTrait;
+
     /** The name this attribute is filed under in `components`; null for an inline one. */
     public ?string $component = null;
 
+    public ?Schema $schema = null;
+
     /**
      * @param string|null                                $mediaType      The media type identifier (e.g. 'application/json')
-     * @param Schema|null                                $schema         The schema defining the content
+     * @param Schema|Type|Format|null                    $schema         The schema defining the content, or just its `Type` or `Format`
      * @param mixed                                      $example        Example of the media type content
      * @param list<Example>|null                         $examples       Examples of the media type content
      * @param list<Encoding>|array<string,Encoding>|null $encoding       Encoding information for specific properties
@@ -35,7 +40,7 @@ class MediaType extends AbstractAttribute
      */
     public function __construct(
         public ?string $mediaType = null,
-        public ?Schema $schema = null,
+        Schema|Type|Format|null $schema = null,
         public mixed $example = Undefined::UNDEFINED,
         public ?array $examples = null,
         public ?array $encoding = null,
@@ -48,6 +53,7 @@ class MediaType extends AbstractAttribute
         public ?Encoding $itemEncoding = null,
     ) {
         $this->component = $component;
+        $this->schema = self::schemaValue($schema);
 
         parent::__construct(x: $x, attachables: $attachables, fan: $fan);
     }

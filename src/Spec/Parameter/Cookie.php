@@ -43,7 +43,7 @@ class Cookie extends OA\Parameter
         ?bool $deprecated = null,
         string|OA\Schema\Ref|null $ref = null,
         ?bool $explode = null,
-        ?OA\Schema $schema = null,
+        OA\Schema|OA\Type|OA\Format|null $schema = null,
         mixed $example = Undefined::UNDEFINED,
         ?array $examples = null,
         OA\MediaType|array|null $content = null,

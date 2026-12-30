@@ -48,16 +48,16 @@ use OpenApi\Spec as OA;
 class Encoded extends OA\Property
 {
     /**
-     * @param string|null              $property    The property name
-     * @param OA\Schema|null           $schema      The schema defining the property type and constraints
-     * @param array<string,mixed>|null $x           Vendor extensions (x-* properties)
-     * @param list<OA\Attachable>|null $attachables Reusable custom attachable attributes
-     * @param OA\Fan|null              $fan         Where this attribute goes when more than one attribute could hold it
-     * @param bool|null                $required    Whether the parent schema lists this property as required; left out, the PHP declaration decides, and without one it is not
+     * @param string|null                      $property    The property name
+     * @param OA\Schema|OA\Type|OA\Format|null $schema      The schema defining the property type and constraints, or just its `Type` or `Format`
+     * @param array<string,mixed>|null         $x           Vendor extensions (x-* properties)
+     * @param list<OA\Attachable>|null         $attachables Reusable custom attachable attributes
+     * @param OA\Fan|null                      $fan         Where this attribute goes when more than one attribute could hold it
+     * @param bool|null                        $required    Whether the parent schema lists this property as required; left out, the PHP declaration decides, and without one it is not
      */
     public function __construct(
         ?string $property = null,
-        ?OA\Schema $schema = null,
+        OA\Schema|OA\Type|OA\Format|null $schema = null,
         public ?OA\Encoding $encoding = null,
         ?array $x = null,
         ?array $attachables = null,
