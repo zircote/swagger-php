@@ -8,8 +8,10 @@ namespace OpenApi\Tests\Augmenter;
 
 use OpenApi\Augmenter;
 use OpenApi\Spec as OA;
+use OpenApi\Specification;
 use OpenApi\Tests\Concerns\AssemblesSpecification;
 use OpenApi\Tests\Fixtures;
+use OpenApi\Undefined;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -46,6 +48,31 @@ final class ShortcutsTest extends TestCase
         $this->assertInstanceOf(OA\Schema\Items::class, $property->schema);
         $this->assertSame('array', $property->schema->type);
         $this->assertInstanceOf(OA\Schema::class, $property->schema->items);
+    }
+
+    public function testItemsKeywordsMoveWithoutLeavingAValueBehind(): void
+    {
+        $spec = new Specification();
+        $spec->schemas[] = $items = new OA\Schema\Items(description: 'Spirits', type: 'string', const: 'rum', example: 'gin', default: 'vodka');
+
+        (new Augmenter\Shortcuts())($spec);
+
+        $this->assertInstanceOf(OA\Schema::class, $items->items);
+        $this->assertSame(['gin', 'vodka', 'rum'], [$items->items->example, $items->items->default, $items->items->const]);
+        $this->assertTrue(Undefined::isDefault($items->example, $items->default, $items->const), 'nothing is left on the array, null included');
+        $this->assertSame('Spirits', $items->description);
+    }
+
+    public function testAnExplicitNullMovesToTheItems(): void
+    {
+        $spec = new Specification();
+        $spec->schemas[] = $items = new OA\Schema\Items(type: 'string', example: null);
+
+        (new Augmenter\Shortcuts())($spec);
+
+        $this->assertInstanceOf(OA\Schema::class, $items->items);
+        $this->assertNull($items->items->example);
+        $this->assertTrue(Undefined::isDefault($items->example));
     }
 
     public function testRecursiveItems(): void
