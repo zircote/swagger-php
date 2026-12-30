@@ -691,6 +691,34 @@ New protected members a subclass could clash with:
 - `Spec\Property` and `Spec\Schema`: the properties `$typeExpression` and `$typeQualifiers`, from
   the new `Spec\Concerns\TypeExpressionTrait`
 
+## Changed output in 7.17
+
+In spec and hybrid, a `required` list on a property's schema that an array shape fills in is kept as
+written. Before, the shape's required keys replaced it.
+
+In spec and hybrid, `'*'` in a schema's `required` list stands for all of its properties, see
+[Required properties and defaults](/guide/augmentation#required-properties-and-defaults). Before, it was
+written to the document as it is.
+
+In spec and hybrid, an `example`, `default` or `const` on an `OA\Schema\Items` moves to the items without
+leaving a `null` on the array, and an explicit `null` moves too. Before, the array came out with
+`example: null`.
+
+## Changed in 7.17
+
+`schema` on `Spec\Property`, `Spec\Parameter`, `Spec\Header`, `Spec\MediaType` and their subclasses takes a
+`Type` or a `Format` too. The property still holds a `Schema`. A subclass with a constructor of its own
+that takes a `Schema` keeps working, and takes only that.
+
+`Annotations\Flow::jsonSerialize()` no longer replaces empty `scopes` on the annotation with an object.
+
+New protected members a subclass could clash with:
+
+- `Spec\Property`, `Spec\Parameter`, `Spec\Header` and `Spec\MediaType`: `typeValue()`, `schemaValue()` and
+  `propertyList()`, from `Spec\Concerns\SchemaInputTrait`
+- `Spec\Schema`: `schemaValue()`
+- `Augmenter\Properties`: `allNames()`, `allProperties()` and `propertyNames()`
+
 ## Preparing for 8.0
 
 In 8.0 classic is removed, and so is `setMode()`. Spec attributes move from `OpenApi\Spec` to
