@@ -654,13 +654,9 @@ class Types implements PipeInterface, LoggerAwareInterface, TypeResolverAwareInt
 
         if ($schemaType->properties !== null) {
             $schema->type = 'object';
-            $schema->properties = [];
-            foreach ($schemaType->properties as $name => $propertyType) {
-                $schema->properties[] = new OA\Property(property: $name, schema: $this->schemaTypeToSchema($propertyType));
-            }
-            if ($schemaType->required !== null) {
-                $schema->required = $schemaType->required;
-            }
+            // what the schema declares is kept, and the shape fills in the rest
+            $schema->properties ??= [];
+            $this->mergeProperties($schema, $schemaType);
         }
     }
 }
