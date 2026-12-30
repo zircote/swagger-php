@@ -26,6 +26,7 @@ use OpenApi\Rector\MoveSchemaKeywordsRector;
 use OpenApi\Rector\NamePositionalArgumentsRector;
 use OpenApi\Rector\ParameterStyleRector;
 use OpenApi\Rector\SecurityToRequirementRector;
+use OpenApi\Rector\TraitAttributeScopeRector;
 use OpenApi\Rector\TypeAliasesRector;
 use OpenApi\Rector\TypeClassStringToRefRector;
 use OpenApi\Rector\UnnestOpenApiRector;
@@ -38,6 +39,7 @@ use Rector\Renaming\Rector\Name\RenameClassRector;
 // An array folds into its `Items` before the rules for what is nested in that `Items`, or they miss it.
 return RectorConfig::configure()
     ->withRules([
+        TraitAttributeScopeRector::class,
         NamePositionalArgumentsRector::class,
         ItemsShortcutRector::class,
         ItemsToSchemaRector::class,
