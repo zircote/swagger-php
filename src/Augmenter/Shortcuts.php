@@ -9,7 +9,6 @@ namespace OpenApi\Augmenter;
 use OpenApi\Contracts\AttributeInterface;
 use OpenApi\Spec as OA;
 use OpenApi\Specification;
-use OpenApi\Undefined;
 use OpenApi\Utils\PipeInterface;
 
 /**
@@ -157,7 +156,7 @@ class Shortcuts implements PipeInterface
 
         // the keywords to move are read off `OA\Schema`'s constructor, so a keyword added there
         // moves without being listed here. Each one becomes an argument for the new items schema
-        // and is cleared on the array.
+        // and is reset on the array to its unset value.
         $innerArgs = [];
         $schemaClass = new \ReflectionClass(OA\Schema::class);
         foreach ($schemaClass->getConstructor()->getParameters() as $param) {
@@ -169,9 +168,12 @@ class Shortcuts implements PipeInterface
                 continue;
             }
             $value = $items->{$prop};
-            if ($value !== null && $value !== Undefined::UNDEFINED) {
+            // `null` is a value of its own for `example`, `default` and `const`, so unset is
+            // whatever the constructor defaults to
+            $unset = $param->isDefaultValueAvailable() ? $param->getDefaultValue() : null;
+            if ($value !== $unset) {
                 $innerArgs[$prop] = $value;
-                $items->{$prop} = null;
+                $items->{$prop} = $unset;
             }
         }
 
