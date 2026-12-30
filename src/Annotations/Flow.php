@@ -95,10 +95,11 @@ class Flow extends AbstractAnnotation
 
     public function jsonSerialize(): \stdClass
     {
+        $data = parent::jsonSerialize();
         if ($this->scopes === []) {
-            $this->scopes = new \stdClass();
+            $data->scopes = new \stdClass();
         }
 
-        return parent::jsonSerialize();
+        return $data;
     }
 }
