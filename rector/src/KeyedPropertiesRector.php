@@ -6,7 +6,6 @@
 
 namespace OpenApi\Rector;
 
-use OpenApi\Rector\Concerns\TypeOnlyTrait;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
@@ -27,9 +26,8 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  * A property that names itself and carries nothing but its schema becomes `'name' => schema`:
  * `new Property(property: 'name', schema: new Schema(type: 'string', example: 'gin'))` becomes
  * `'name' => new Schema(type: 'string', example: 'gin')`. A classic property, which carries its
- * schema keywords itself, becomes a `Schema` with those keywords. A schema that sets nothing but a
- * type becomes the `Type` case, and one with a type and the format that implies it the `Format`
- * case.
+ * schema keywords itself, becomes a `Schema` with those keywords. Shortening one that sets nothing
+ * but a type is left to `SchemaTypeRector`, so that either can be skipped alone.
  *
  * A property with anything else, such as `required:`, `x:` or a name that is not a literal,
  * stays as it is; the two forms mix in one array. A list in which two properties share a name is
@@ -40,13 +38,11 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  */
 final class KeyedPropertiesRector extends AbstractRector
 {
-    use TypeOnlyTrait;
-
     /**
      * What takes a `properties:` list, classic names included: a parent is visited before its
      * children, so the rename may not have reached the node yet.
      */
-    private const HOLDERS = [
+    public const HOLDERS = [
         'OpenApi\Spec\Schema',
         'OpenApi\Spec\Schema\Items',
         'OpenApi\Spec\Schema\AdditionalProperties',
@@ -64,10 +60,8 @@ final class KeyedPropertiesRector extends AbstractRector
 
     private const CLASSIC_PROPERTY = 'OpenApi\Attributes\Property';
 
-    /** What a keyed property may hold; only the first two collapse to a `Type` or `Format` case. */
+    /** What a keyed property may hold. */
     private const SCHEMAS = ['OpenApi\Spec\Schema', 'OpenApi\Attributes\Schema', 'OpenApi\Spec\Schema\Items', 'OpenApi\Spec\Schema\Ref'];
-
-    private const PLAIN_SCHEMAS = ['OpenApi\Spec\Schema', 'OpenApi\Attributes\Schema'];
 
     /** @var list<string>|null */
     private ?array $schemaKeywords = null;
@@ -84,7 +78,7 @@ CODE_SAMPLE,
             <<<'CODE_SAMPLE'
 new \OpenApi\Spec\Schema(properties: [
     'name' => new \OpenApi\Spec\Schema(type: 'string', example: 'gin'),
-    'id' => \OpenApi\Spec\Type::Integer,
+    'id' => new \OpenApi\Spec\Schema(type: 'integer'),
 ])
 CODE_SAMPLE
         )]);
@@ -225,9 +219,7 @@ CODE_SAMPLE
             return null;
         }
 
-        $plain = in_array($this->getName($schema->class), self::PLAIN_SCHEMAS, true);
-
-        return [$name, ($plain ? $this->typeOnly($schema) : null) ?? $schema];
+        return [$name, $schema];
     }
 
     /**

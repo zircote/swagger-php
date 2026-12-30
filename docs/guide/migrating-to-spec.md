@@ -28,6 +28,9 @@ composer require --dev rector/rector
 
 Drop `--dry-run` once the diff looks right.
 
+Run like this, every rule of the set applies. Leaving one out, such as those that write a shorter form
+below, takes a `rector.php` of your own.
+
 Point it at every directory with code that uses an attribute, not only the directories your
 generator scans. That includes classes that extend one, or construct one with `new`. A class
 extending `OpenApi\Attributes\Response` that lives outside the scanned paths is migrated by
@@ -42,10 +45,9 @@ The set:
   `parent::__construct()` in your own subclasses. The spec classes order their parameters
   differently, so a positional call would bind to the wrong ones after the rename
 - keys a `properties:` list by property name, see [Keyed `properties`](/guide/shortcuts#keyed-properties).
-  A property that carries nothing but its name and schema becomes `'name' => new Schema(...)`, and
-  `OA\Type::Integer` or `OA\Format::DateTime` where the schema sets nothing but a type, or a type
-  and the format that implies it. A property with anything else, such as `required:` or `x:`, stays
-  as it is, and so does a list in which two properties share a name
+  A property that carries nothing but its name and schema becomes `'name' => new Schema(...)`. A
+  property with anything else, such as `required:` or `x:`, stays as it is, and so does a list in
+  which two properties share a name
 
   Skip the rule to keep the long form, in your own `rector.php` as under
   [Routes from a framework](#routes-from-a-framework):
@@ -107,7 +109,7 @@ The set:
       ->withSkip([ItemsShortcutRector::class]);
   ```
 
-- writes a `schema:` that sets nothing but a type as that type, see
+- writes a `schema:`, or a schema in keyed `properties:`, that sets nothing but a type as that type, see
   [`schema` as a type](/guide/shortcuts#schema-as-a-type). `schema: new Schema(type: 'integer')` becomes
   `schema: OA\Type::Integer`, and `OA\Format::DateTime` where it sets a type and the format that implies it
 

@@ -6,21 +6,28 @@
 
 namespace OpenApi\Rector;
 
-use OpenApi\Rector\Concerns\TypeOnlyTrait;
+use OpenApi\Spec as OA;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Attribute;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Scalar\String_;
 use Rector\Rector\AbstractRector;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
 use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
 
 /**
- * Writes a `schema:` that sets nothing but a type as that `Type`, or as the `Format` that implies it.
+ * Writes a schema that sets nothing but a type as that `Type`, or as the `Format` that implies it.
  *
  * `new Query(name: 'page', schema: new Schema(type: 'integer'))` becomes
- * `new Query(name: 'page', schema: Type::Integer)`. The attribute stores the same schema either way.
+ * `new Query(name: 'page', schema: Type::Integer)`, and `'id' => new Schema(type: 'integer')` in keyed
+ * `properties` becomes `'id' => Type::Integer`. The attribute stores the same schema either way.
  *
  * Only the attributes listed here are matched, not classes extending them: the constructor of a
  * subclass may take a `Schema` and nothing else.
@@ -30,8 +37,6 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  */
 final class SchemaTypeRector extends AbstractRector
 {
-    use TypeOnlyTrait;
-
     /**
      * What takes a `Type` or `Format` as its `schema`, classic names included: a parent is visited before
      * its children, so the rename may not have reached the node yet.
@@ -93,18 +98,67 @@ CODE_SAMPLE
         }
 
         $name = $this->getName($class);
-        if (in_array($name, self::HOLDERS, true)) {
-            foreach ($node->args as $arg) {
-                if ($arg instanceof Arg && $arg->name instanceof Identifier && $arg->name->toString() === 'schema' && $arg->value instanceof New_) {
-                    $arg->value->setAttribute(self::SHORTEN, true);
-                }
+        $takesSchema = in_array($name, self::HOLDERS, true);
+        $takesProperties = in_array($name, KeyedPropertiesRector::HOLDERS, true);
+        foreach ($node->args as $arg) {
+            if (!$arg instanceof Arg || !$arg->name instanceof Identifier) {
+                continue;
             }
 
-            return null;
+            if ($takesSchema && $arg->name->toString() === 'schema') {
+                $this->mark($arg->value);
+            } elseif ($takesProperties && $arg->name->toString() === 'properties' && $arg->value instanceof Array_) {
+                foreach ($arg->value->items as $item) {
+                    if ($item instanceof ArrayItem && $item->key instanceof Expr) {
+                        $this->mark($item->value);
+                    }
+                }
+            }
         }
 
         return $node instanceof New_ && $node->getAttribute(self::SHORTEN) === true && in_array($name, self::SCHEMAS, true)
             ? $this->typeOnly($node)
             : null;
+    }
+
+    private function mark(Expr $schema): void
+    {
+        if ($schema instanceof New_) {
+            $schema->setAttribute(self::SHORTEN, true);
+        }
+    }
+
+    /**
+     * The `Type` or `Format` case for a schema that sets a type and nothing but its format.
+     */
+    private function typeOnly(New_ $schema): ?ClassConstFetch
+    {
+        $type = null;
+        $format = null;
+        foreach ($schema->args as $arg) {
+            if (!$arg instanceof Arg || !$arg->name instanceof Identifier || !$arg->value instanceof String_) {
+                return null;
+            }
+
+            match ($arg->name->toString()) {
+                'type' => $type = OA\Type::tryFrom($arg->value->value),
+                'format' => $format = OA\Format::tryFrom($arg->value->value),
+                default => $type = $format = null,
+            };
+
+            if ($type === null && $format === null) {
+                return null;
+            }
+        }
+
+        if ($type === null || ($format === null && count($schema->args) > 1)) {
+            return null;
+        }
+
+        if ($format instanceof OA\Format) {
+            return $format->type() === $type ? new ClassConstFetch(new FullyQualified(OA\Format::class), $format->name) : null;
+        }
+
+        return new ClassConstFetch(new FullyQualified(OA\Type::class), $type->name);
     }
 }
