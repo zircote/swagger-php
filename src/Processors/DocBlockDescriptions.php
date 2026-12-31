@@ -53,13 +53,17 @@ class DocBlockDescriptions
                 $summarised = $annotation;
                 $this->summaryAndDescription($summarised);
             } elseif ($hasDescription) {
-                $this->description($annotation);
+                /** @var OA\ExternalDocumentation|OA\Header|OA\Link|OA\RequestBody|OA\Response|OA\Schema|OA\SecurityScheme|OA\Server|OA\ServerVariable $described the property_exists() above is the guarantee */
+                $described = $annotation;
+                $this->description($described);
             }
         }
     }
 
     /**
-     * @param OA\Operation|OA\Property|OA\Parameter|OA\Schema $annotation
+     * The annotations carrying a `description` but no `summary`.
+     *
+     * @param OA\ExternalDocumentation|OA\Header|OA\Link|OA\RequestBody|OA\Response|OA\Schema|OA\SecurityScheme|OA\Server|OA\ServerVariable $annotation
      */
     protected function description(OA\AbstractAnnotation $annotation): void
     {
