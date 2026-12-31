@@ -62,6 +62,28 @@ final class MediaTypesTest extends TestCase
         $this->assertNull($mediaType->encoding);
     }
 
+    public function testAnEncodedPropertyWithoutAnEncodingIsAPlainProperty(): void
+    {
+        $spec = new Specification();
+
+        $mediaType = new OA\MediaType(
+            mediaType: 'multipart/form-data',
+            schema: new OA\Schema(type: 'object', properties: [
+                new OA\Property\Encoded(property: 'avatar', schema: new OA\Schema(type: 'string')),
+            ]),
+        );
+
+        $spec->operations[] = new OA\Operation(
+            path: '/upload',
+            method: 'post',
+            requestBody: new OA\RequestBody(content: [$mediaType]),
+        );
+
+        (new Augmenter\MediaTypes())($spec);
+
+        $this->assertNull($mediaType->encoding);
+    }
+
     /**
      * Built through the whole pipeline, an encoding without a name is reported, not dropped silently.
      */

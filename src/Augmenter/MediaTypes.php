@@ -58,7 +58,7 @@ class MediaTypes implements PipeInterface
     protected function mergeEncoded(OA\MediaType $mediaType, array $properties): void
     {
         foreach ($properties as $property) {
-            if ($property instanceof OA\Property\Encoded) {
+            if ($property instanceof OA\Property\Encoded && $property->encoding instanceof OA\Encoding) {
                 $encoding = $property->encoding;
                 $encoding->encoding ??= $property->property;
                 $mediaType->encoding ??= [];
