@@ -70,19 +70,19 @@ final class AttributesSyncTest extends OpenApiTestCase
             }
             if (!$found) {
                 // Schema inheritance exclusions...
-                if ($attributeRC->isSubclassOf(OA\Operation::class) && $propertyName == 'method') {
+                if ($attributeRC->isSubclassOf(OA\Operation::class) && $propertyName === 'method') {
                     continue;
                 }
-                if ($attributeRC->isSubclassOf(OA\Attachable::class) && $propertyName == 'x') {
+                if ($attributeRC->isSubclassOf(OA\Attachable::class) && $propertyName === 'x') {
                     continue;
                 }
-                if ($attributeRC->isSubclassOf(OA\AdditionalProperties::class) && in_array($propertyName, ['additionalProperties', 'examples', 'contentEncoding', 'contentMediaType'])) {
+                if ($attributeRC->isSubclassOf(OA\AdditionalProperties::class) && in_array($propertyName, ['additionalProperties', 'examples', 'contentEncoding', 'contentMediaType'], true)) {
                     continue;
                 }
-                if ($attributeRC->isSubclassOf(OA\Items::class) && in_array($propertyName, ['examples', 'contentEncoding', 'contentMediaType'])) {
+                if ($attributeRC->isSubclassOf(OA\Items::class) && in_array($propertyName, ['examples', 'contentEncoding', 'contentMediaType'], true)) {
                     continue;
                 }
-                if ($attributeRC->isSubclassOf(OA\Property::class) && in_array($propertyName, ['examples', 'contentEncoding', 'contentMediaType'])) {
+                if ($attributeRC->isSubclassOf(OA\Property::class) && in_array($propertyName, ['examples', 'contentEncoding', 'contentMediaType'], true)) {
                     continue;
                 }
 
@@ -127,7 +127,7 @@ final class AttributesSyncTest extends OpenApiTestCase
 
             if (!$annotationRC->hasProperty($parameterName)) {
                 // exclusions...
-                if ($attributeRC->isSubclassOf(OA\Attachable::class) && 'properties' == $parameterName) {
+                if ($attributeRC->isSubclassOf(OA\Attachable::class) && 'properties' === $parameterName) {
                     continue;
                 }
                 $stale[] = $parameterName;
